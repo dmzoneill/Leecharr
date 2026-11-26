@@ -13,9 +13,9 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.ArrIntegration;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Developer;
-using NzbDrone.Core.MediaInspection;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.MediaEnrichment;
+using NzbDrone.Core.MediaInspection;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Torrents;
 

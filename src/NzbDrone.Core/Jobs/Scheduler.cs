@@ -11,6 +11,7 @@ using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Automation;
 using NzbDrone.Core.Backup;
 using NzbDrone.Core.Indexers;
+using NzbDrone.Core.MediaEnrichment;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Network;
@@ -277,6 +278,11 @@ public class Scheduler : BackgroundService, IHandle<CommandExecutedEvent>
                     string.Equals(name, "AutomationScheduledTask", StringComparison.OrdinalIgnoreCase))
         {
             this.commandQueueManager.Push(new AutomationScheduledCommand(), CommandTrigger.Scheduled);
+        }
+        else if (string.Equals(name, "ArtworkBackfill", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(name, "ArtworkBackfillTask", StringComparison.OrdinalIgnoreCase))
+        {
+            this.commandQueueManager.Push(new ArtworkBackfillCommand(), CommandTrigger.Scheduled);
         }
         else
         {

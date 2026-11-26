@@ -12,6 +12,7 @@ using NzbDrone.Core.Automation;
 using NzbDrone.Core.Backup;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Jobs;
+using NzbDrone.Core.MediaEnrichment;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Network;
 using NzbDrone.Core.Network.Blocklist;
@@ -218,7 +219,8 @@ public class SystemTaskController : Controller
                 string.Equals(clean, "SessionCleanup", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(clean, "GeoIpUpdate", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(clean, "DownloadHistoryCleanup", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(clean, "AutomationScheduled", StringComparison.OrdinalIgnoreCase);
+                string.Equals(clean, "AutomationScheduled", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(clean, "ArtworkBackfill", StringComparison.OrdinalIgnoreCase);
     }
 
     private ActionResult DispatchTask(string typeName)
@@ -271,6 +273,10 @@ public class SystemTaskController : Controller
         else if (string.Equals(name, "AutomationScheduled", StringComparison.OrdinalIgnoreCase))
         {
             this.commandQueueManager?.Push(new AutomationScheduledCommand(), CommandTrigger.Manual);
+        }
+        else if (string.Equals(name, "ArtworkBackfill", StringComparison.OrdinalIgnoreCase))
+        {
+            this.commandQueueManager?.Push(new ArtworkBackfillCommand(), CommandTrigger.Manual);
         }
         else if (string.Equals(name, "SyncArr", StringComparison.OrdinalIgnoreCase))
         {

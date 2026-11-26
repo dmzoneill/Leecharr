@@ -189,7 +189,7 @@ public class MediaEnrichmentServiceTest
 
         var metadataService = Substitute.For<IMediaMetadataService>();
         metadataService
-            .GetMetadataAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>())
+            .GetMetadataAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Action<MediaMetadata>>())
             .Returns(Task.FromResult<MediaMetadata>(null!));
 
         var customService = new MediaEnrichmentService(
@@ -217,7 +217,8 @@ public class MediaEnrichmentServiceTest
             "tv",
             Arg.Any<int?>(),
             "ABC123",
-            mediaFile);
+            mediaFile,
+            Arg.Any<Action<MediaMetadata>>());
     }
 
     [Test]
@@ -469,6 +470,48 @@ public class MediaEnrichmentServiceTest
         File.Exists(expected).Should().BeTrue();
         this.repository.Received().Update(Arg.Is<TorrentMediaMetadata>(metadata =>
             metadata.TorrentId == 2 && metadata.PosterLocalPath == expected));
+    }
+
+    [Test]
+    public async Task BackfillArtworkAsync_WhenOneEpisodeHasPoster_CopiesItOntoTheRestOfTheSeries()
+    {
+        var donorPoster = Path.Combine(this.tempDirectory, "MediaCache", "1", "poster.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(donorPoster)!);
+        File.WriteAllBytes(donorPoster, [0xFF, 0xD8, 0xFF, 0xD9]);
+
+        var donor = new TorrentMediaMetadata
+        {
+            Id = 1,
+            TorrentId = 1,
+            ArrType = "Sonarr",
+            ArrMediaId = 50,
+            TvdbId = "12345",
+            Title = "Some Show",
+            PosterLocalPath = donorPoster,
+        };
+        var sibling = new TorrentMediaMetadata
+        {
+            Id = 2,
+            TorrentId = 2,
+            ArrType = "Sonarr",
+            ArrMediaId = 50,
+            TvdbId = "12345",
+            Title = "Some Show",
+        };
+
+        this.repository.GetByTorrentId(1).Returns(donor);
+        this.repository.GetByTorrentId(2).Returns(sibling);
+        this.repository.GetRelated(Arg.Any<TorrentMediaMetadata>()).Returns(new List<TorrentMediaMetadata> { donor });
+
+        await this.service.BackfillArtworkAsync(new[]
+        {
+            new Torrent { Id = 1, Name = "Some.Show.S01E01" },
+            new Torrent { Id = 2, Name = "Some.Show.S01E02" },
+        });
+
+        var expected = Path.Combine(this.tempDirectory, "MediaCache", "2", "poster.jpg");
+        File.Exists(expected).Should().BeTrue();
+        sibling.PosterLocalPath.Should().Be(expected);
     }
 
     [Test]
@@ -960,7 +1003,7 @@ Unclosed tags and arbitrary scene ascii art <<<<< ===== >>>>>";
             MediaType = "TV",
         };
 
-        metadataService.GetMetadataAsync("Severance.S02E01.1080p.WEB-DL.x265", Arg.Any<string>(), Arg.Any<int?>())
+        metadataService.GetMetadataAsync("Severance.S02E01.1080p.WEB-DL.x265", Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Action<MediaMetadata>>())
             .Returns(Task.FromResult(dynamicResult));
 
         var handler = new TestHttpMessageHandler();
@@ -994,7 +1037,7 @@ Unclosed tags and arbitrary scene ascii art <<<<< ===== >>>>>";
         result.TvdbId.Should().Be("371980");
         result.ArrType.Should().Be("TV");
 
-        await metadataService.Received(1).GetMetadataAsync("Severance.S02E01.1080p.WEB-DL.x265", "tv", Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>());
+        await metadataService.Received(1).GetMetadataAsync("Severance.S02E01.1080p.WEB-DL.x265", "tv", Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Action<MediaMetadata>>());
     }
 
     [Test]

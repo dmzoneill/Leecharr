@@ -172,7 +172,7 @@ public class DynamicMediaMetadataProxy : IMediaMetadataService, IMediaMetadataMa
         return result;
     }
 
-    public async Task<MediaMetadata> FetchMetadataAsync(string title, string category = null, int? year = null, string infoHash = null, string mediaFilePath = null)
+    public async Task<MediaMetadata> FetchMetadataAsync(string title, string category = null, int? year = null, string infoHash = null, string mediaFilePath = null, Action<MediaMetadata> onPartial = null)
     {
         var provider = Volatile.Read(ref this.activeProvider);
         if (provider != null)
@@ -181,6 +181,7 @@ public class DynamicMediaMetadataProxy : IMediaMetadataService, IMediaMetadataMa
             try
             {
                 result = await provider.FetchMetadataAsync(title, category, year, infoHash, mediaFilePath);
+                this.NotifyArtwork(result, onPartial);
                 if (result != null &&
                     !string.IsNullOrEmpty(result.PosterUrl) &&
                     !string.IsNullOrEmpty(result.Overview))
@@ -259,6 +260,7 @@ public class DynamicMediaMetadataProxy : IMediaMetadataService, IMediaMetadataMa
                             }
                         }
 
+                        this.NotifyArtwork(result, onPartial);
                         if (!string.IsNullOrEmpty(result.PosterUrl) && !string.IsNullOrEmpty(result.Overview))
                         {
                             return result;
@@ -278,6 +280,23 @@ public class DynamicMediaMetadataProxy : IMediaMetadataService, IMediaMetadataMa
         }
 
         return null;
+    }
+
+    private void NotifyArtwork(MediaMetadata metadata, Action<MediaMetadata> onPartial)
+    {
+        if (onPartial == null || string.IsNullOrEmpty(metadata?.PosterUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            onPartial(metadata);
+        }
+        catch (Exception ex)
+        {
+            this.logger.Debug(ex, "Artwork callback failed");
+        }
     }
 
     internal static bool HasEnrichedMetadata(MediaMetadata m)

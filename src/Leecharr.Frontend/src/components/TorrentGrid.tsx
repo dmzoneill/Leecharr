@@ -185,6 +185,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
             alt={mergedTorrent.name}
             height={240}
             width="100%"
+            loading="eager"
             fallbackIcon="🎬"
             fallbackText={mergedTorrent.mediaTitle || mergedTorrent.name}
             style={{ width: "100%", height: "100%" }}

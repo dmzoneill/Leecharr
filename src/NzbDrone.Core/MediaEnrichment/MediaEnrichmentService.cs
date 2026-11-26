@@ -1,6 +1,7 @@
 // Copyright (c) FeedItOut. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +9,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
@@ -52,6 +54,10 @@ public interface IMediaEnrichmentService
     void PublishSharedArtwork(TorrentMediaMetadata metadata);
 
     Task<string> CacheArtworkAsync(string url, int torrentId, string type);
+
+    Task CacheMissingArtworkAsync(TorrentMediaMetadata metadata);
+
+    Task BackfillArtworkAsync(IEnumerable<Torrent> torrents, CancellationToken cancellationToken = default);
 }
 
 public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDownloadCompletedEvent>, IHandle<ArchiveExtractionCompletedEvent>
@@ -68,6 +74,8 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
     private readonly ITorrentFileRepository torrentFileRepository;
     private readonly ITorrentFileService torrentFileService;
     private readonly Logger logger;
+    private readonly ConcurrentDictionary<int, DateTime> artworkEnrichAttempts = new();
+    private int backfillRunning;
     private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
     private static readonly HashSet<string> MediaExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -138,12 +146,80 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
             }
         }
 
+        // A series poster already on disk should land before any metadata provider runs.
+        var artworkTask = Task.CompletedTask;
+        this.AdoptSharedArtwork(metadata);
+        if (HasLocalFile(metadata.PosterLocalPath))
+        {
+            this.SaveMetadata(metadata);
+            this.PublishSharedArtwork(metadata);
+        }
+        else if (!string.IsNullOrWhiteSpace(metadata.PosterUrl))
+        {
+            artworkTask = this.DownloadAndPublishArtworkAsync(metadata);
+        }
+
+        void NotePartialArtwork(MediaMetadata partial)
+        {
+            if (partial == null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.PosterUrl) && !string.IsNullOrWhiteSpace(partial.PosterUrl))
+            {
+                metadata.PosterUrl = RewriteContainerCoverUrl(partial.PosterUrl);
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.BackdropUrl) && !string.IsNullOrWhiteSpace(partial.BackdropUrl))
+            {
+                metadata.BackdropUrl = RewriteContainerCoverUrl(partial.BackdropUrl);
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.BannerUrl) && !string.IsNullOrWhiteSpace(partial.BannerUrl))
+            {
+                metadata.BannerUrl = RewriteContainerCoverUrl(partial.BannerUrl);
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.TvdbId) && !string.IsNullOrWhiteSpace(partial.TvdbId))
+            {
+                metadata.TvdbId = partial.TvdbId;
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.TmdbId) && !string.IsNullOrWhiteSpace(partial.TmdbId))
+            {
+                metadata.TmdbId = partial.TmdbId;
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.ImdbId) && !string.IsNullOrWhiteSpace(partial.ImdbId))
+            {
+                metadata.ImdbId = partial.ImdbId;
+            }
+
+            if (metadata.ArrMediaId <= 0 && partial.ArrMediaId > 0)
+            {
+                metadata.ArrMediaId = partial.ArrMediaId;
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.ArrType) && !string.IsNullOrWhiteSpace(partial.MediaType))
+            {
+                metadata.ArrType = partial.MediaType;
+            }
+
+            if (artworkTask.IsCompleted
+                && !HasLocalFile(metadata.PosterLocalPath)
+                && !string.IsNullOrWhiteSpace(metadata.PosterUrl))
+            {
+                artworkTask = this.DownloadAndPublishArtworkAsync(metadata);
+            }
+        }
+
         // 2. Query dynamic metadata providers if available
         if (this.mediaMetadataService != null && !string.IsNullOrWhiteSpace(torrent.Name))
         {
             try
             {
-                var dynamicMeta = await this.mediaMetadataService.GetMetadataAsync(torrent.Name, torrent.Category, null, torrent.InfoHash, filePath);
+                var dynamicMeta = await this.mediaMetadataService.GetMetadataAsync(torrent.Name, torrent.Category, null, torrent.InfoHash, filePath, NotePartialArtwork);
                 if (dynamicMeta != null)
                 {
                     if (!string.IsNullOrEmpty(dynamicMeta.Title))
@@ -276,36 +352,13 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
 
         this.AdoptSharedArtwork(metadata);
 
-        // 4. Cache remote or local poster if URL/path present and local path not yet downloaded
-        if (!string.IsNullOrEmpty(metadata.PosterUrl) && string.IsNullOrEmpty(metadata.PosterLocalPath))
-        {
-            metadata.PosterLocalPath = await this.CacheArtworkAsync(metadata.PosterUrl, torrent.Id, "poster");
-        }
-
-        if (!string.IsNullOrEmpty(metadata.BackdropUrl) && string.IsNullOrEmpty(metadata.BackdropLocalPath))
-        {
-            metadata.BackdropLocalPath = await this.CacheArtworkAsync(metadata.BackdropUrl, torrent.Id, "backdrop");
-        }
-
-        if (!string.IsNullOrEmpty(metadata.BannerUrl) && string.IsNullOrEmpty(metadata.BannerLocalPath))
-        {
-            metadata.BannerLocalPath = await this.CacheArtworkAsync(metadata.BannerUrl, torrent.Id, "banner");
-        }
+        await artworkTask.ConfigureAwait(false);
+        await this.CacheMissingArtworkAsync(metadata).ConfigureAwait(false);
 
         if (torrent.Id > 0)
         {
-            if (existing == null)
-            {
-                this.repository.Insert(metadata);
-            }
-            else
-            {
-                this.repository.Update(metadata);
-            }
-
+            this.SaveMetadata(metadata);
             this.PublishSharedArtwork(metadata);
-
-            this.eventAggregator.PublishEvent(new MediaEnrichedEvent { TorrentId = torrent.Id, Metadata = metadata });
         }
 
         return metadata;
@@ -528,7 +581,253 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
         }
     }
 
-    internal static string RewriteContainerCoverUrl(string url)
+    public async Task CacheMissingArtworkAsync(TorrentMediaMetadata metadata)
+    {
+        if (metadata == null || metadata.TorrentId <= 0)
+        {
+            return;
+        }
+
+        if (!HasLocalFile(metadata.PosterLocalPath) && !string.IsNullOrWhiteSpace(metadata.PosterUrl))
+        {
+            var path = await this.CacheArtworkAsync(metadata.PosterUrl, metadata.TorrentId, "poster").ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(path))
+            {
+                metadata.PosterLocalPath = path;
+            }
+        }
+
+        if (!HasLocalFile(metadata.BackdropLocalPath) && !string.IsNullOrWhiteSpace(metadata.BackdropUrl))
+        {
+            var path = await this.CacheArtworkAsync(metadata.BackdropUrl, metadata.TorrentId, "backdrop").ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(path))
+            {
+                metadata.BackdropLocalPath = path;
+            }
+        }
+
+        if (!HasLocalFile(metadata.BannerLocalPath) && !string.IsNullOrWhiteSpace(metadata.BannerUrl))
+        {
+            var path = await this.CacheArtworkAsync(metadata.BannerUrl, metadata.TorrentId, "banner").ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(path))
+            {
+                metadata.BannerLocalPath = path;
+            }
+        }
+    }
+
+    public async Task BackfillArtworkAsync(IEnumerable<Torrent> torrents, CancellationToken cancellationToken = default)
+    {
+        if (torrents == null || Interlocked.Exchange(ref this.backfillRunning, 1) == 1)
+        {
+            return;
+        }
+
+        var shared = 0;
+        var downloaded = 0;
+        var enriched = 0;
+        try
+        {
+            var list = torrents.Where(torrent => torrent != null && torrent.Id > 0).ToList();
+            var needsDownload = new List<(Torrent Torrent, TorrentMediaMetadata Metadata)>();
+            var needsEnrich = new List<Torrent>();
+
+            foreach (var torrent in list)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var metadata = this.repository?.GetByTorrentId(torrent.Id);
+                if (metadata == null)
+                {
+                    needsEnrich.Add(torrent);
+                    continue;
+                }
+
+                this.RestoreCachedArtworkPaths(metadata);
+                if (HasLocalFile(metadata.PosterLocalPath))
+                {
+                    continue;
+                }
+
+                this.AdoptSharedArtwork(metadata);
+                if (HasLocalFile(metadata.PosterLocalPath))
+                {
+                    this.SaveMetadata(metadata);
+                    shared++;
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(metadata.PosterUrl))
+                {
+                    needsDownload.Add((torrent, metadata));
+                }
+                else
+                {
+                    needsEnrich.Add(torrent);
+                }
+            }
+
+            await Parallel.ForEachAsync(needsDownload, new ParallelOptions
+            {
+                MaxDegreeOfParallelism = 8,
+                CancellationToken = cancellationToken,
+            }, async (item, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                await this.CacheMissingArtworkAsync(item.Metadata).ConfigureAwait(false);
+                if (!HasLocalFile(item.Metadata.PosterLocalPath))
+                {
+                    return;
+                }
+
+                this.SaveMetadata(item.Metadata);
+                this.PublishSharedArtwork(item.Metadata);
+                Interlocked.Increment(ref downloaded);
+            }).ConfigureAwait(false);
+
+            var representatives = this.PickArtworkRepresentatives(needsEnrich);
+            await Parallel.ForEachAsync(representatives, new ParallelOptions
+            {
+                MaxDegreeOfParallelism = 4,
+                CancellationToken = cancellationToken,
+            }, async (torrent, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                if (!this.ShouldQueryMetadata(torrent.Id))
+                {
+                    return;
+                }
+
+                var current = this.repository?.GetByTorrentId(torrent.Id);
+                if (current != null)
+                {
+                    this.RestoreCachedArtworkPaths(current);
+                    if (HasLocalFile(current.PosterLocalPath))
+                    {
+                        return;
+                    }
+                }
+
+                await this.EnrichTorrentAsync(torrent).ConfigureAwait(false);
+                Interlocked.Increment(ref enriched);
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref this.backfillRunning, 0);
+        }
+
+        if (shared == 0 && downloaded == 0 && enriched == 0)
+        {
+            this.logger.Debug("Artwork backfill found no missing posters");
+            return;
+        }
+
+        this.logger.Info("Artwork backfill shared {0}, downloaded {1}, looked up {2}", shared, downloaded, enriched);
+    }
+
+    private async Task DownloadAndPublishArtworkAsync(TorrentMediaMetadata metadata)
+    {
+        if (metadata == null)
+        {
+            return;
+        }
+
+        await this.CacheMissingArtworkAsync(metadata).ConfigureAwait(false);
+        if (!HasLocalFile(metadata.PosterLocalPath))
+        {
+            return;
+        }
+
+        this.SaveMetadata(metadata);
+        this.PublishSharedArtwork(metadata);
+    }
+
+    private void SaveMetadata(TorrentMediaMetadata metadata)
+    {
+        if (metadata == null || metadata.TorrentId <= 0 || this.repository == null)
+        {
+            return;
+        }
+
+        if (metadata.Id > 0)
+        {
+            this.repository.Update(metadata);
+        }
+        else
+        {
+            this.repository.Insert(metadata);
+        }
+
+        this.eventAggregator?.PublishEvent(new MediaEnrichedEvent
+        {
+            TorrentId = metadata.TorrentId,
+            Metadata = metadata,
+        });
+    }
+
+    private List<Torrent> PickArtworkRepresentatives(List<Torrent> torrents)
+    {
+        if (torrents == null || torrents.Count == 0)
+        {
+            return new List<Torrent>();
+        }
+
+        return torrents
+            .GroupBy(this.ArtworkGroupKey)
+            .Select(group => group.First())
+            .ToList();
+    }
+
+    private string ArtworkGroupKey(Torrent torrent)
+    {
+        var metadata = torrent == null ? null : this.repository?.GetByTorrentId(torrent.Id);
+        if (metadata == null)
+        {
+            return "torrent:" + torrent?.Id;
+        }
+
+        if (!string.IsNullOrWhiteSpace(metadata.TvdbId))
+        {
+            return "tvdb:" + metadata.TvdbId.Trim();
+        }
+
+        if (metadata.ArrMediaId > 0 && !string.IsNullOrWhiteSpace(metadata.ArrType))
+        {
+            return "arr:" + metadata.ArrType.Trim() + ":" + metadata.ArrMediaId;
+        }
+
+        if (!string.IsNullOrWhiteSpace(metadata.TmdbId) && !string.IsNullOrWhiteSpace(metadata.ArrType))
+        {
+            return "tmdb:" + metadata.ArrType.Trim() + ":" + metadata.TmdbId.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(metadata.ImdbId))
+        {
+            return "imdb:" + metadata.ImdbId.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(metadata.Title) && !string.IsNullOrWhiteSpace(metadata.ArrType))
+        {
+            return "title:" + metadata.ArrType.Trim() + ":" + metadata.Title.Trim();
+        }
+
+        return "torrent:" + torrent.Id;
+    }
+
+    private bool ShouldQueryMetadata(int torrentId)
+    {
+        var now = DateTime.UtcNow;
+        if (this.artworkEnrichAttempts.TryGetValue(torrentId, out var last)
+            && now - last < TimeSpan.FromMinutes(2))
+        {
+            return false;
+        }
+
+        this.artworkEnrichAttempts[torrentId] = now;
+        return true;
+    }
+
+    public static string RewriteContainerCoverUrl(string url)
     {
         if (string.IsNullOrWhiteSpace(url))
         {

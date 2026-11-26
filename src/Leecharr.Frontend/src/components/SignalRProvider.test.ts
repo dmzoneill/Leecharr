@@ -26,6 +26,7 @@ import {
   EVENT_INVALIDATION_MAP,
   RECONNECT_QUERY_KEYS,
   isHandledByNamedEvent,
+  readPosterUpdate,
 } from "./SignalRProvider";
 import { signalRManager } from "../api/signalr";
 import * as signalR from "@microsoft/signalr";
@@ -44,6 +45,18 @@ void describe("SignalRProvider Event Invalidation and Handling (#1022)", () => {
       false,
       "speed_update should not be present in EVENT_INVALIDATION_MAP"
     );
+  });
+
+  void it("reads a poster update from a media enriched payload", () => {
+    assert.deepEqual(readPosterUpdate({ torrentId: 7, posterUrl: "/api/v1/media/artwork/7/poster" }), {
+      torrentId: 7,
+      posterUrl: "/api/v1/media/artwork/7/poster",
+    });
+    assert.deepEqual(readPosterUpdate({ body: { torrentId: 8, posterUrl: "/poster" } }), {
+      torrentId: 8,
+      posterUrl: "/poster",
+    });
+    assert.equal(readPosterUpdate({ torrentId: 9 }), null);
   });
 
   void it("maps SeedingStatsUpdated to invalidating seeding stats", () => {

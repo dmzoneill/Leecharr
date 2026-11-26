@@ -23,6 +23,7 @@ public class TaskManager : ITaskManager, IHandle<ApplicationStartedEvent>
         ("GeoIpUpdateTask", 43200),
         ("DownloadHistoryCleanupTask", 1440),
         ("AutomationScheduledTask", 15),
+        ("ArtworkBackfillTask", 1),
     ];
 
     private readonly IScheduledTaskRepository scheduledTaskRepository;

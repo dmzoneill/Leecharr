@@ -272,7 +272,7 @@ public class ArrWebhookController : Controller
 
                 if (!IsDeleteEvent(eventType))
                 {
-                    this.TryEnrichMetadata(torrent, arrType, payload);
+                    await this.TryEnrichMetadata(torrent, arrType, payload);
                 }
             }
             else
@@ -908,7 +908,7 @@ public class ArrWebhookController : Controller
         return 0;
     }
 
-    private void TryEnrichMetadata(Torrent torrent, string arrType, ArrWebhookPayload payload)
+    private async Task TryEnrichMetadata(Torrent torrent, string arrType, ArrWebhookPayload payload)
     {
         if (this.mediaMetadataRepository == null || torrent == null || payload == null)
         {
@@ -1089,6 +1089,14 @@ public class ArrWebhookController : Controller
                 var latest = this.mediaMetadataRepository.GetByTorrentId(torrent.Id);
                 PreserveArtwork(meta, latest);
                 this.mediaEnrichmentService?.AdoptSharedArtwork(meta);
+                if (this.mediaEnrichmentService != null)
+                {
+                    var cacheTask = this.mediaEnrichmentService.CacheMissingArtworkAsync(meta);
+                    if (cacheTask != null)
+                    {
+                        await cacheTask;
+                    }
+                }
 
                 if (latest == null)
                 {

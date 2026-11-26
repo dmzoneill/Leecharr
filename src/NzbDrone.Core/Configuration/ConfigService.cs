@@ -1035,7 +1035,9 @@ public class ConfigService : IConfigService
 
     public int MaxActiveUploads => this.GetAliasedConfigInt("MaxActiveUploads", "SeedQueueSize", 3);
 
-    public int MaxActiveTorrents => this.GetValueInt("MaxActiveTorrents", 10);
+    // 0 means no extra total cap. The queue settings UI only exposes download and seed limits,
+    // so an implicit total of 10 was leaving download slots empty.
+    public int MaxActiveTorrents => this.GetValueInt("MaxActiveTorrents", 0);
 
     public bool IgnoreSlowTorrents => this.GetValueBoolean("IgnoreSlowTorrents", false);
 

@@ -203,6 +203,8 @@ public class SystemTaskControllerTest
     [TestCase("GeoIpUpdate", typeof(NzbDrone.Core.Network.GeoIp.GeoIpUpdateCommand))]
     [TestCase("AutomationScheduledTask", typeof(NzbDrone.Core.Automation.AutomationScheduledCommand))]
     [TestCase("AutomationScheduled", typeof(NzbDrone.Core.Automation.AutomationScheduledCommand))]
+    [TestCase("ArtworkBackfillTask", typeof(NzbDrone.Core.MediaEnrichment.ArtworkBackfillCommand))]
+    [TestCase("ArtworkBackfill", typeof(NzbDrone.Core.MediaEnrichment.ArtworkBackfillCommand))]
     [TestCase("SyncArrTask", typeof(NzbDrone.Core.ArrIntegration.SyncArrCommand))]
     [TestCase("SyncArr", typeof(NzbDrone.Core.ArrIntegration.SyncArrCommand))]
     public void ExecuteTask_KnownTasks_PushesStronglyTypedCommand(string typeName, Type expectedCommandType)

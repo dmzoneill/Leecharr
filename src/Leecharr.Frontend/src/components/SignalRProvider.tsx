@@ -8,7 +8,8 @@ import {
 } from "react";
 import type { HubConnection } from "@microsoft/signalr";
 import { HubConnectionState } from "@microsoft/signalr";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { Torrent } from "../api/types";
 import {
   useSignalR,
   getSignalRConnection,
@@ -102,6 +103,73 @@ export const EVENT_INVALIDATION_MAP: Record<string, string[][]> = {
   SpeedScheduleDeleted: [["speedschedule"], ["speedschedule", "active"]],
   subsystemSwitched: [["subsystems"], ["torrentengine"]],
 };
+
+export function readPosterUpdate(data: unknown): { torrentId: number; posterUrl: string } | null {
+  if (!data || typeof data !== "object") {
+    return null;
+  }
+
+  const body = data as Record<string, unknown>;
+  const nested =
+    body.body && typeof body.body === "object"
+      ? (body.body as Record<string, unknown>)
+      : body;
+  const torrentId =
+    typeof nested.torrentId === "number"
+      ? nested.torrentId
+      : typeof nested.TorrentId === "number"
+        ? nested.TorrentId
+        : undefined;
+  const posterUrl =
+    typeof nested.posterUrl === "string"
+      ? nested.posterUrl
+      : typeof nested.PosterUrl === "string"
+        ? nested.PosterUrl
+        : undefined;
+  if (!torrentId || !posterUrl) {
+    return null;
+  }
+
+  return { torrentId, posterUrl };
+}
+
+export function patchTorrentPoster(queryClient: QueryClient, data: unknown): void {
+  const update = readPosterUpdate(data);
+  if (!update) {
+    return;
+  }
+
+  queryClient.setQueriesData({ queryKey: ["torrents"] }, (old: unknown) => {
+    if (Array.isArray(old)) {
+      let changed = false;
+      const next = old.map((item) => {
+        if (!item || typeof item !== "object") {
+          return item;
+        }
+
+        const torrent = item as Torrent;
+        if (torrent.id !== update.torrentId || torrent.posterUrl === update.posterUrl) {
+          return item;
+        }
+
+        changed = true;
+        return { ...torrent, posterUrl: update.posterUrl };
+      });
+      return changed ? next : old;
+    }
+
+    if (old && typeof old === "object" && (old as Torrent).id === update.torrentId) {
+      const torrent = old as Torrent;
+      if (torrent.posterUrl === update.posterUrl) {
+        return old;
+      }
+
+      return { ...torrent, posterUrl: update.posterUrl };
+    }
+
+    return old;
+  });
+}
 
 export const RECONNECT_QUERY_KEYS: string[][] = [
   ["torrents"],
@@ -232,6 +300,11 @@ export default function SignalRProvider({
       };
       const name = (message.name ?? "").toLowerCase();
 
+      if (name === "mediaenriched") {
+        patchTorrentPoster(queryClient, message.body ?? message);
+        return;
+      }
+
       if (
         name === "speedpulse" ||
         name === "speed_update" ||
@@ -280,6 +353,10 @@ export default function SignalRProvider({
     };
 
     connection.on("receiveMessage", onReceiveMessage);
+    const onMediaEnriched = (data?: unknown) => {
+      patchTorrentPoster(queryClient, data);
+    };
+    connection.on("MediaEnriched", onMediaEnriched);
 
     // 2. Direct named event handlers
     const handlers: Array<[string, (data?: unknown) => void]> = [];
@@ -406,6 +483,7 @@ export default function SignalRProvider({
     return () => {
       unsubManagerReconnected();
       connection.off("receiveMessage", onReceiveMessage);
+      connection.off("MediaEnriched", onMediaEnriched);
       connection.off("speedPulse", onSpeedPulse);
       connection.off("speed_update", onSpeedPulse);
       connection.off("stateSnapshot", onStateSnapshot);

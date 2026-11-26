@@ -422,6 +422,7 @@ export const TorrentNameCell: React.FC<{
           alt={tTorrent.name}
           width={22}
           height={32}
+          loading="eager"
           borderRadius="3px"
           fallbackIcon="🎬"
           style={{

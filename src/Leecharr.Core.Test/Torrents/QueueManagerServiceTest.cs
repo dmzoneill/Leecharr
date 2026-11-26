@@ -858,7 +858,7 @@ public class QueueManagerServiceTest
         this.configService.MaxActiveDownloads.Returns(1);
         this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
 
-        var pastTime = DateTime.UtcNow.AddSeconds(-200);
+        var now = DateTime.UtcNow;
 
         var deadMagnet = new Torrent
         {
@@ -869,7 +869,7 @@ public class QueueManagerServiceTest
             PieceCount = 0,
             Progress = 0.0,
             QueuePosition = 1,
-            DateAdded = pastTime,
+            DateAdded = now.AddHours(-5),
             DownloadSpeed = 0,
         };
 
@@ -882,14 +882,28 @@ public class QueueManagerServiceTest
             PieceCount = 100,
             Progress = 0.0,
             QueuePosition = 2,
-            DateAdded = DateTime.UtcNow,
+            DateAdded = now,
             DownloadSpeed = 0,
         };
 
         var torrents = new List<Torrent> { deadMagnet, queuedWithMetadata };
         this.torrentRepository.All().Returns(torrents);
 
-        await this.queueManager.ProcessQueueAsync();
+        var queueManager = new QueueManagerService(
+            this.torrentRepository,
+            this.configService,
+            this.downloadEngine,
+            this.eventAggregator,
+            requiredSlowTicks: 3,
+            utcNow: () => now);
+
+        await queueManager.ProcessQueueAsync();
+
+        deadMagnet.Status.Should().Be(TorrentStatus.Downloading);
+        queuedWithMetadata.Status.Should().Be(TorrentStatus.Queued);
+
+        now = now.AddSeconds(200);
+        await queueManager.ProcessQueueAsync();
 
         deadMagnet.Status.Should().Be(TorrentStatus.Queued);
         queuedWithMetadata.Status.Should().Be(TorrentStatus.Downloading);
@@ -947,17 +961,17 @@ public class QueueManagerServiceTest
     }
 
     [Test]
-    public async Task ProcessQueueAsync_WhenQueuedDeadMagnetExceedsMetadataTimeout_DoesNotPromoteToDownloading()
+    public async Task ProcessQueueAsync_WhenQueuedMagnetWasAddedLongAgo_StillPromotesIntoAFreeSlot()
     {
         this.configService.MaxActiveDownloads.Returns(2);
         this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
 
-        var pastTime = DateTime.UtcNow.AddSeconds(-200);
+        var pastTime = DateTime.UtcNow.AddHours(-5);
 
-        var deadMagnet = new Torrent
+        var oldMagnet = new Torrent
         {
             Id = 1,
-            Name = "DeadQueuedMagnet",
+            Name = "OldQueuedMagnet",
             Status = TorrentStatus.Queued,
             TotalSize = 0,
             PieceCount = 0,
@@ -980,15 +994,38 @@ public class QueueManagerServiceTest
             DownloadSpeed = 0,
         };
 
-        var torrents = new List<Torrent> { deadMagnet, queuedWithMetadata };
+        var torrents = new List<Torrent> { oldMagnet, queuedWithMetadata };
         this.torrentRepository.All().Returns(torrents);
 
         await this.queueManager.ProcessQueueAsync();
 
-        deadMagnet.Status.Should().Be(TorrentStatus.Queued);
+        oldMagnet.Status.Should().Be(TorrentStatus.Downloading);
         queuedWithMetadata.Status.Should().Be(TorrentStatus.Downloading);
 
-        await this.downloadEngine.DidNotReceive().ResumeTorrentAsync(1);
+        await this.downloadEngine.Received(1).ResumeTorrentAsync(1);
         await this.downloadEngine.Received(1).ResumeTorrentAsync(2);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_OldQueuedMagnets_FillTheDownloadCap()
+    {
+        this.configService.MaxActiveDownloads.Returns(2);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
+
+        var pastTime = DateTime.UtcNow.AddHours(-8);
+        var torrents = new List<Torrent>
+        {
+            new() { Id = 1, Name = "M1", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 1, DateAdded = pastTime },
+            new() { Id = 2, Name = "M2", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 2, DateAdded = pastTime },
+            new() { Id = 3, Name = "M3", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 3, DateAdded = pastTime },
+        };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents[0].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[1].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[2].Status.Should().Be(TorrentStatus.Queued);
     }
 }

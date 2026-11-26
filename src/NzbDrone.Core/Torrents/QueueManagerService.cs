@@ -27,6 +27,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
     private readonly ConcurrentDictionary<int, TorrentQueueState> torrentStates = new();
     private readonly int requiredSlowTicks;
     private readonly TimeSpan minimumActiveCooldown;
+    private readonly Func<DateTime> utcNow;
     private int pendingRuns;
 
     public QueueManagerService(
@@ -44,7 +45,8 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         IDownloadEngine downloadEngine,
         IEventAggregator eventAggregator,
         int requiredSlowTicks,
-        TimeSpan? minimumActiveCooldown = null)
+        TimeSpan? minimumActiveCooldown = null,
+        Func<DateTime> utcNow = null)
     {
         this.torrentRepository = torrentRepository;
         this.configService = configService;
@@ -52,6 +54,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         this.eventAggregator = eventAggregator;
         this.requiredSlowTicks = requiredSlowTicks > 0 ? requiredSlowTicks : DefaultRequiredSlowTicks;
         this.minimumActiveCooldown = minimumActiveCooldown ?? DefaultMinimumActiveCooldown;
+        this.utcNow = utcNow ?? (() => DateTime.UtcNow);
         this.logger = LogManager.GetCurrentClassLogger();
     }
 
@@ -121,6 +124,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
 
             var allTorrents = this.torrentRepository.All()
                 .OrderByDescending(t => t.Priority)
+                .ThenBy(t => this.IsMetadataCoolingDown(t.Id) ? 1 : 0)
                 .ThenBy(t => t.QueuePosition > 0 ? t.QueuePosition : int.MaxValue)
                 .ThenBy(t => t.Id)
                 .ToList();
@@ -202,22 +206,27 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
 
                     var isSlow = isCurrentlySlow && state.SlowDownloadTicks >= this.requiredSlowTicks;
 
-                    var isStalled = ((task != null && task.IsStalled) ||
-                        (queueStalledEnabled &&
-                            queueStalledMinutes > 0 &&
-                            downloadSpeed == 0 &&
-                            (DateTime.UtcNow - (torrent.LastActive ?? torrent.DateAdded)).TotalMinutes >= queueStalledMinutes)) &&
-                        torrent.Status == TorrentStatus.Downloading;
+                    var stallAnchor = ActiveAttemptAnchor(state, torrent.LastActive);
+                    var isStalled = torrent.Status == TorrentStatus.Downloading &&
+                        ((task != null && task.IsStalled) ||
+                            (queueStalledEnabled &&
+                                queueStalledMinutes > 0 &&
+                                downloadSpeed == 0 &&
+                                stallAnchor.HasValue &&
+                                (this.utcNow() - stallAnchor.Value).TotalMinutes >= queueStalledMinutes));
 
                     var isResolvingMetadata = (torrent.TotalSize == 0 || torrent.PieceCount == 0) &&
                         torrent.Progress <= 0 &&
                         (task == null || (task.TotalSize == 0 && task.Progress <= 0));
 
+                    // The metadata clock starts when this torrent is actually downloading.
+                    // DateAdded is when it entered the queue, so using it locks out magnets
+                    // that spent their wait there and never got a slot.
                     var isMagnetTimeout = false;
-                    if (isResolvingMetadata && downloadSpeed == 0)
+                    if (isResolvingMetadata && downloadSpeed == 0 && torrent.Status == TorrentStatus.Downloading)
                     {
-                        var resolutionStartTime = torrent.LastActive ?? (torrent.DateAdded != default ? torrent.DateAdded : (state.MetadataStartedAt ??= DateTime.UtcNow));
-                        var elapsedResolution = DateTime.UtcNow - resolutionStartTime;
+                        state.MetadataStartedAt ??= this.utcNow();
+                        var elapsedResolution = this.utcNow() - state.MetadataStartedAt.Value;
 
                         if ((magnetMetadataTimeoutSeconds > 0 && elapsedResolution.TotalSeconds >= magnetMetadataTimeoutSeconds) ||
                             (queueStalledEnabled && queueStalledMinutes > 0 && elapsedResolution.TotalMinutes >= queueStalledMinutes))
@@ -228,6 +237,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                     else if (!isResolvingMetadata)
                     {
                         state.MetadataStartedAt = null;
+                        state.MetadataRetryAfter = null;
                     }
 
                     var isIgnoredDownload = isSlow || isStalled || torrent.ForceStart;
@@ -249,7 +259,10 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                 }
 
                                 torrent.Status = TorrentStatus.Downloading;
-                                state.ActivatedAt = DateTime.UtcNow;
+                                var activatedAt = this.utcNow();
+                                state.ActivatedAt = activatedAt;
+                                state.MetadataStartedAt = activatedAt;
+                                state.MetadataRetryAfter = null;
                                 state.SlowDownloadTicks = 0;
                                 this.torrentRepository.Update(torrent);
                                 this.logger.Info("[State Machine] Queue manager promoted torrent #{0} ('{1}') from Queued to Downloading", torrent.Id, torrent.Name);
@@ -282,7 +295,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                         {
                             var inCooldown = !isMagnetTimeout &&
                                 state.ActivatedAt.HasValue &&
-                                (DateTime.UtcNow - state.ActivatedAt.Value) < this.minimumActiveCooldown;
+                                (this.utcNow() - state.ActivatedAt.Value) < this.minimumActiveCooldown;
 
                             if (inCooldown)
                             {
@@ -315,9 +328,19 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                     torrent.Leechers = 0;
                                     state.ActivatedAt = null;
                                     state.SlowDownloadTicks = 0;
+                                    state.MetadataStartedAt = null;
+                                    if (isMagnetTimeout)
+                                    {
+                                        var retrySeconds = magnetMetadataTimeoutSeconds > 0 ? magnetMetadataTimeoutSeconds : 180;
+                                        state.MetadataRetryAfter = this.utcNow().AddSeconds(retrySeconds);
+                                    }
+
+                                    var hitTotalCap = maxTotal > 0 && activeTotal >= maxTotal;
                                     var demoteReason = isMagnetTimeout
                                         ? $"Magnet metadata resolution timed out after {magnetMetadataTimeoutSeconds}s; demoted to Queued and paused"
-                                        : $"Queue manager demoted to Queued (download concurrency limit reached: {activeDownloads}/{maxDownloads} active downloads)";
+                                        : hitTotalCap
+                                            ? $"Queue manager demoted to Queued (total active limit reached: {activeTotal}/{maxTotal})"
+                                            : $"Queue manager demoted to Queued (download concurrency limit reached: {activeDownloads}/{maxDownloads} active downloads)";
                                     this.torrentRepository.Update(torrent);
                                     this.logger.Info("[State Machine] Queue manager demoted torrent #{0} ('{1}') from Downloading to Queued: {2}", torrent.Id, torrent.Name, demoteReason);
 
@@ -551,5 +574,30 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         public DateTime? ActivatedAt { get; set; }
 
         public DateTime? MetadataStartedAt { get; set; }
+
+        public DateTime? MetadataRetryAfter { get; set; }
+    }
+
+    private bool IsMetadataCoolingDown(int torrentId)
+    {
+        return this.torrentStates.TryGetValue(torrentId, out var state)
+            && state.MetadataRetryAfter.HasValue
+            && this.utcNow() < state.MetadataRetryAfter.Value;
+    }
+
+    private static DateTime? ActiveAttemptAnchor(TorrentQueueState state, DateTime? lastActive)
+    {
+        var attemptStarted = state.ActivatedAt ?? state.MetadataStartedAt;
+        if (!attemptStarted.HasValue)
+        {
+            return null;
+        }
+
+        if (lastActive.HasValue && lastActive.Value >= attemptStarted.Value)
+        {
+            return lastActive;
+        }
+
+        return attemptStarted;
     }
 }

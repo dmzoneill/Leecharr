@@ -38,7 +38,7 @@ public class TaskManagerTest
 
         var result = this.taskManager.GetAll();
 
-        result.Should().HaveCount(10);
+        result.Should().HaveCount(11);
         result.Select(t => t.TypeName).Should().BeEquivalentTo(new[]
         {
             "WatchFolderScanTask",
@@ -51,6 +51,7 @@ public class TaskManagerTest
             "GeoIpUpdateTask",
             "DownloadHistoryCleanupTask",
             "AutomationScheduledTask",
+            "ArtworkBackfillTask",
         });
 
         var watchFolder = result.First(t => t.TypeName == "WatchFolderScanTask");
@@ -100,11 +101,11 @@ public class TaskManagerTest
 
         var result = this.taskManager.GetAll();
 
-        result.Should().HaveCount(10);
+        result.Should().HaveCount(11);
         var backup = result.First(t => t.TypeName == "BackupTask");
         backup.Interval.Should().Be(5);
 
-        this.scheduledTaskRepository.Received(9).Insert(Arg.Any<ScheduledTask>());
+        this.scheduledTaskRepository.Received(10).Insert(Arg.Any<ScheduledTask>());
     }
 
     [Test]
@@ -145,13 +146,14 @@ public class TaskManagerTest
             new() { Id = 8, TypeName = "GeoIpUpdateTask", Interval = 43200 },
             new() { Id = 9, TypeName = "DownloadHistoryCleanupTask", Interval = 1440 },
             new() { Id = 10, TypeName = "AutomationScheduledTask", Interval = 15 },
+            new() { Id = 11, TypeName = "ArtworkBackfillTask", Interval = 1 },
         };
 
         this.scheduledTaskRepository.All().Returns(storedTasks);
 
         var result = this.taskManager.GetAll();
 
-        result.Should().HaveCount(10);
+        result.Should().HaveCount(11);
         this.scheduledTaskRepository.DidNotReceive().Insert(Arg.Any<ScheduledTask>());
     }
 
@@ -207,8 +209,8 @@ public class TaskManagerTest
 
         this.taskManager.Handle(new ApplicationStartedEvent());
 
-        storedTasks.Should().HaveCount(10);
-        this.scheduledTaskRepository.Received(10).Insert(Arg.Any<ScheduledTask>());
+        storedTasks.Should().HaveCount(11);
+        this.scheduledTaskRepository.Received(11).Insert(Arg.Any<ScheduledTask>());
     }
 
     [Test]

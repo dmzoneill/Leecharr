@@ -529,6 +529,7 @@ public class BandwidthScheduleAndQueueServiceTest
         this.configService.MagnetMetadataTimeoutSeconds.Returns(30);
         this.configService.MaxActiveDownloads.Returns(1);
 
+        var now = DateTime.UtcNow;
         var torrent = new CoreTorrent
         {
             Id = 1,
@@ -538,7 +539,7 @@ public class BandwidthScheduleAndQueueServiceTest
             PieceCount = 0,
             Progress = 0,
             DownloadSpeed = 0,
-            DateAdded = DateTime.UtcNow.AddSeconds(-60), // Exceeds 30s timeout
+            DateAdded = now.AddHours(-5),
             QueuePosition = 1,
         };
 
@@ -550,8 +551,13 @@ public class BandwidthScheduleAndQueueServiceTest
             this.downloadEngine,
             this.eventAggregator,
             requiredSlowTicks: 1,
-            minimumActiveCooldown: TimeSpan.FromMinutes(10)); // Cooldown is long, but magnet timeout bypasses cooldown!
+            minimumActiveCooldown: TimeSpan.FromMinutes(10),
+            utcNow: () => now);
 
+        await queueManager.ProcessQueueAsync();
+        torrent.Status.Should().Be(TorrentStatus.Downloading);
+
+        now = now.AddSeconds(60);
         await queueManager.ProcessQueueAsync();
 
         torrent.Status.Should().Be(TorrentStatus.Queued);
