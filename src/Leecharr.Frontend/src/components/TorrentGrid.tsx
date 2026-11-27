@@ -10,6 +10,10 @@ import {
   formatSeconds,
 } from "../utils/formatters";
 import { filterTorrents } from "../utils/filterUtils";
+import {
+  computeRangeSelection,
+  computeTorrentListClickSelection,
+} from "../utils/torrentListSelection";
 import { useTorrentStore, applyTelemetry } from "../stores/useTorrentStore";
 import { useTranslation } from "../i18n";
 import TorrentContextMenu from "./TorrentContextMenu";
@@ -111,6 +115,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
           display: "flex",
           flexDirection: "column",
           cursor: "pointer",
+          userSelect: "none",
           overflow: "hidden",
           borderRadius: "6px",
           border: isSelected
@@ -145,10 +150,14 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
               className="torrent-grid-checkbox-container"
               role="button"
               tabIndex={0}
-              onClick={(e) => { e.stopPropagation(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleClick(e);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.stopPropagation();
+                  handleKeyDown(e);
                 }
               }}
               onContextMenu={(e) => { e.stopPropagation(); }}
@@ -170,10 +179,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
                 type="checkbox"
                 className="torrent-row-checkbox"
                 checked={isChecked}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  onToggleSelect(mergedTorrent.id);
-                }}
+                onChange={(e) => { e.stopPropagation(); }}
                 aria-label={`Select ${mergedTorrent.name}`}
                 style={{ cursor: "pointer", margin: 0 }}
               />
@@ -471,15 +477,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
 );
 TorrentGridCard.displayName = "TorrentGridCard";
 
-export function computeRangeSelection(
-  torrentIds: number[],
-  anchorIndex: number,
-  targetIndex: number,
-): number[] {
-  const start = Math.min(anchorIndex, targetIndex);
-  const end = Math.max(anchorIndex, targetIndex);
-  return torrentIds.slice(start, end + 1);
-}
+export { computeRangeSelection };
 
 export function computeEffectiveContextMenuSelection(
   selectedIds: Set<number>,
@@ -602,42 +600,26 @@ export const TorrentGrid: React.FC<TorrentGridProps> = ({
 
   const handleCardClick = useCallback(
     (torrent: Torrent, index: number, e: React.MouseEvent) => {
-      if (e.shiftKey) {
-        const anchor =
-          selectionAnchorIndexRef.current !== null
-            ? selectionAnchorIndexRef.current
-            : index;
-        selectionAnchorIndexRef.current = anchor;
-        lastClickedIndexRef.current = index;
-        const torrentIds = filteredTorrents.map((r) => r.id);
-        const range = computeRangeSelection(torrentIds, anchor, index);
-        if (onSelectAll) {
-          onSelectAll(range);
-        } else {
-          useTorrentStore.getState().setSelectedIds(new Set(range));
-        }
-        onSelect?.(torrent);
-      } else if (e.ctrlKey || e.metaKey) {
-        selectionAnchorIndexRef.current = index;
-        lastClickedIndexRef.current = index;
-        if (onToggleSelect) {
-          onToggleSelect(torrent.id, true);
-        } else {
-          useTorrentStore.getState().toggleSelectedId(torrent.id);
-        }
-        onSelect?.(torrent);
+      const result = computeTorrentListClickSelection({
+        torrentIds: filteredTorrents.map((row) => row.id),
+        clickedIndex: index,
+        selectedIds,
+        anchorIndex:
+          selectionAnchorIndexRef.current ?? lastClickedIndexRef.current,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+      });
+      selectionAnchorIndexRef.current = result.anchorIndex;
+      lastClickedIndexRef.current = index;
+      if (onSelectAll) {
+        onSelectAll(result.selectedIds);
       } else {
-        selectionAnchorIndexRef.current = index;
-        lastClickedIndexRef.current = index;
-        if (onSelectAll) {
-          onSelectAll([torrent.id]);
-        } else {
-          useTorrentStore.getState().setSelectedIds(new Set([torrent.id]));
-        }
-        onSelect?.(torrent);
+        useTorrentStore.getState().setSelectedIds(new Set(result.selectedIds));
       }
+      onSelect?.(torrent);
     },
-    [filteredTorrents, onSelectAll, onSelect, onToggleSelect],
+    [filteredTorrents, selectedIds, onSelectAll, onSelect],
   );
 
   const handleContextMenu = useCallback(

@@ -34,6 +34,7 @@ import TrackerFavicon from "./TrackerFavicon";
 import { MediaArtworkImage } from "./common/MediaArtworkImage";
 import type { Torrent, DownloadHistoryEntry, ArrConnection } from "../api/types";
 import { filterTorrents } from "../utils/filterUtils";
+import { computeTorrentListClickSelection } from "../utils/torrentListSelection";
 import { useTranslation } from "../i18n";
 import {
   type ColumnKey,
@@ -1019,6 +1020,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
         onContextMenu={handleRowContextMenu}
         style={{
           cursor: "pointer",
+          userSelect: "none",
           backgroundColor: isSelected
             ? "var(--bg-card-hover, #23284b)"
             : isChecked
@@ -1033,10 +1035,14 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
             role="button"
             tabIndex={0}
             style={{ textAlign: "center", padding: "0.5rem" }}
-            onClick={(e) => { e.stopPropagation(); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleRowClick(e);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.stopPropagation();
+                handleRowKeyDown(e);
               }
             }}
           >
@@ -1044,7 +1050,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
               type="checkbox"
               className="torrent-checkbox"
               checked={isChecked}
-              onChange={() => { onToggleSelect(t.id); }}
+              onChange={(e) => { e.stopPropagation(); }}
               aria-label={`Select ${t.name}`}
             />
           </td>
@@ -1651,39 +1657,26 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
 
   const handleRowClick = useCallback(
     (torrent: Torrent, index: number, e: React.MouseEvent) => {
-      if (e.shiftKey) {
-        const anchor =
-          selectionAnchorIndexRef.current ??
-          lastClickedIndexRef.current ??
-          index;
-        selectionAnchorIndexRef.current = anchor;
-        lastClickedIndexRef.current = index;
-        const start = Math.min(anchor, index);
-        const end = Math.max(anchor, index);
-        const range = sortedTorrents.slice(start, end + 1).map((r) => r.id);
-        if (onSelectAll) {
-          onSelectAll(range);
-        } else {
-          useTorrentStore.getState().setSelectedIds(new Set(range));
-        }
-        onSelect?.(torrent);
-      } else if (e.ctrlKey || e.metaKey) {
-        selectionAnchorIndexRef.current = index;
-        lastClickedIndexRef.current = index;
-        onToggleSelect?.(torrent.id);
-        onSelect?.(torrent);
+      const result = computeTorrentListClickSelection({
+        torrentIds: sortedTorrents.map((row) => row.id),
+        clickedIndex: index,
+        selectedIds,
+        anchorIndex:
+          selectionAnchorIndexRef.current ?? lastClickedIndexRef.current,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+      });
+      selectionAnchorIndexRef.current = result.anchorIndex;
+      lastClickedIndexRef.current = index;
+      if (onSelectAll) {
+        onSelectAll(result.selectedIds);
       } else {
-        selectionAnchorIndexRef.current = index;
-        lastClickedIndexRef.current = index;
-        if (onSelectAll) {
-          onSelectAll([torrent.id]);
-        } else {
-          useTorrentStore.getState().setSelectedIds(new Set([torrent.id]));
-        }
-        onSelect?.(torrent);
+        useTorrentStore.getState().setSelectedIds(new Set(result.selectedIds));
       }
+      onSelect?.(torrent);
     },
-    [sortedTorrents, onSelectAll, onSelect, onToggleSelect],
+    [sortedTorrents, selectedIds, onSelectAll, onSelect],
   );
 
   useEffect(() => {
