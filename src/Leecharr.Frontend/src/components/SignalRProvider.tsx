@@ -23,6 +23,10 @@ import {
 } from "../api/signalr";
 import { useToast } from "../context/ToastContext";
 import { useTorrentStore, type PieceMapUpdatePayload } from "../stores/useTorrentStore";
+import {
+  createRecentKeyGate,
+  uniqueSignalRListenerEvents,
+} from "../utils/signalRListeners";
 
 export {
   subscribeToTorrent,
@@ -235,7 +239,6 @@ export default function SignalRProvider({
   const { showToast } = useToast();
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
-  const recentToastsRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     const handleTelemetryPayload = (body: unknown) => {
@@ -360,8 +363,13 @@ export default function SignalRProvider({
 
     // 2. Direct named event handlers
     const handlers: Array<[string, (data?: unknown) => void]> = [];
+    const allowToast = createRecentKeyGate();
 
-    for (const [event, queryKeys] of Object.entries(EVENT_INVALIDATION_MAP)) {
+    for (const event of uniqueSignalRListenerEvents(
+      Object.keys(EVENT_INVALIDATION_MAP),
+    )) {
+      const queryKeys = EVENT_INVALIDATION_MAP[event];
+      if (!queryKeys) continue;
       const handler = (data?: unknown) => {
         for (const key of queryKeys) {
           void queryClient.invalidateQueries({ queryKey: key });
@@ -416,53 +424,35 @@ export default function SignalRProvider({
           }
         }
 
-        // Fire toast notifications for key events (deduplicated by entity ID to prevent duplicate toast storms)
-        const getTorrentIdFromData = (): number | undefined => {
-          const bodyObj = data as Record<string, unknown> | undefined;
-          return typeof bodyObj?.id === "number"
-            ? bodyObj.id
-            : typeof bodyObj?.torrentId === "number"
-              ? bodyObj.torrentId
-              : typeof bodyObj?.TorrentId === "number"
-                ? bodyObj.TorrentId
-                : undefined;
-        };
-
+        // Fire toast notifications for key events. The hub can emit PascalCase,
+        // snake_case, and camelCase aliases, then fan those out to All plus the
+        // torrents channel. Gate so one user action, including bulk delete,
+        // yields one toast.
         if (lowerEvent === "torrentadded" || lowerEvent === "torrent_added") {
-          const torrentId = getTorrentIdFromData();
-          const dedupeKey = `torrentadded-${torrentId ?? "all"}`;
-          const now = Date.now();
-          if (now - (recentToastsRef.current.get(dedupeKey) ?? 0) > 3000) {
-            recentToastsRef.current.set(dedupeKey, now);
-            const name =
-              data && typeof data === "object" && "name" in data
-                ? String((data as Record<string, unknown>).name)
-                : undefined;
-            showToastRef.current(
-              name ? `Torrent added: ${name}` : "Torrent added",
-              "success",
-            );
+          const name =
+            data && typeof data === "object" && "name" in data
+              ? String((data as Record<string, unknown>).name)
+              : undefined;
+          const message = name ? `Torrent added: ${name}` : "Torrent added";
+          if (allowToast(`torrent-added:${message}`)) {
+            showToastRef.current(message, "success");
           }
         } else if (
           lowerEvent === "torrentdeleted" ||
           lowerEvent === "torrent_deleted"
         ) {
-          const torrentId = getTorrentIdFromData();
-          const dedupeKey = `torrentdeleted-${torrentId ?? "all"}`;
-          const now = Date.now();
-          if (now - (recentToastsRef.current.get(dedupeKey) ?? 0) > 3000) {
-            recentToastsRef.current.set(dedupeKey, now);
+          if (allowToast("torrent-removed")) {
             showToastRef.current("Torrent removed", "info");
           }
         } else if (lowerEvent.includes("automationexecuted")) {
           const body = data as Record<string, unknown> | undefined;
           const isSuccess = body?.success !== false && body?.Success !== false;
-          showToastRef.current(
-            isSuccess
-              ? "Automation execution completed"
-              : "Automation execution encountered error",
-            isSuccess ? "success" : "error",
-          );
+          const message = isSuccess
+            ? "Automation execution completed"
+            : "Automation execution encountered error";
+          if (allowToast(`automation-executed:${message}`)) {
+            showToastRef.current(message, isSuccess ? "success" : "error");
+          }
         }
       };
 
