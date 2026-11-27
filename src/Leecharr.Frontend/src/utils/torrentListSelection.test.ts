@@ -68,14 +68,14 @@ void describe("computeTorrentListClickSelection", () => {
     assert.deepEqual(afterRange.selectedIds, [10, 20, 30, 40, 50]);
   });
 
-  void it("Ctrl+Shift click selects the full range, not only first and last", () => {
+  void it("Shift-click selects the full range even if Ctrl is also held", () => {
     const afterFirst = computeTorrentListClickSelection({
       torrentIds,
       clickedIndex: 0,
       selectedIds: new Set(),
       anchorIndex: null,
       shiftKey: false,
-      ctrlKey: true,
+      ctrlKey: false,
       metaKey: false,
     });
     assert.deepEqual(afterFirst.selectedIds, [10]);
@@ -93,16 +93,17 @@ void describe("computeTorrentListClickSelection", () => {
     assert.equal(afterRange.anchorIndex, 0);
   });
 
-  void it("Ctrl+Shift click adds the range onto an existing disjoint selection", () => {
+  void it("Shift-click replaces a disjoint selection with the anchored range", () => {
     const result = computeTorrentListClickSelection({
       torrentIds,
       clickedIndex: 3,
       selectedIds: new Set([10, 50]),
       anchorIndex: 1,
       shiftKey: true,
-      ctrlKey: true,
+      ctrlKey: false,
       metaKey: false,
     });
-    assert.deepEqual(result.selectedIds, [10, 20, 30, 40, 50]);
+    assert.deepEqual(result.selectedIds, [20, 30, 40]);
+    assert.equal(result.anchorIndex, 1);
   });
 });

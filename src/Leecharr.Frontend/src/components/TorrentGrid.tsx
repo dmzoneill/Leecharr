@@ -151,6 +151,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
               role="button"
               tabIndex={0}
               onClick={(e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 handleClick(e);
               }}
@@ -179,6 +180,11 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
                 type="checkbox"
                 className="torrent-row-checkbox"
                 checked={isChecked}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleClick(e);
+                }}
                 onChange={(e) => { e.stopPropagation(); }}
                 aria-label={`Select ${mergedTorrent.name}`}
                 style={{ cursor: "pointer", margin: 0 }}
@@ -600,6 +606,9 @@ export const TorrentGrid: React.FC<TorrentGridProps> = ({
 
   const handleCardClick = useCallback(
     (torrent: Torrent, index: number, e: React.MouseEvent) => {
+      if (e.shiftKey) {
+        e.preventDefault();
+      }
       const result = computeTorrentListClickSelection({
         torrentIds: filteredTorrents.map((row) => row.id),
         clickedIndex: index,

@@ -164,10 +164,17 @@ export function KeyboardShortcutsModal({
           ),
         },
         {
+          keys: ["Shift", "Click"],
+          description: t(
+            "keyboardShortcuts.tableRangeSelect",
+            "Select every torrent from the last selected row to the click",
+          ),
+        },
+        {
           keys: ["Shift", "↑ / ↓"],
           description: t(
             "keyboardShortcuts.tableRangeSelect",
-            "True range select (dynamically expand/contract)",
+            "Select every torrent from the last selected row to the click",
           ),
         },
         {

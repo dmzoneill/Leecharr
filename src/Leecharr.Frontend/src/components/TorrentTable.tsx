@@ -1036,6 +1036,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
             tabIndex={0}
             style={{ textAlign: "center", padding: "0.5rem" }}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               handleRowClick(e);
             }}
@@ -1050,6 +1051,11 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
               type="checkbox"
               className="torrent-checkbox"
               checked={isChecked}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleRowClick(e);
+              }}
               onChange={(e) => { e.stopPropagation(); }}
               aria-label={`Select ${t.name}`}
             />
@@ -1657,6 +1663,9 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
 
   const handleRowClick = useCallback(
     (torrent: Torrent, index: number, e: React.MouseEvent) => {
+      if (e.shiftKey) {
+        e.preventDefault();
+      }
       const result = computeTorrentListClickSelection({
         torrentIds: sortedTorrents.map((row) => row.id),
         clickedIndex: index,

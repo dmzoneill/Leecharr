@@ -4534,7 +4534,7 @@ const en: I18nTranslations = {
     "navTerminal": "Go to Terminal CLI Shell",
     "navIndexers": "Go to Indexers & Discovery",
     "tableNavigateRows": "Navigate up and down torrent table rows",
-    "tableRangeSelect": "True range select (dynamically expand/contract)",
+    "tableRangeSelect": "Select every torrent from the last selected row (Shift-click or Shift+arrows)",
     "tableJumpFirstLast": "Jump to first or last row in table",
     "tableOpenDetail": "Open & focus torrent detail panel",
     "tableSelectAll": "Select all filtered torrents",
