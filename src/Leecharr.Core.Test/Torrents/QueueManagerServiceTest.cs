@@ -1394,4 +1394,210 @@ public class QueueManagerServiceTest
         await this.downloadEngine.Received(1).PauseTorrentAsync(1);
         await this.downloadEngine.Received(1).ResumeTorrentAsync(2);
     }
+
+    [Test]
+    public async Task ProcessQueueAsync_EngineFileNamesWithoutSizeOrProgress_AreUnresolvedAndYield()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MaxActiveMetadataDownloads.Returns(5);
+
+        var engine = Substitute.For<IDownloadTask>();
+        engine.TorrentId.Returns(1);
+        engine.TotalSize.Returns(0L);
+        engine.Progress.Returns(0.0);
+        engine.DownloadSpeed.Returns(40_000L);
+        engine.FileProgressBytes.Returns(new Dictionary<string, long> { ["placeholder.mkv"] = 0 });
+        this.downloadEngine.GetTask(1).Returns(engine);
+
+        var chatterMagnet = new Torrent
+        {
+            Id = 1,
+            Name = "ChatterMagnet",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 0,
+            PieceCount = 0,
+            Progress = 0,
+            DownloadSpeed = 40_000,
+            Leechers = 12,
+            QueuePosition = 1,
+        };
+        var withFiles = new Torrent
+        {
+            Id = 2,
+            Name = "HasFiles",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024 * 20,
+            PieceCount = 40,
+            Progress = 0,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { chatterMagnet, withFiles };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        withFiles.Status.Should().Be(TorrentStatus.Downloading);
+        chatterMagnet.Status.Should().Be(TorrentStatus.Queued);
+        chatterMagnet.QueuePosition.Should().BeGreaterThan(withFiles.QueuePosition);
+        await this.downloadEngine.Received(1).PauseTorrentAsync(1);
+        await this.downloadEngine.Received(1).ResumeTorrentAsync(2);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_MagnetWithHandshakeChatter_TimesOutAndYields()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
+
+        var now = DateTime.UtcNow;
+        var magnet = new Torrent
+        {
+            Id = 1,
+            Name = "ChatterMagnet",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 0,
+            PieceCount = 0,
+            Progress = 0,
+            DownloadSpeed = 25_000,
+            QueuePosition = 1,
+        };
+        var withFiles = new Torrent
+        {
+            Id = 2,
+            Name = "HasFiles",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 10,
+            Progress = 0,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { magnet };
+        this.torrentRepository.All().Returns(torrents);
+
+        var queueManager = new QueueManagerService(
+            this.torrentRepository,
+            this.configService,
+            this.downloadEngine,
+            this.eventAggregator,
+            requiredSlowTicks: 3,
+            utcNow: () => now);
+
+        await queueManager.ProcessQueueAsync();
+        magnet.Status.Should().Be(TorrentStatus.Downloading);
+
+        torrents.Add(withFiles);
+        now = now.AddSeconds(200);
+        await queueManager.ProcessQueueAsync();
+
+        magnet.Status.Should().Be(TorrentStatus.Queued);
+        withFiles.Status.Should().Be(TorrentStatus.Downloading);
+        magnet.QueuePosition.Should().BeGreaterThan(withFiles.QueuePosition);
+        await this.downloadEngine.Received().PauseTorrentAsync(1);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_TorrentWithSeeders_TakesSlotOverTorrentWithNone()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MaxActiveTorrents.Returns(0);
+
+        var dead = new Torrent
+        {
+            Id = 1,
+            Name = "NoSeeds",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 1024 * 1024 * 50,
+            PieceCount = 40,
+            Progress = 0.2,
+            Seeders = 0,
+            Leechers = 0,
+            DownloadSpeed = 0,
+            QueuePosition = 1,
+        };
+        var live = new Torrent
+        {
+            Id = 2,
+            Name = "HasSeeds",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 1024 * 1024 * 20,
+            PieceCount = 20,
+            Progress = 0.05,
+            Seeders = 8,
+            Leechers = 3,
+            DownloadSpeed = 50_000,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { dead, live };
+        this.torrentRepository.All().Returns(torrents);
+
+        var queueManager = new QueueManagerService(
+            this.torrentRepository,
+            this.configService,
+            this.downloadEngine,
+            this.eventAggregator,
+            requiredSlowTicks: 3,
+            minimumActiveCooldown: TimeSpan.Zero);
+
+        await queueManager.ProcessQueueAsync();
+
+        live.Status.Should().Be(TorrentStatus.Downloading);
+        dead.Status.Should().Be(TorrentStatus.Queued);
+        await this.downloadEngine.Received(1).PauseTorrentAsync(1);
+        await this.downloadEngine.DidNotReceive().PauseTorrentAsync(2);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_ZeroProgressZeroSeedProbe_YieldsToNextFileTorrent()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
+
+        var now = DateTime.UtcNow;
+        var dead = new Torrent
+        {
+            Id = 1,
+            Name = "DeadProbe",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 1024 * 1024 * 50,
+            PieceCount = 40,
+            Progress = 0,
+            Seeders = 0,
+            DownloadSpeed = 0,
+            QueuePosition = 1,
+        };
+        var next = new Torrent
+        {
+            Id = 2,
+            Name = "NextFileTorrent",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024 * 20,
+            PieceCount = 20,
+            Progress = 0,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { dead, next };
+        this.torrentRepository.All().Returns(torrents);
+
+        var queueManager = new QueueManagerService(
+            this.torrentRepository,
+            this.configService,
+            this.downloadEngine,
+            this.eventAggregator,
+            requiredSlowTicks: 3,
+            utcNow: () => now);
+
+        await queueManager.ProcessQueueAsync();
+        dead.Status.Should().Be(TorrentStatus.Downloading);
+        next.Status.Should().Be(TorrentStatus.Queued);
+
+        now = now.AddSeconds(200);
+        await queueManager.ProcessQueueAsync();
+
+        dead.Status.Should().Be(TorrentStatus.Queued);
+        next.Status.Should().Be(TorrentStatus.Downloading);
+        dead.QueuePosition.Should().BeGreaterThan(next.QueuePosition);
+        await this.downloadEngine.Received().PauseTorrentAsync(1);
+        await this.downloadEngine.Received().ResumeTorrentAsync(2);
+    }
 }
