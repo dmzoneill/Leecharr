@@ -136,7 +136,7 @@ public class LibTorrentDownloadEngineTest
         var paramsObj = doc.RootElement.GetProperty("params");
 
         paramsObj.GetProperty("listen_interfaces").GetString().Should().Be("10.200.1.5:6885");
-        paramsObj.GetProperty("outgoing_interfaces").GetString().Should().Be("10.200.1.5");
+        paramsObj.GetProperty("outgoing_interfaces").GetString().Should().Be("tun0,10.200.1.5");
         paramsObj.GetProperty("listening_port").GetInt32().Should().Be(6885);
     }
 

@@ -84,4 +84,36 @@ public class TorrentEngineNetworkHelperTest
 
         ip.Should().Be("0.0.0.0");
     }
+
+    [Test]
+    public void ResolveOutgoingInterfaces_WhenNamedVpnInterface_IncludesDeviceAndAddress()
+    {
+        var configService = Substitute.For<IConfigService>();
+        configService.NetworkInterfaceBinding.Returns("wg0");
+
+        var outgoing = TorrentEngineNetworkHelper.ResolveOutgoingInterfaces("10.169.0.202", configService);
+
+        outgoing.Should().Be("wg0,10.169.0.202");
+    }
+
+    [Test]
+    public void ResolveOutgoingInterfaces_WhenWildcardBound_ReturnsEmpty()
+    {
+        var configService = Substitute.For<IConfigService>();
+        configService.NetworkInterfaceBinding.Returns("wg0");
+
+        TorrentEngineNetworkHelper.ResolveOutgoingInterfaces("0.0.0.0", configService).Should().BeEmpty();
+        TorrentEngineNetworkHelper.ResolveOutgoingInterfaces("::", configService).Should().BeEmpty();
+    }
+
+    [Test]
+    public void ResolveOutgoingInterfaces_WhenInterfaceIsTheIp_ReturnsIpOnly()
+    {
+        var configService = Substitute.For<IConfigService>();
+        configService.NetworkInterfaceBinding.Returns("10.169.0.202");
+
+        var outgoing = TorrentEngineNetworkHelper.ResolveOutgoingInterfaces("10.169.0.202", configService);
+
+        outgoing.Should().Be("10.169.0.202");
+    }
 }

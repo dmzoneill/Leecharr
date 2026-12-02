@@ -467,6 +467,33 @@ class LibTorrentManager:
 
         return {"status": "ok", "disconnected": disconnected}
 
+    def get_trackers(self, params):
+        h = self.find_handle(params.get("info_hash"))
+        if not h:
+            return {"status": "not_found", "trackers": []}
+        trackers = []
+        with self.lock:
+            try:
+                raw = h.trackers()
+            except Exception:  # noqa: BLE001
+                raw = []
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                last_error = item.get("last_error")
+                trackers.append(
+                    {
+                        "url": item.get("url"),
+                        "tier": item.get("tier", 0),
+                        "fails": item.get("fails", 0),
+                        "updating": bool(item.get("updating", False)),
+                        "verified": bool(item.get("verified", False)),
+                        "message": str(item.get("message") or ""),
+                        "last_error": str(last_error or ""),
+                    }
+                )
+        return {"status": "ok", "trackers": trackers}
+
     def add_trackers(self, params):
         h = self.find_handle(params.get("info_hash"))
         if h:
@@ -1011,6 +1038,8 @@ class RpcHandler(BaseHTTPRequestHandler):
                 result = manager.force_reannounce(params)
             elif method == "disconnect_peer":
                 result = manager.disconnect_peer(params)
+            elif method == "get_trackers":
+                result = manager.get_trackers(params)
             elif method == "add_trackers":
                 result = manager.add_trackers(params)
             elif method == "remove_trackers":
