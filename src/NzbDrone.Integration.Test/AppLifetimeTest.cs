@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -379,6 +380,52 @@ public class AppLifetimeTest
             await this.downloadEngine.Received(1).AddTorrentAsync(
                 Arg.Is<Torrent>(t => t.Id == 5),
                 Arg.Is<byte[]>(b => b.Length == 3));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+    }
+
+    [Test]
+    public async Task StartAsync_WhenCachedMetadataUsesUppercaseHash_RestoresTorrentFileBytes()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "leecharr_lifetime_test_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var metadataDir = Path.Combine(tempDir, "Cache", "metadata");
+            Directory.CreateDirectory(metadataDir);
+            var hash = "aabbccddeeff00112233445566778899aabbccdd";
+            var torrentFile = Path.Combine(metadataDir, $"{hash.ToUpperInvariant()}.torrent");
+            var expectedBytes = new byte[] { 7, 8, 9 };
+            await File.WriteAllBytesAsync(torrentFile, expectedBytes);
+
+            var appFolderInfo = Substitute.For<IAppFolderInfo>();
+            appFolderInfo.AppDataFolder.Returns(tempDir);
+
+            this.configService.WatchFolderScanIntervalSeconds.Returns(1000);
+
+            var torrent = new Torrent
+            {
+                Id = 6,
+                Name = "Cached Metadata Torrent",
+                InfoHash = hash,
+                Status = TorrentStatus.Downloading,
+            };
+            this.torrentRepository.All().Returns(new List<Torrent> { torrent });
+
+            using var lifetime = new AppLifetime(
+                this.CreateServices(appFolderInfo: appFolderInfo));
+
+            await lifetime.StartAsync(CancellationToken.None);
+            await lifetime.StopAsync(CancellationToken.None);
+
+            await this.downloadEngine.Received(1).AddTorrentAsync(
+                Arg.Is<Torrent>(t => t.Id == 6),
+                Arg.Is<byte[]>(b => b.SequenceEqual(expectedBytes)));
         }
         finally
         {

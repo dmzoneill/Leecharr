@@ -69,6 +69,7 @@ public class AppLifetime : IHostedService, IDisposable
             {
                 pathsToTryDirs.Add(Path.Combine(this.services.AppFolderInfo.AppDataFolder, "Torrents"));
                 pathsToTryDirs.Add(Path.Combine(this.services.AppFolderInfo.AppDataFolder, "Leecharr", "Torrents"));
+                pathsToTryDirs.Add(Path.Combine(this.services.AppFolderInfo.AppDataFolder, "Cache", "metadata"));
             }
 
             var legacyAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -76,6 +77,7 @@ public class AppLifetime : IHostedService, IDisposable
             {
                 pathsToTryDirs.Add(Path.Combine(legacyAppData, "Torrents"));
                 pathsToTryDirs.Add(Path.Combine(legacyAppData, "Leecharr", "Torrents"));
+                pathsToTryDirs.Add(Path.Combine(legacyAppData, "Cache", "metadata"));
             }
 
             var torrents = this.services.TorrentRepository.All();
@@ -91,7 +93,28 @@ public class AppLifetime : IHostedService, IDisposable
                         foreach (var dir in pathsToTryDirs.Distinct())
                         {
                             var path = Path.Combine(dir, $"{hash}.torrent");
-                            if (File.Exists(path))
+                            if (!File.Exists(path))
+                            {
+                                try
+                                {
+                                    // Metadata cache filenames may use uppercase hashes on Linux.
+                                    path = Directory.EnumerateFiles(dir, "*.torrent", SearchOption.TopDirectoryOnly)
+                                        .FirstOrDefault(candidate => string.Equals(
+                                            Path.GetFileNameWithoutExtension(candidate),
+                                            hash,
+                                            StringComparison.OrdinalIgnoreCase));
+                                }
+                                catch (DirectoryNotFoundException)
+                                {
+                                    path = null;
+                                }
+                                catch (UnauthorizedAccessException)
+                                {
+                                    path = null;
+                                }
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
                             {
                                 fileBytes = await File.ReadAllBytesAsync(path, cancellationToken);
                                 if (fileBytes != null && fileBytes.Length > 0)
