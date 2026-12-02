@@ -985,6 +985,55 @@ public class QueueManagerServiceTest
     }
 
     [Test]
+    public async Task ProcessQueueAsync_WhenMetadataTorrentHasNoPeers_DoesNotDemoteItAsADeadMagnet()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
+
+        var now = DateTime.UtcNow;
+        var metadataTorrent = new Torrent
+        {
+            Id = 1,
+            Name = "CachedMetadata",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 100 * 1024 * 1024,
+            PieceCount = 100,
+            Progress = 0.0,
+            QueuePosition = 1,
+            DateAdded = now.AddHours(-5),
+            DownloadSpeed = 0,
+        };
+        var queuedTorrent = new Torrent
+        {
+            Id = 2,
+            Name = "QueuedNext",
+            Status = TorrentStatus.Queued,
+            TotalSize = 100 * 1024 * 1024,
+            PieceCount = 100,
+            Progress = 0.0,
+            QueuePosition = 2,
+            DateAdded = now,
+        };
+
+        this.torrentRepository.All().Returns(new List<Torrent> { metadataTorrent, queuedTorrent });
+        var queueManager = new QueueManagerService(
+            this.torrentRepository,
+            this.configService,
+            this.downloadEngine,
+            this.eventAggregator,
+            requiredSlowTicks: 3,
+            utcNow: () => now);
+
+        await queueManager.ProcessQueueAsync();
+        now = now.AddSeconds(200);
+        await queueManager.ProcessQueueAsync();
+
+        metadataTorrent.Status.Should().Be(TorrentStatus.Downloading);
+        queuedTorrent.Status.Should().Be(TorrentStatus.Queued);
+        await this.downloadEngine.DidNotReceive().PauseTorrentAsync(1);
+    }
+
+    [Test]
     public async Task ProcessQueueAsync_WhenMagnetWithinMetadataTimeout_YieldsToQueuedTorrentWithMetadata()
     {
         this.configService.MaxActiveDownloads.Returns(1);

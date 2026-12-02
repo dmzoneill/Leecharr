@@ -297,7 +297,8 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                     }
 
                     var seeders = this.GetConnectedSeeders(torrent, task);
-                    var isDeadProbe = !isResolvingMetadata &&
+                    var isDeadProbe = torrent.PieceCount <= 0 &&
+                        !isResolvingMetadata &&
                         !torrent.ForceStart &&
                         torrent.Status == TorrentStatus.Downloading &&
                         torrent.Progress < StickyProgressThreshold &&
