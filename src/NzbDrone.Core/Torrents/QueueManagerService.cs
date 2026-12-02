@@ -132,7 +132,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                 .OrderByDescending(t => t.ForceStart)
                 .ThenByDescending(t => t.Priority)
                 .ThenBy(t => this.IsMetadataCoolingDown(t.Id) ? 1 : 0)
-                .ThenBy(t => IsMetadataOnly(t) ? 1 : 0)
+                .ThenBy(t => this.IsUnresolvedZeroFile(t) ? 1 : 0)
                 .ThenBy(t => t.Status == TorrentStatus.Queued ? 1 : 0)
                 .ThenByDescending(t => t.Progress)
                 .ThenByDescending(t => t.DownloadSpeed)
@@ -260,10 +260,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                 stallAnchor.HasValue &&
                                 (this.utcNow() - stallAnchor.Value).TotalMinutes >= queueStalledMinutes));
 
-                    var engineHasFiles = task != null &&
-                        (task.TotalSize > 0 ||
-                            (task.FileProgressBytes != null && task.FileProgressBytes.Count > 0));
-                    var isResolvingMetadata = IsMetadataOnly(torrent) && !engineHasFiles;
+                    var isResolvingMetadata = this.IsUnresolvedZeroFile(torrent);
 
                     // The metadata clock starts when this torrent is actually downloading.
                     // DateAdded is when it entered the queue, so using it locks out magnets
@@ -711,7 +708,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         var resolved = new List<Torrent>();
         foreach (var torrent in torrents)
         {
-            if (!torrent.ForceStart && IsMetadataOnly(torrent))
+            if (!torrent.ForceStart && this.IsUnresolvedZeroFile(torrent))
             {
                 unresolved.Add(torrent);
             }
@@ -825,6 +822,29 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         var rightPos = right.QueuePosition > 0 ? right.QueuePosition : int.MaxValue;
         var cmp = leftPos.CompareTo(rightPos);
         return cmp != 0 ? cmp : left.Id.CompareTo(right.Id);
+    }
+
+    private bool IsUnresolvedZeroFile(Torrent torrent)
+    {
+        if (torrent == null || torrent.ForceStart)
+        {
+            return false;
+        }
+
+        var task = this.downloadEngine?.GetTask(torrent.Id);
+        if (task != null && task.TorrentId == torrent.Id)
+        {
+            var engineSize = task.TotalSize;
+            var engineFileCount = task.FileProgressBytes?.Count ?? 0;
+            if (engineSize > 0 || engineFileCount > 0)
+            {
+                return false;
+            }
+
+            return torrent.TotalSize == 0 && torrent.PieceCount == 0;
+        }
+
+        return IsMetadataOnly(torrent);
     }
 
     private static bool IsMetadataOnly(Torrent torrent)
