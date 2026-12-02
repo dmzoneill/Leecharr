@@ -2207,6 +2207,8 @@ const fr: I18nTranslations = {
       "maxActiveDownloadsHint": "Téléchargement actif maximum de torrents simultanés",
       "maxActiveSeeds": "Graines actives maximales",
       "maxActiveSeedsHint": "Nombre maximal de torrents simultanés semant activement",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "Détection de transfert bloqué et limites d'inactivité",
       "stalledDesc": "Empêchez les essaims morts ou inactifs de consommer les emplacements de simultanéité de file d’attente active.",
       "ignoreStalled": "Ignorer les torrents bloqués dans le quota de file d'attente active",

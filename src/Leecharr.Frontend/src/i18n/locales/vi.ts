@@ -2207,6 +2207,8 @@ const vi: I18nTranslations = {
       "maxActiveDownloadsHint": "Tải xuống torrent đồng thời tối đa tích cực",
       "maxActiveSeeds": "Hạt giống hoạt động tối đa",
       "maxActiveSeedsHint": "Torrent đồng thời tối đa tích cực gieo hạt",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "Phát hiện chuyển giao bị đình trệ và giới hạn nhàn rỗi",
       "stalledDesc": "Ngăn chặn các bầy chết hoặc không hoạt động sử dụng các vị trí đồng thời của hàng đợi đang hoạt động.",
       "ignoreStalled": "Bỏ qua các torrent bị đình trệ trong hạn ngạch hàng đợi hoạt động",

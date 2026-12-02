@@ -2207,6 +2207,8 @@ const ko: I18nTranslations = {
       "maxActiveDownloadsHint": "최대 동시 토렌트 다운로드 중",
       "maxActiveSeeds": "최대 활성 시드",
       "maxActiveSeedsHint": "최대 동시 토렌트가 적극적으로 시드됩니다.",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "지연된 전송 감지 및 유휴 제한",
       "stalledDesc": "죽었거나 비활성 상태인 떼가 활성 대기열 동시성 슬롯을 소비하는 것을 방지합니다.",
       "ignoreStalled": "활성 대기열 할당량에서 정지된 토렌트 무시",

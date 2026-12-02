@@ -2207,6 +2207,8 @@ const ta: I18nTranslations = {
       "maxActiveDownloadsHint": "அதிகபட்ச ஒரே நேரத்தில் டோரண்ட்கள் செயலில் பதிவிறக்கம்",
       "maxActiveSeeds": "அதிகபட்ச செயலில் விதைகள்",
       "maxActiveSeedsHint": "அதிகபட்ச ஒரே நேரத்தில் டோரண்டுகள் தீவிரமாக விதைப்பு",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "ஸ்டால்டு டிரான்ஸ்ஃபர் கண்டறிதல் & செயலற்ற வரம்புகள்",
       "stalledDesc": "செயலில் உள்ள வரிசை கன்குரன்சி ஸ்லாட்டுகளை உட்கொள்வதிலிருந்து இறந்த அல்லது செயலற்ற திரள்களைத் தடுக்கவும்.",
       "ignoreStalled": "ஆக்டிவ் க்யூ கோட்டாவில் ஸ்டால்டு டொரண்ட்ஸைப் புறக்கணிக்கவும்",

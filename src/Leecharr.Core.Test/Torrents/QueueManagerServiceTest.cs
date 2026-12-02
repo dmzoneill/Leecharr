@@ -34,6 +34,7 @@ public class QueueManagerServiceTest
         this.configService.MaxActiveDownloads.Returns(2);
         this.configService.MaxActiveUploads.Returns(2);
         this.configService.MaxActiveTorrents.Returns(10);
+        this.configService.MaxActiveMetadataDownloads.Returns(0);
         this.configService.IgnoreSlowTorrents.Returns(false);
         this.configService.SlowTorrentDownloadRateThreshold.Returns(2048L);
         this.configService.SlowTorrentUploadRateThreshold.Returns(2048L);
@@ -62,12 +63,53 @@ public class QueueManagerServiceTest
 
         await this.queueManager.ProcessQueueAsync();
 
-        torrents[0].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[0].Status.Should().Be(TorrentStatus.Queued);
+        torrents[1].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[2].Status.Should().Be(TorrentStatus.Downloading);
+
+        await this.downloadEngine.Received(1).PauseTorrentAsync(1);
+        this.torrentRepository.Received(1).Update(Arg.Is<Torrent>(t => t.Id == 1 && t.Status == TorrentStatus.Queued));
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_CheckingTorrentOccupiesDownloadSlot()
+    {
+        var torrents = new List<Torrent>
+        {
+            new Torrent { Id = 1, Name = "Checking", Status = TorrentStatus.Checking, Progress = 0.1, QueuePosition = 1 },
+            new Torrent { Id = 2, Name = "Downloading", Status = TorrentStatus.Downloading, Progress = 0.2, QueuePosition = 2 },
+            new Torrent { Id = 3, Name = "Waiting", Status = TorrentStatus.Queued, Progress = 0.0, QueuePosition = 3 },
+        };
+
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents[0].Status.Should().Be(TorrentStatus.Checking);
         torrents[1].Status.Should().Be(TorrentStatus.Downloading);
         torrents[2].Status.Should().Be(TorrentStatus.Queued);
+        await this.downloadEngine.DidNotReceive().ResumeTorrentAsync(3);
+        await this.downloadEngine.DidNotReceive().PauseTorrentAsync(1);
+    }
 
+    [Test]
+    public async Task ProcessQueueAsync_PausesHashChecksPastTheCap()
+    {
+        var torrents = new List<Torrent>
+        {
+            new Torrent { Id = 1, Name = "Check1", Status = TorrentStatus.Checking, Progress = 0.1, QueuePosition = 1 },
+            new Torrent { Id = 2, Name = "Check2", Status = TorrentStatus.Checking, Progress = 0.1, QueuePosition = 2 },
+            new Torrent { Id = 3, Name = "Check3", Status = TorrentStatus.Checking, Progress = 0.1, QueuePosition = 3 },
+        };
+
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents[0].Status.Should().Be(TorrentStatus.Checking);
+        torrents[1].Status.Should().Be(TorrentStatus.Checking);
+        torrents[2].Status.Should().Be(TorrentStatus.Queued);
         await this.downloadEngine.Received(1).PauseTorrentAsync(3);
-        this.torrentRepository.Received(1).Update(Arg.Is<Torrent>(t => t.Id == 3 && t.Status == TorrentStatus.Queued));
     }
 
     [Test]
@@ -268,6 +310,34 @@ public class QueueManagerServiceTest
     }
 
     [Test]
+    public async Task ProcessQueueAsync_CapDropKeepsOnlyOneCooldownGraceDownload()
+    {
+        this.configService.MaxActiveDownloads.Returns(3);
+
+        var torrents = new List<Torrent>
+        {
+            new Torrent { Id = 1, Name = "T1", Status = TorrentStatus.Queued, Progress = 0.1, QueuePosition = 1 },
+            new Torrent { Id = 2, Name = "T2", Status = TorrentStatus.Queued, Progress = 0.1, QueuePosition = 2 },
+            new Torrent { Id = 3, Name = "T3", Status = TorrentStatus.Queued, Progress = 0.1, QueuePosition = 3 },
+        };
+
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents.Should().OnlyContain(t => t.Status == TorrentStatus.Downloading);
+
+        this.configService.MaxActiveDownloads.Returns(1);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents[0].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[1].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[2].Status.Should().Be(TorrentStatus.Queued);
+        await this.downloadEngine.Received(1).PauseTorrentAsync(3);
+    }
+
+    [Test]
     public async Task ProcessQueueAsync_DemotesExcessTorrentAfterActiveCooldownExpires()
     {
         // Use custom queue manager with zero cooldown window to simulate cooldown expiration
@@ -294,7 +364,7 @@ public class QueueManagerServiceTest
         var torrents = new List<Torrent>
         {
             new Torrent { Id = 1, Name = "T1", Status = TorrentStatus.Downloading, Progress = 0.1, QueuePosition = 1 },
-            new Torrent { Id = 2, Name = "T2", Status = TorrentStatus.Queued, Progress = 0.2, QueuePosition = 2 },
+            new Torrent { Id = 2, Name = "T2", Status = TorrentStatus.Queued, Progress = 0.1, QueuePosition = 2 },
         };
 
         this.torrentRepository.All().Returns(torrents);
@@ -853,7 +923,7 @@ public class QueueManagerServiceTest
     }
 
     [Test]
-    public async Task ProcessQueueAsync_WhenDeadMagnetExceedsMetadataTimeout_DoesNotBlockQueuedTorrentsWithMetadata()
+    public async Task ProcessQueueAsync_WhenDeadMagnetExceedsMetadataTimeout_RotatesToTheNextMagnet()
     {
         this.configService.MaxActiveDownloads.Returns(1);
         this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
@@ -873,20 +943,20 @@ public class QueueManagerServiceTest
             DownloadSpeed = 0,
         };
 
-        var queuedWithMetadata = new Torrent
+        var nextMagnet = new Torrent
         {
             Id = 2,
-            Name = "HealthyQueuedTorrent",
+            Name = "NextMagnet",
             Status = TorrentStatus.Queued,
-            TotalSize = 1024 * 1024 * 100,
-            PieceCount = 100,
+            TotalSize = 0,
+            PieceCount = 0,
             Progress = 0.0,
             QueuePosition = 2,
             DateAdded = now,
             DownloadSpeed = 0,
         };
 
-        var torrents = new List<Torrent> { deadMagnet, queuedWithMetadata };
+        var torrents = new List<Torrent> { deadMagnet, nextMagnet };
         this.torrentRepository.All().Returns(torrents);
 
         var queueManager = new QueueManagerService(
@@ -900,13 +970,13 @@ public class QueueManagerServiceTest
         await queueManager.ProcessQueueAsync();
 
         deadMagnet.Status.Should().Be(TorrentStatus.Downloading);
-        queuedWithMetadata.Status.Should().Be(TorrentStatus.Queued);
+        nextMagnet.Status.Should().Be(TorrentStatus.Queued);
 
         now = now.AddSeconds(200);
         await queueManager.ProcessQueueAsync();
 
         deadMagnet.Status.Should().Be(TorrentStatus.Queued);
-        queuedWithMetadata.Status.Should().Be(TorrentStatus.Downloading);
+        nextMagnet.Status.Should().Be(TorrentStatus.Downloading);
 
         await this.downloadEngine.Received(1).PauseTorrentAsync(1);
         await this.downloadEngine.Received(1).ResumeTorrentAsync(2);
@@ -915,7 +985,7 @@ public class QueueManagerServiceTest
     }
 
     [Test]
-    public async Task ProcessQueueAsync_WhenMagnetWithinMetadataTimeout_RemainsDownloadingAndBlocksQueuedTorrent()
+    public async Task ProcessQueueAsync_WhenMagnetWithinMetadataTimeout_YieldsToQueuedTorrentWithMetadata()
     {
         this.configService.MaxActiveDownloads.Returns(1);
         this.configService.MagnetMetadataTimeoutSeconds.Returns(180);
@@ -953,11 +1023,11 @@ public class QueueManagerServiceTest
 
         await this.queueManager.ProcessQueueAsync();
 
-        magnet.Status.Should().Be(TorrentStatus.Downloading);
-        queuedWithMetadata.Status.Should().Be(TorrentStatus.Queued);
+        magnet.Status.Should().Be(TorrentStatus.Queued);
+        queuedWithMetadata.Status.Should().Be(TorrentStatus.Downloading);
 
-        await this.downloadEngine.DidNotReceive().PauseTorrentAsync(1);
-        await this.downloadEngine.DidNotReceive().ResumeTorrentAsync(2);
+        await this.downloadEngine.Received(1).PauseTorrentAsync(1);
+        await this.downloadEngine.Received(1).ResumeTorrentAsync(2);
     }
 
     [Test]
@@ -1027,5 +1097,89 @@ public class QueueManagerServiceTest
         torrents[0].Status.Should().Be(TorrentStatus.Downloading);
         torrents[1].Status.Should().Be(TorrentStatus.Downloading);
         torrents[2].Status.Should().Be(TorrentStatus.Queued);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_MetadataCapLeavesDownloadSlotsForTorrentsWithMetadata()
+    {
+        this.configService.MaxActiveDownloads.Returns(3);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MaxActiveMetadataDownloads.Returns(1);
+
+        var torrents = new List<Torrent>
+        {
+            new() { Id = 1, Name = "Magnet1", Status = TorrentStatus.Downloading, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 1 },
+            new() { Id = 2, Name = "Magnet2", Status = TorrentStatus.Downloading, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 2 },
+            new() { Id = 3, Name = "Magnet3", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 3 },
+            new() { Id = 4, Name = "Content1", Status = TorrentStatus.Queued, TotalSize = 1024 * 1024, PieceCount = 10, Progress = 0.2, QueuePosition = 4 },
+            new() { Id = 5, Name = "Content2", Status = TorrentStatus.Queued, TotalSize = 1024 * 1024, PieceCount = 10, Progress = 0.1, QueuePosition = 5 },
+        };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents.FindAll(t => t.Name.StartsWith("Magnet", StringComparison.Ordinal) && t.Status == TorrentStatus.Downloading).Count.Should().Be(1);
+        torrents[3].Status.Should().Be(TorrentStatus.Downloading);
+        torrents[4].Status.Should().Be(TorrentStatus.Downloading);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_MetadataCapDoesNotFillUnusedDownloadSlotsWithMagnets()
+    {
+        this.configService.MaxActiveDownloads.Returns(5);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MaxActiveMetadataDownloads.Returns(2);
+
+        var torrents = new List<Torrent>
+        {
+            new() { Id = 1, Name = "M1", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 1 },
+            new() { Id = 2, Name = "M2", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 2 },
+            new() { Id = 3, Name = "M3", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 3 },
+            new() { Id = 4, Name = "M4", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 4 },
+            new() { Id = 5, Name = "M5", Status = TorrentStatus.Queued, TotalSize = 0, PieceCount = 0, Progress = 0, QueuePosition = 5 },
+        };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        torrents.FindAll(t => t.Status == TorrentStatus.Downloading).Count.Should().Be(2);
+        torrents.FindAll(t => t.Status == TorrentStatus.Queued).Count.Should().Be(3);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_TorrentWithProgressIsNotDemotedForAMagnet()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MaxActiveMetadataDownloads.Returns(5);
+
+        var progressing = new Torrent
+        {
+            Id = 1,
+            Name = "AlmostDone",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 1024 * 1024 * 100,
+            PieceCount = 100,
+            Progress = 0.8,
+            QueuePosition = 2,
+        };
+        var magnet = new Torrent
+        {
+            Id = 2,
+            Name = "NewMagnet",
+            Status = TorrentStatus.Queued,
+            TotalSize = 0,
+            PieceCount = 0,
+            Progress = 0,
+            QueuePosition = 1,
+        };
+        var torrents = new List<Torrent> { progressing, magnet };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        progressing.Status.Should().Be(TorrentStatus.Downloading);
+        magnet.Status.Should().Be(TorrentStatus.Queued);
+        await this.downloadEngine.DidNotReceive().PauseTorrentAsync(1);
+        await this.downloadEngine.DidNotReceive().ResumeTorrentAsync(2);
     }
 }

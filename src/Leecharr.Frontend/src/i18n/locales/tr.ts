@@ -2207,6 +2207,8 @@ const tr: I18nTranslations = {
       "maxActiveDownloadsHint": "Maksimum eşzamanlı torrent aktif olarak indiriliyor",
       "maxActiveSeeds": "Maksimum Aktif Tohumlar",
       "maxActiveSeedsHint": "Maksimum eşzamanlı torrentler aktif olarak ekiliyor",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "Durmuş Transfer Algılaması ve Boşta Kalma Sınırları",
       "stalledDesc": "Ölü veya etkin olmayan sürülerin etkin kuyruk eşzamanlılık yuvalarını tüketmesini önleyin.",
       "ignoreStalled": "Aktif Kuyruk Kotasında Durdurulan Torrentleri Yoksay",

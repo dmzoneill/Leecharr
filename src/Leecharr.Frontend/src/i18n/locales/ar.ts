@@ -2207,6 +2207,8 @@ const ar: I18nTranslations = {
       "maxActiveDownloadsHint": "الحد الأقصى من السيول المتزامنة التي يتم تنزيلها بشكل نشط",
       "maxActiveSeeds": "الحد الأقصى للبذور النشطة",
       "maxActiveSeedsHint": "الحد الأقصى للسيول المتزامنة البذر بنشاط",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "كشف النقل المتوقف وحدود الخمول",
       "stalledDesc": "منع الحشود الميتة أو غير النشطة من استهلاك فتحات التزامن النشطة لقائمة الانتظار.",
       "ignoreStalled": "تجاهل السيول المتوقفة في حصة قائمة الانتظار النشطة",

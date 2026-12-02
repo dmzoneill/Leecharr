@@ -2207,6 +2207,8 @@ const ru: I18nTranslations = {
       "maxActiveDownloadsHint": "Максимальное количество одновременных активно загружаемых торрентов",
       "maxActiveSeeds": "Максимум активных семян",
       "maxActiveSeedsHint": "Максимальное количество одновременных торрентов, активно раздающих",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "Обнаружение остановки передачи и ограничения простоя",
       "stalledDesc": "Не позволяйте мертвым или неактивным группам использовать слоты параллелизма активной очереди.",
       "ignoreStalled": "Игнорировать остановленные торренты в квоте активной очереди",

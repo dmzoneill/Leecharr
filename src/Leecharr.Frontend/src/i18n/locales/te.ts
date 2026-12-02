@@ -2207,6 +2207,8 @@ const te: I18nTranslations = {
       "maxActiveDownloadsHint": "గరిష్ట ఏకకాల టొరెంట్లు చురుకుగా డౌన్లోడ్ అవుతున్నాయి",
       "maxActiveSeeds": "గరిష్ట క్రియాశీల విత్తనాలు",
       "maxActiveSeedsHint": "గరిష్ట ఏకకాల టొరెంట్లు చురుకుగా సీడింగ్",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "నిలిచిపోయిన బదిలీ గుర్తింపు & నిష్క్రియ పరిమితులు",
       "stalledDesc": "సక్రియ క్యూ కాన్కరెన్సీ స్లాట్లను వినియోగించకుండా చనిపోయిన లేదా నిష్క్రియ సమూహాలను నిరోధించండి.",
       "ignoreStalled": "యాక్టివ్ క్యూ కోటాలో నిలిచిపోయిన టొరెంట్లను విస్మరించండి",

@@ -2207,6 +2207,8 @@ const zhCN: I18nTranslations = {
       "maxActiveDownloadsHint": "最大同时主动下载种子数",
       "maxActiveSeeds": "最大活跃种子数",
       "maxActiveSeedsHint": "最大同时主动播种种子数",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "停滞传输检测和空闲限制",
       "stalledDesc": "防止死亡或不活动的集群消耗活动队列并发槽。",
       "ignoreStalled": "忽略活动队列配额中停滞的种子",

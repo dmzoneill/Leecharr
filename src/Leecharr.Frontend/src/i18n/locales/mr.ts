@@ -2207,6 +2207,8 @@ const mr: I18nTranslations = {
       "maxActiveDownloadsHint": "जास्तीत जास्त एकाचवेळी टोरेंट सक्रियपणे डाउनलोड होत आहे",
       "maxActiveSeeds": "जास्तीत जास्त सक्रिय बियाणे",
       "maxActiveSeedsHint": "जास्तीत जास्त एकाचवेळी टॉरेंट सक्रियपणे बीजन करतात",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "थांबलेले हस्तांतरण शोध आणि निष्क्रिय मर्यादा",
       "stalledDesc": "मृत किंवा निष्क्रिय झुंडांना सक्रिय रांगेतील समवर्ती स्लॉट वापरण्यापासून प्रतिबंधित करा.",
       "ignoreStalled": "सक्रिय रांगेतील कोट्यातील थांबलेल्या टोरेंट्सकडे दुर्लक्ष करा",

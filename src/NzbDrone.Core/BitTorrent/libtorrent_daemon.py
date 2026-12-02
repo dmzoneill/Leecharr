@@ -191,6 +191,60 @@ class LibTorrentManager:
         }
         self.session = lt.session(settings)
         self.pending_first_last = {}
+        self.per_torrent_connections = 0
+        self.per_torrent_uploads = 0
+
+    def _connection_limit_for(self, handle):
+        limit = int(getattr(self, "per_torrent_connections", 0) or 0)
+        magnet_cap = 16
+        try:
+            if handle is not None and handle.is_valid() and not handle.has_metadata():
+                return magnet_cap if limit <= 0 else min(limit, magnet_cap)
+        except Exception:  # noqa: BLE001, S110
+            pass
+        return limit
+
+    def _apply_manual_control(self, handle):
+        """Leave start and stop to Leecharr. Do not take the session lock."""
+        if hasattr(handle, "auto_managed"):
+            handle.auto_managed(False)
+        limit = self._connection_limit_for(handle)
+        if limit > 0 and hasattr(handle, "set_max_connections"):
+            handle.set_max_connections(limit)
+        uploads = int(getattr(self, "per_torrent_uploads", 0) or 0)
+        if uploads > 0 and hasattr(handle, "set_max_uploads"):
+            handle.set_max_uploads(uploads)
+
+    def _apply_per_torrent_connections(self):
+        with self.lock:
+            for handle in self.session.get_torrents():
+                if not handle.is_valid():
+                    continue
+                limit = self._connection_limit_for(handle)
+                if limit > 0 and hasattr(handle, "set_max_connections"):
+                    handle.set_max_connections(limit)
+
+    def _apply_per_torrent_uploads(self):
+        limit = int(getattr(self, "per_torrent_uploads", 0) or 0)
+        if limit <= 0:
+            return
+        with self.lock:
+            for handle in self.session.get_torrents():
+                if not handle.is_valid():
+                    continue
+                if hasattr(handle, "set_max_uploads"):
+                    handle.set_max_uploads(limit)
+
+    def _disable_auto_management(self):
+        with self.lock:
+            for handle in self.session.get_torrents():
+                if not handle.is_valid():
+                    continue
+                try:
+                    if hasattr(handle, "auto_managed"):
+                        handle.auto_managed(False)
+                except Exception:  # noqa: BLE001, S110
+                    pass
 
     def find_handle(self, info_hash):
         if not info_hash:
@@ -262,8 +316,9 @@ class LibTorrentManager:
                     except Exception:  # noqa: BLE001, S110
                         pass
             try:
-                if hasattr(h, "auto_managed"):
-                    h.auto_managed(True)
+                # Leecharr's queue pauses and resumes. auto_managed lets libtorrent
+                # pause the same torrent, which starts another hash check.
+                self._apply_manual_control(h)
                 if hasattr(h, "resume"):
                     h.resume()
             except Exception:  # noqa: BLE001, S110
@@ -305,8 +360,7 @@ class LibTorrentManager:
             with self.lock:
                 # An auto-managed torrent is resumed by the session after pause().
                 try:
-                    if hasattr(h, "auto_managed"):
-                        h.auto_managed(False)
+                    self._apply_manual_control(h)
                 except Exception:  # noqa: BLE001, S110
                     pass
                 h.pause()
@@ -318,8 +372,7 @@ class LibTorrentManager:
         if h:
             with self.lock:
                 try:
-                    if hasattr(h, "auto_managed"):
-                        h.auto_managed(True)
+                    self._apply_manual_control(h)
                     if hasattr(h, "resume"):
                         h.resume()
                 except Exception:  # noqa: BLE001, S110
@@ -579,6 +632,28 @@ class LibTorrentManager:
         elif "max_connections" in params or "max_global_connections" in params:
             settings["connections_limit"] = int(params.get("max_connections") or params.get("max_global_connections"))
 
+        # libtorrent's own queue defaults to 3 active downloads. Leecharr sends its cap.
+        for active_key in ("active_downloads", "active_seeds", "active_limit", "active_checking"):
+            if active_key in params:
+                settings[active_key] = int(params[active_key])
+
+        if "unchoke_slots_limit" in params:
+            settings["unchoke_slots_limit"] = int(params["unchoke_slots_limit"])
+
+        if "half_open_limit" in params:
+            settings["half_open_limit"] = max(1, int(params["half_open_limit"]))
+
+        if "max_connections_per_torrent" in params:
+            self.per_torrent_connections = int(params["max_connections_per_torrent"])
+            self._apply_per_torrent_connections()
+
+        if "max_uploads_per_torrent" in params:
+            self.per_torrent_uploads = int(params["max_uploads_per_torrent"])
+            self._apply_per_torrent_uploads()
+
+        # Drop session queue control on torrents already in this process.
+        self._disable_auto_management()
+
         # Discovery protocols (UPnP, NAT-PMP, LSD)
         if "enable_upnp" in params:
             settings["enable_upnp"] = bool(params["enable_upnp"])
@@ -831,6 +906,12 @@ class LibTorrentManager:
                 if "." in state_str:
                     state_str = state_str.split(".")[-1]
                 paused = _status_is_paused(st)
+                auto_managed = False
+                try:
+                    if hasattr(h, "is_auto_managed"):
+                        auto_managed = bool(h.is_auto_managed())
+                except Exception:  # noqa: BLE001
+                    auto_managed = False
 
                 prog = float(getattr(st, "progress", 0.0))
                 if math.isclose(prog, 0.0, abs_tol=1e-7):
@@ -854,6 +935,7 @@ class LibTorrentManager:
                         "total_uploaded": int(st.total_upload),
                         "state": state_str,
                         "paused": paused,
+                        "auto_managed": auto_managed,
                         "num_seeds": int(st.num_seeds),
                         "num_peers": int(st.num_peers),
                         "super_seeding": bool(getattr(st, "super_seeding", False)),

@@ -61,6 +61,8 @@ public class BitTorrentConfigResource : RestResource
 
     public int SeedQueueSize { get; set; }
 
+    public int MaxActiveMetadataDownloads { get; set; }
+
     public bool QueueStalledEnabled { get; set; }
 
     public int QueueStalledMinutes { get; set; }
@@ -194,6 +196,7 @@ public static class BitTorrentConfigResourceMapper
 
             DownloadQueueSize = model.DownloadQueueSize,
             SeedQueueSize = model.SeedQueueSize,
+            MaxActiveMetadataDownloads = model.MaxActiveMetadataDownloads,
             QueueStalledEnabled = model.QueueStalledEnabled,
             QueueStalledMinutes = model.QueueStalledMinutes,
             IdleSeedingLimitMinutes = model.IdleSeedingLimitMinutes,

@@ -29,6 +29,7 @@ export function QueueSettingsTab() {
   const [form, setForm] = useState({
     downloadQueueSize: 5,
     seedQueueSize: 10,
+    maxActiveMetadataDownloads: 5,
     queueStalledEnabled: true,
     queueStalledMinutes: 30,
     idleSeedingLimitMinutes: 0,
@@ -45,6 +46,7 @@ export function QueueSettingsTab() {
       setForm({
         downloadQueueSize: btConfig?.downloadQueueSize ?? 5,
         seedQueueSize: btConfig?.seedQueueSize ?? 10,
+        maxActiveMetadataDownloads: btConfig?.maxActiveMetadataDownloads ?? 5,
         queueStalledEnabled: btConfig?.queueStalledEnabled ?? true,
         queueStalledMinutes: btConfig?.queueStalledMinutes ?? 30,
         idleSeedingLimitMinutes: btConfig?.idleSeedingLimitMinutes ?? 0,
@@ -102,6 +104,7 @@ export function QueueSettingsTab() {
           ...btConfig,
           downloadQueueSize: form.downloadQueueSize,
           seedQueueSize: form.seedQueueSize,
+          maxActiveMetadataDownloads: form.maxActiveMetadataDownloads,
           queueStalledEnabled: form.queueStalledEnabled,
           queueStalledMinutes: form.queueStalledMinutes,
           idleSeedingLimitMinutes: form.idleSeedingLimitMinutes,
@@ -175,6 +178,15 @@ export function QueueSettingsTab() {
             min={0}
             max={500}
             hint={t("settingsTabs.queue.maxActiveSeedsHint")}
+          />
+
+          <NumberInput
+            label={t("settingsTabs.queue.maxActiveMetadataDownloads")}
+            value={form.maxActiveMetadataDownloads}
+            onChange={(v) => { update("maxActiveMetadataDownloads", v); }}
+            min={0}
+            max={100}
+            hint={t("settingsTabs.queue.maxActiveMetadataDownloadsHint")}
           />
         </div>
       </SectionCard>

@@ -2207,6 +2207,8 @@ const id: I18nTranslations = {
       "maxActiveDownloadsHint": "Torrent simultan maksimum yang diunduh secara aktif",
       "maxActiveSeeds": "Benih Aktif Maksimal",
       "maxActiveSeedsHint": "Torrent serentak maksimum yang aktif melakukan seeding",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "Deteksi Transfer Terhenti & Batas Idle",
       "stalledDesc": "Cegah kawanan yang mati atau tidak aktif menggunakan slot konkurensi antrean aktif.",
       "ignoreStalled": "Abaikan Torrent yang Macet di Kuota Antrean Aktif",

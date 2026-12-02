@@ -106,6 +106,7 @@ public class ConfigServiceTest
         this.service.MaxActiveUploads.Should().Be(3);
         this.service.SeedQueueSize.Should().Be(3);
         this.service.MaxActiveTorrents.Should().Be(0);
+        this.service.MaxActiveMetadataDownloads.Should().Be(5);
         this.service.ThemeStyle.Should().Be("dark");
         this.service.AutoEnrichEnabled.Should().BeTrue();
         this.service.SchedulerMonday.Should().BeTrue();

@@ -2207,6 +2207,8 @@ export type I18nTranslations = {
       "maxActiveDownloadsHint": string;
       "maxActiveSeeds": string;
       "maxActiveSeedsHint": string;
+      "maxActiveMetadataDownloads": string;
+      "maxActiveMetadataDownloadsHint": string;
       "stalledTitle": string;
       "stalledDesc": string;
       "ignoreStalled": string;

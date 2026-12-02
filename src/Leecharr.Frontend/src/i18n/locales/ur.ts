@@ -2207,6 +2207,8 @@ const ur: I18nTranslations = {
       "maxActiveDownloadsHint": "زیادہ سے زیادہ بیک وقت ٹورینٹ فعال طور پر ڈاؤن لوڈ ہو رہے ہیں۔",
       "maxActiveSeeds": "زیادہ سے زیادہ فعال بیج",
       "maxActiveSeedsHint": "زیادہ سے زیادہ بیک وقت ٹورینٹ فعال طور پر بوائی کرتے ہیں۔",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "تعطل کا شکار منتقلی کا پتہ لگانا اور بیکار حدود",
       "stalledDesc": "مردہ یا غیر فعال بھیڑ کو قطار کے فعال کنکرنسی سلاٹ استعمال کرنے سے روکیں۔",
       "ignoreStalled": "فعال قطار کوٹہ میں رکے ہوئے ٹورینٹ کو نظر انداز کریں۔",

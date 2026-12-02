@@ -2207,6 +2207,8 @@ const bn: I18nTranslations = {
       "maxActiveDownloadsHint": "সর্বাধিক যুগপত টরেন্ট সক্রিয়ভাবে ডাউনলোড হচ্ছে",
       "maxActiveSeeds": "সর্বাধিক সক্রিয় বীজ",
       "maxActiveSeedsHint": "সর্বাধিক একযোগে টরেন্ট সক্রিয়ভাবে বীজ বপন",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "অচল স্থানান্তর সনাক্তকরণ এবং নিষ্ক্রিয় সীমা",
       "stalledDesc": "সক্রিয় কিউ কনকারেন্সি স্লট খাওয়া থেকে মৃত বা নিষ্ক্রিয় ঝাঁক প্রতিরোধ করুন।",
       "ignoreStalled": "সক্রিয় সারি কোটায় স্থবির টরেন্ট উপেক্ষা করুন",

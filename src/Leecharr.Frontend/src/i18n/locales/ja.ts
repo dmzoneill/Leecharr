@@ -2207,6 +2207,8 @@ const ja: I18nTranslations = {
       "maxActiveDownloadsHint": "アクティブにダウンロードしている最大同時トレント数",
       "maxActiveSeeds": "最大アクティブシード数",
       "maxActiveSeedsHint": "アクティブにシードを行う同時トレントの最大数",
+      "maxActiveMetadataDownloads": "Maximum Magnet Metadata Fetches",
+      "maxActiveMetadataDownloadsHint": "Cap how many magnets may resolve at once. 0 is unlimited. Leave spare download slots for torrents that already have metadata.",
       "stalledTitle": "転送停止の検出とアイドル制限",
       "stalledDesc": "デッドまたは非アクティブなスウォームがアクティブなキューの同時実行スロットを消費するのを防ぎます。",
       "ignoreStalled": "アクティブなキュー クォータ内の停止した Torrent を無視する",
