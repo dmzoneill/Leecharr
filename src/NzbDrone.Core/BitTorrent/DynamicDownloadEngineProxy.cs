@@ -15,7 +15,7 @@ using NzbDrone.Core.Trackers;
 
 namespace NzbDrone.Core.BitTorrent;
 
-public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager, IHandle<ConfigSavedEvent>, IDisposable
+public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager, IConfiguredSessionLimits, IHandle<ConfigSavedEvent>, IDisposable
 {
     private readonly IEnumerable<ITorrentEngine> availableEngines;
     private readonly IConfigService configService;
@@ -189,7 +189,7 @@ public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager
         {
             if (!isSameEngine)
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                 EngineHealthCheckResult health;
                 try
                 {
@@ -204,7 +204,7 @@ public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager
                         PreviousVersion = previousEngine.ActiveVersion,
                         ActiveEngine = previousEngine.EngineId,
                         ActiveVersion = previousEngine.ActiveVersion,
-                        Error = $"Cannot switch to engine '{targetEngine.DisplayName}': health check timed out after 5 seconds.",
+                        Error = $"Cannot switch to engine '{targetEngine.DisplayName}': health check timed out after 15 seconds.",
                     };
                 }
 
@@ -218,6 +218,28 @@ public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager
                         ActiveEngine = previousEngine.EngineId,
                         ActiveVersion = previousEngine.ActiveVersion,
                         Error = $"Cannot switch to engine '{targetEngine.DisplayName}': health check failed ({health.StatusMessage}).",
+                    };
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(targetVersion))
+            {
+                var versionSwitched = await targetEngine.SwitchVersionAsync(targetVersion);
+                if (!versionSwitched)
+                {
+                    this.logger.Warn(
+                        "Requested version {0} is not supported by engine {1}; aborting hot-swap",
+                        targetVersion,
+                        targetEngine.EngineId);
+
+                    return new EngineSwitchResult
+                    {
+                        Success = false,
+                        PreviousEngine = previousEngine.EngineId,
+                        PreviousVersion = previousEngine.ActiveVersion,
+                        ActiveEngine = previousEngine.EngineId,
+                        ActiveVersion = previousEngine.ActiveVersion,
+                        Error = $"Version '{targetVersion}' is not supported by engine '{targetEngine.DisplayName}'.",
                     };
                 }
             }
@@ -247,49 +269,6 @@ public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager
                 catch (Exception ex)
                 {
                     this.logger.Warn(ex, "Error while stopping previous engine {0}", previousEngine.EngineId);
-                }
-            }
-
-            // If a specific version was requested for target engine, switch version
-            if (!string.IsNullOrWhiteSpace(targetVersion))
-            {
-                var versionSwitched = await targetEngine.SwitchVersionAsync(targetVersion);
-                if (!versionSwitched)
-                {
-                    this.logger.Warn(
-                        "Requested version {0} is not supported by engine {1}; aborting hot-swap",
-                        targetVersion,
-                        targetEngine.EngineId);
-
-                    if (this.isRunning && previousEngine != null)
-                    {
-                        try
-                        {
-                            await previousEngine.StartAsync();
-                            if (preserveTransfers)
-                            {
-                                await this.RehydrateTorrentsIntoEngineAsync(previousEngine);
-                            }
-                        }
-                        catch (Exception rollbackEx)
-                        {
-                            this.logger.Error(
-                                rollbackEx,
-                                "Failed to restart previous engine {0} after unsupported version {1}",
-                                previousEngine.EngineId,
-                                targetVersion);
-                        }
-                    }
-
-                    return new EngineSwitchResult
-                    {
-                        Success = false,
-                        PreviousEngine = previousEngine.EngineId,
-                        PreviousVersion = previousVersion,
-                        ActiveEngine = previousEngine.EngineId,
-                        ActiveVersion = previousEngine.ActiveVersion,
-                        Error = $"Version '{targetVersion}' is not supported by engine '{targetEngine.DisplayName}'.",
-                    };
                 }
             }
 
@@ -718,24 +697,48 @@ public class DynamicDownloadEngineProxy : IDownloadEngine, ITorrentEngineManager
         }
     }
 
+    public async Task ApplyConfiguredSessionAsync()
+    {
+        foreach (var engine in this.availableEngines)
+        {
+            if (engine is not IConfiguredSessionLimits limits)
+            {
+                continue;
+            }
+
+            try
+            {
+                await limits.ApplyConfiguredSessionAsync();
+            }
+            catch (Exception ex)
+            {
+                this.logger.Warn(ex, "Failed to apply session settings on engine {0}", engine.EngineId);
+            }
+        }
+    }
+
     public void Handle(ConfigSavedEvent message)
     {
         var desiredEngineId = this.configService?.ActiveTorrentEngine;
-        if (!string.IsNullOrWhiteSpace(desiredEngineId) &&
-            !string.Equals(this.ActiveEngineId, desiredEngineId, StringComparison.OrdinalIgnoreCase))
+        var engineChanged = !string.IsNullOrWhiteSpace(desiredEngineId) &&
+            !string.Equals(this.ActiveEngineId, desiredEngineId, StringComparison.OrdinalIgnoreCase);
+
+        Task.Run(async () =>
         {
-            Task.Run(async () =>
+            try
             {
-                try
+                if (engineChanged)
                 {
                     await this.SwitchEngineAsync(desiredEngineId);
                 }
-                catch (Exception ex)
-                {
-                    this.logger.Error(ex, "Failed to switch active torrent engine on ConfigSavedEvent to {0}", desiredEngineId);
-                }
-            });
-        }
+
+                await this.ApplyConfiguredSessionAsync();
+            }
+            catch (Exception ex)
+            {
+                this.logger.Error(ex, "Failed to apply torrent session settings after config save");
+            }
+        });
     }
 
     private async Task<int> RehydrateTorrentsIntoEngineAsync(ITorrentEngine engine)

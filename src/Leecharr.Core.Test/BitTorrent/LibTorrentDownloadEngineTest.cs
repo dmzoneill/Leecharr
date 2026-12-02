@@ -277,6 +277,48 @@ public class LibTorrentDownloadEngineTest
     }
 
     [Test]
+    public async Task SetRateLimitsAsync_AlsoPushesConnectionSlotAndHalfOpenLimits()
+    {
+        this.configService.GetValueBoolean("QueueingEnabled", true).Returns(true);
+        this.configService.DownloadQueueSize.Returns(50);
+        this.configService.SeedQueueSize.Returns(10);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MaxGlobalConnections.Returns(2000);
+        this.configService.MaxPerTorrentConnections.Returns(80);
+        this.configService.MaxUploadSlots.Returns(100);
+        this.configService.MaximumHalfOpenConnections.Returns(200);
+
+        string capturedBody = null!;
+        var handler = new MockHttpMessageHandler(req =>
+        {
+            capturedBody = req.Content?.ReadAsStringAsync().GetAwaiter().GetResult()!;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"status\":\"settings_applied\"}"),
+            };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        using var engine = this.CreateEngine(httpClient);
+
+        await engine.SetRateLimitsAsync(50000, 2000);
+
+        capturedBody.Should().NotBeNull();
+        using var doc = JsonDocument.Parse(capturedBody);
+        var paramsObj = doc.RootElement.GetProperty("params");
+        paramsObj.GetProperty("download_rate_limit").GetInt32().Should().Be(50000 * 1024);
+        paramsObj.GetProperty("upload_rate_limit").GetInt32().Should().Be(2000 * 1024);
+        paramsObj.GetProperty("connections_limit").GetInt32().Should().Be(2000);
+        paramsObj.GetProperty("max_connections_per_torrent").GetInt32().Should().Be(80);
+        paramsObj.GetProperty("unchoke_slots_limit").GetInt32().Should().Be(100);
+        paramsObj.GetProperty("max_uploads_per_torrent").GetInt32().Should().Be(100);
+        paramsObj.GetProperty("half_open_limit").GetInt32().Should().Be(200);
+        paramsObj.GetProperty("active_downloads").GetInt32().Should().Be(50);
+        paramsObj.GetProperty("active_seeds").GetInt32().Should().Be(10);
+        paramsObj.GetProperty("active_checking").GetInt32().Should().Be(50);
+    }
+
+    [Test]
     public async Task ConfigureSessionSettingsAsync_WhenAnonymousModeEnabled_DisablesDhtAndEnablesAnonymous()
     {
         this.configService.EnableDht.Returns(true);

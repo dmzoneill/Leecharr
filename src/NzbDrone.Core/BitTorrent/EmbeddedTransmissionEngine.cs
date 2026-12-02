@@ -28,7 +28,7 @@ using NzbDrone.Core.Torrents;
 
 namespace NzbDrone.Core.BitTorrent;
 
-public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<VpnKillSwitchTriggeredEvent>, IHandle<VpnInterfaceRestoredEvent>, IHandle<NetworkBindingProviderSwitchedEvent>, IHandle<ConfigSavedEvent>
+public class EmbeddedTransmissionEngine : ITorrentEngine, IConfiguredSessionLimits, IDisposable, IHandle<VpnKillSwitchTriggeredEvent>, IHandle<VpnInterfaceRestoredEvent>, IHandle<NetworkBindingProviderSwitchedEvent>, IHandle<ConfigSavedEvent>
 {
     private static readonly string[] TrackerFields = ["trackers"];
     private static readonly string[] FileFields = ["files"];
@@ -69,7 +69,7 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
 
     public string Version => "4.0.5 (transmission-daemon)";
 
-    public string ActiveVersion => this.Version;
+    public string ActiveVersion => this.SupportedVersions[0];
 
     public IReadOnlyList<string> SupportedVersions { get; } = new[] { "4.0.5" };
 
@@ -86,8 +86,8 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
             return Task.FromResult(false);
         }
 
-        var trimmed = targetVersion.Trim();
-        return Task.FromResult(this.SupportedVersions.Any(v => string.Equals(v, trimmed, StringComparison.OrdinalIgnoreCase)));
+        var trimmed = targetVersion.Trim().TrimStart('v', 'V');
+        return Task.FromResult(this.SupportedVersions.Any(v => TorrentEngineVersions.TokenMatches(v, trimmed)));
     }
 
     public Task RecheckNetworkInterfacesAsync(bool forceRebind, CancellationToken cancellationToken = default)
@@ -589,13 +589,23 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
         {
             try
             {
-                await this.ConfigureSessionSettingsAsync();
+                await this.ApplyConfiguredSessionAsync();
             }
             catch (Exception ex)
             {
                 this.logger.Warn(ex, "Error updating Transmission session settings on config change.");
             }
-        }, this.syncCts?.Token ?? CancellationToken.None);
+        });
+    }
+
+    public Task ApplyConfiguredSessionAsync()
+    {
+        if (!this.isRunning)
+        {
+            return Task.CompletedTask;
+        }
+
+        return this.ConfigureSessionSettingsAsync();
     }
 
     public async Task ForceRecheckAsync(int torrentId)
@@ -858,8 +868,16 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
                 args["speed-limit-up-enabled"] = false;
             }
 
+            this.AddTransmissionQueueAndPeerLimits(args);
+
             await this.SendRpcRequestAsync("session-set", args);
-            this.logger.Info("Transmission: Set global rate limits: DL {0} KB/s, UL {1} KB/s", maxDownloadKbps, maxUploadKbps);
+            this.logger.Info(
+                "Transmission: Set global rate limits: DL {0} KB/s, UL {1} KB/s, peers={2}, perTorrent={3}, uploadSlots={4}",
+                maxDownloadKbps,
+                maxUploadKbps,
+                args.TryGetValue("peer-limit-global", out var peers) ? peers : 0,
+                args.TryGetValue("peer-limit-per-torrent", out var perTorrent) ? perTorrent : 0,
+                args.TryGetValue("upload-slots-per-torrent", out var uploadSlots) ? uploadSlots : 0);
         }
         catch (Exception ex)
         {
@@ -1660,11 +1678,14 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
             sessionArgs["blocklist-url"] = this.configService?.BlocklistUrl ?? string.Empty;
         }
 
+        var limits = TorrentSessionLimits.FromConfig(this.configService);
+        this.AddTransmissionQueueAndPeerLimits(sessionArgs);
+
         try
         {
             var response = await this.SendRpcRequestAsync("session-set", sessionArgs);
             this.logger.Info(
-                "Transmission: Updated session settings (bind={0}, port={1}, proxy-enabled={2}, blocklist={3}, dht={4}, pex={5}, lpd={6}, encryption={7})",
+                "Transmission: Updated session settings (bind={0}, port={1}, proxy-enabled={2}, blocklist={3}, dht={4}, pex={5}, lpd={6}, encryption={7}, dlLimit={8}, ulLimit={9}, peers={10}, perTorrent={11}, downloadSlots={12}, seedSlots={13})",
                 sessionArgs["bind-address-ipv4"],
                 sessionArgs["peer-port"],
                 sessionArgs["proxy-enabled"],
@@ -1672,7 +1693,13 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
                 sessionArgs["dht-enabled"],
                 sessionArgs["pex-enabled"],
                 sessionArgs["lpd-enabled"],
-                sessionArgs["encryption"]);
+                sessionArgs["encryption"],
+                limits.DownloadSpeedKbps,
+                limits.UploadSpeedKbps,
+                limits.GlobalConnections,
+                limits.PerTorrentConnections,
+                limits.MaxDownloads,
+                limits.MaxSeeds);
             return response;
         }
         catch (Exception ex)
@@ -1680,6 +1707,42 @@ public class EmbeddedTransmissionEngine : ITorrentEngine, IDisposable, IHandle<V
             this.logger.Warn(ex, "Error configuring Transmission session settings.");
             return null;
         }
+    }
+
+    private void AddTransmissionQueueAndPeerLimits(IDictionary<string, object> sessionArgs)
+    {
+        var limits = TorrentSessionLimits.FromConfig(this.configService);
+        if (limits.GlobalConnections > 0)
+        {
+            sessionArgs["peer-limit-global"] = limits.GlobalConnections;
+        }
+
+        if (limits.PerTorrentConnections > 0)
+        {
+            sessionArgs["peer-limit-per-torrent"] = limits.PerTorrentConnections;
+        }
+
+        // Leecharr decides which torrents run. Transmission's queue pauses a torrent
+        // we just resumed, and that pause comes back as queued or checking.
+        sessionArgs["download-queue-enabled"] = false;
+        sessionArgs["seed-queue-enabled"] = false;
+        sessionArgs["queue-stalled-enabled"] = false;
+        if (limits.MaxDownloads > 0)
+        {
+            sessionArgs["download-queue-size"] = limits.MaxDownloads;
+        }
+
+        if (limits.MaxSeeds > 0)
+        {
+            sessionArgs["seed-queue-size"] = limits.MaxSeeds;
+        }
+
+        if (limits.UploadSlots > 0)
+        {
+            sessionArgs["upload-slots-per-torrent"] = limits.UploadSlots;
+        }
+
+        // Transmission has no half-open session field. The peer caps carry that limit.
     }
 
     internal static string MapTransmissionEncryptionPreference(string encryptionMode)

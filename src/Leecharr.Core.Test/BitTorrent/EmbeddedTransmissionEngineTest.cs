@@ -330,6 +330,15 @@ public class EmbeddedTransmissionEngineTest
         this.configService.EnablePex.Returns(false);
         this.configService.EnableLpd.Returns(true);
         this.configService.EncryptionMode.Returns("preferEncrypted");
+        this.configService.DownloadQueueSize.Returns(50);
+        this.configService.SeedQueueSize.Returns(10);
+        this.configService.MaxGlobalConnections.Returns(400);
+        this.configService.MaxPerTorrentConnections.Returns(40);
+        this.configService.MaxUploadSlots.Returns(100);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService
+            .GetValueBoolean(Arg.Any<string>(), Arg.Any<bool>())
+            .Returns(call => call.ArgAt<bool>(1));
 
         string capturedBody = null;
         var handler = new MockHttpMessageHandler(req =>
@@ -361,6 +370,50 @@ public class EmbeddedTransmissionEngineTest
         args.GetProperty("pex-enabled").GetBoolean().Should().BeFalse();
         args.GetProperty("lpd-enabled").GetBoolean().Should().BeTrue();
         args.GetProperty("encryption").GetString().Should().Be("preferred");
+        args.GetProperty("peer-limit-global").GetInt32().Should().Be(400);
+        args.GetProperty("peer-limit-per-torrent").GetInt32().Should().Be(40);
+        args.GetProperty("download-queue-enabled").GetBoolean().Should().BeFalse();
+        args.GetProperty("seed-queue-enabled").GetBoolean().Should().BeFalse();
+        args.GetProperty("queue-stalled-enabled").GetBoolean().Should().BeFalse();
+        args.GetProperty("download-queue-size").GetInt32().Should().Be(50);
+        args.GetProperty("seed-queue-size").GetInt32().Should().Be(10);
+        args.GetProperty("upload-slots-per-torrent").GetInt32().Should().Be(100);
+    }
+
+    [Test]
+    public async Task SetRateLimitsAsync_PushesPeerCapsAndUploadSlots()
+    {
+        this.configService.GetValueBoolean(Arg.Any<string>(), Arg.Any<bool>()).Returns(call => call.ArgAt<bool>(1));
+        this.configService.DownloadQueueSize.Returns(50);
+        this.configService.SeedQueueSize.Returns(10);
+        this.configService.MaxGlobalConnections.Returns(2000);
+        this.configService.MaxPerTorrentConnections.Returns(80);
+        this.configService.MaxUploadSlots.Returns(100);
+
+        string capturedBody = null;
+        var handler = new MockHttpMessageHandler(req =>
+        {
+            capturedBody = req.Content?.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"result\":\"success\",\"arguments\":{}}"),
+            };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        using var engine = this.CreateEngine(httpClient);
+
+        await engine.SetRateLimitsAsync(50000, 2000);
+
+        using var doc = JsonDocument.Parse(capturedBody);
+        var args = doc.RootElement.GetProperty("arguments");
+        args.GetProperty("speed-limit-down").GetInt32().Should().Be(50000);
+        args.GetProperty("speed-limit-up").GetInt32().Should().Be(2000);
+        args.GetProperty("peer-limit-global").GetInt32().Should().Be(2000);
+        args.GetProperty("peer-limit-per-torrent").GetInt32().Should().Be(80);
+        args.GetProperty("upload-slots-per-torrent").GetInt32().Should().Be(100);
+        args.GetProperty("download-queue-enabled").GetBoolean().Should().BeFalse();
+        args.GetProperty("download-queue-size").GetInt32().Should().Be(50);
     }
 
     [Test]
@@ -1019,6 +1072,8 @@ public class EmbeddedTransmissionEngineTest
         using var engine = this.CreateEngine();
 
         (await engine.SwitchVersionAsync("4.0.5")).Should().BeTrue();
+        (await engine.SwitchVersionAsync("4.0.5 (transmission-daemon)")).Should().BeTrue();
+        engine.ActiveVersion.Should().Be("4.0.5");
     }
 
     [Test]

@@ -207,6 +207,21 @@ public class EngineResourceMetricsTest
     }
 
     [Test]
+    public void MapDaemonTorrentState_AutoManagedPause_MapsToQueued()
+    {
+        LibTorrentDownloadEngine.MapDaemonTorrentState("downloading", 0.0, paused: true, autoManaged: true)
+            .Should().Be(TorrentStatus.Queued);
+    }
+
+    [Test]
+    public void LibtorrentActiveSlotCount_UsesConfiguredCapAndTreatsZeroAsUnlimited()
+    {
+        LibTorrentDownloadEngine.LibtorrentActiveSlotCount(50).Should().Be(50);
+        LibTorrentDownloadEngine.LibtorrentActiveSlotCount(0).Should().Be(1_000_000);
+        LibTorrentDownloadEngine.LibtorrentActiveTotal(0, 50, 200).Should().Be(250);
+    }
+
+    [Test]
     public void MapDaemonTorrentState_SeedingWhilePaused_MapsToPaused()
     {
         LibTorrentDownloadEngine.MapDaemonTorrentState("seeding", 1.0, paused: true)

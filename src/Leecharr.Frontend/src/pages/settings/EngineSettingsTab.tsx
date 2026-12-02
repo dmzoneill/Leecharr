@@ -337,9 +337,12 @@ export function EngineSettingsTab() {
                   ? [eng.version]
                   : [];
             const hasMultipleVersions = supportedVersions.length > 1;
+            const activeVersionIsSupported = supportedVersions.some(
+              (version) => version === eng.activeVersion,
+            );
             const currentSelectedVersion =
               selectedEngineVersions[engineId] ||
-              eng.activeVersion ||
+              (activeVersionIsSupported ? eng.activeVersion : undefined) ||
               supportedVersions[0] ||
               eng.version;
             const activeVersion = eng.activeVersion || eng.version;

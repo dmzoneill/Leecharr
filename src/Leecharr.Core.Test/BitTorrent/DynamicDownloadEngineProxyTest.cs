@@ -655,6 +655,65 @@ public class DynamicDownloadEngineProxyTest
     }
 
     [Test]
+    public async Task Handle_ConfigSavedEvent_WhenEngineUnchanged_AppliesSessionLimits()
+    {
+        var engine = Substitute.For<ITorrentEngine, IConfiguredSessionLimits>();
+        engine.EngineId.Returns("MonoTorrent");
+        engine.DisplayName.Returns("MonoTorrent");
+        engine.IsAvailable.Returns(true);
+        engine.ActiveVersion.Returns("3.0.2");
+        ((IConfiguredSessionLimits)engine).ApplyConfiguredSessionAsync().Returns(Task.CompletedTask);
+
+        this.configService.ActiveTorrentEngine.Returns("MonoTorrent");
+
+        using var testProxy = new DynamicDownloadEngineProxy(
+            new List<ITorrentEngine> { engine },
+            this.configService,
+            this.torrentRepository,
+            this.eventAggregator);
+
+        testProxy.Handle(new ConfigSavedEvent());
+
+        await Task.Delay(300);
+
+        await ((IConfiguredSessionLimits)engine).Received(1).ApplyConfiguredSessionAsync();
+    }
+
+    [Test]
+    public async Task Handle_ConfigSavedEvent_AppliesSessionOnEveryEngine()
+    {
+        ITorrentEngine Mono(string id)
+        {
+            var engine = Substitute.For<ITorrentEngine, IConfiguredSessionLimits>();
+            engine.EngineId.Returns(id);
+            engine.DisplayName.Returns(id);
+            engine.IsAvailable.Returns(true);
+            engine.ActiveVersion.Returns("1");
+            ((IConfiguredSessionLimits)engine).ApplyConfiguredSessionAsync().Returns(Task.CompletedTask);
+            return engine;
+        }
+
+        var mono = Mono("MonoTorrent");
+        var lib = Mono("LibTorrent");
+        var transmission = Mono("Transmission");
+        this.configService.ActiveTorrentEngine.Returns("LibTorrent");
+
+        using var testProxy = new DynamicDownloadEngineProxy(
+            new List<ITorrentEngine> { mono, lib, transmission },
+            this.configService,
+            this.torrentRepository,
+            this.eventAggregator);
+
+        testProxy.Handle(new ConfigSavedEvent());
+
+        await Task.Delay(300);
+
+        await ((IConfiguredSessionLimits)mono).Received(1).ApplyConfiguredSessionAsync();
+        await ((IConfiguredSessionLimits)lib).Received(1).ApplyConfiguredSessionAsync();
+        await ((IConfiguredSessionLimits)transmission).Received(1).ApplyConfiguredSessionAsync();
+    }
+
+    [Test]
     public async Task SwitchEngineAsync_WhenPreservingTransfers_AppliesSequentialDownload_WhenTorrentHasSequentialDownloadAndEngineSupportsIt()
     {
         this.libTorrentEngine.Capabilities.Returns(new TorrentEngineCapabilities
@@ -1026,7 +1085,7 @@ public class DynamicDownloadEngineProxyTest
     }
 
     [Test]
-    public async Task SwitchEngineAsync_WhenVersionSwitchFails_RollsBackAndReturnsError()
+    public async Task SwitchEngineAsync_WhenVersionSwitchFails_KeepsCurrentEngineRunning()
     {
         await this.proxy.StartAsync();
         this.monoTorrentEngine.SwitchVersionAsync("9.9.9").Returns(Task.FromResult(false));
@@ -1041,7 +1100,8 @@ public class DynamicDownloadEngineProxyTest
         this.proxy.ActiveEngineId.Should().Be("MonoTorrent");
 
         await this.monoTorrentEngine.Received(1).SwitchVersionAsync("9.9.9");
-        await this.monoTorrentEngine.Received(1).StartAsync();
+        await this.monoTorrentEngine.DidNotReceive().StopAsync();
+        await this.monoTorrentEngine.DidNotReceive().StartAsync();
         this.configService.DidNotReceive().SaveConfigDictionary(Arg.Any<Dictionary<string, object>>());
     }
 }

@@ -27,7 +27,7 @@ using NzbDrone.Core.Torrents;
 
 namespace NzbDrone.Core.BitTorrent;
 
-public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<VpnKillSwitchTriggeredEvent>, IHandle<VpnInterfaceRestoredEvent>, IHandle<NetworkBindingProviderSwitchedEvent>, IHandle<ConfigSavedEvent>
+public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits, IDisposable, IHandle<VpnKillSwitchTriggeredEvent>, IHandle<VpnInterfaceRestoredEvent>, IHandle<NetworkBindingProviderSwitchedEvent>, IHandle<ConfigSavedEvent>
 {
     // libtorrent 2.x move_flags_t (move_storage flags parameter)
     private const int MoveStorageAlwaysReplaceFiles = 0;
@@ -235,15 +235,29 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
                 checks.Add($"Python interpreter found: {pythonBin}");
             }
 
-            if (!string.IsNullOrWhiteSpace(nativeLib) || !string.IsNullOrWhiteSpace(pythonBin))
+            var scriptPath = ResolveDaemonScriptPath();
+            checks.Add($"libtorrent RPC connection to {rpcUrl} failed: {ex.Message}");
+            if (!string.IsNullOrWhiteSpace(pythonBin) && !string.IsNullOrWhiteSpace(scriptPath))
             {
+                checks.Add($"Daemon sidecar script: {scriptPath}");
                 warnings.Add("libtorrent RPC is not responding. The embedded sidecar will auto-spawn when the engine is started.");
+
+                return new EngineHealthCheckResult
+                {
+                    IsHealthy = true,
+                    StatusMessage = "libtorrent is ready (embedded sidecar can spawn on switch).",
+                    DependencyChecks = checks,
+                    Warnings = warnings,
+                };
             }
 
-            checks.Add($"libtorrent RPC connection to {rpcUrl} failed: {ex.Message}");
             if (string.IsNullOrWhiteSpace(nativeLib) && string.IsNullOrWhiteSpace(pythonBin))
             {
                 warnings.Add("Neither a running libtorrent daemon nor native libtorrent-rasterbar shared library was detected.");
+            }
+            else
+            {
+                warnings.Add("libtorrent RPC is not responding, and the embedded sidecar cannot be spawned.");
             }
 
             return new EngineHealthCheckResult
@@ -617,13 +631,23 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
         {
             try
             {
-                await this.ConfigureSessionSettingsAsync();
+                await this.ApplyConfiguredSessionAsync();
             }
             catch (Exception ex)
             {
                 this.logger.Warn(ex, "Error updating libtorrent session settings on config change.");
             }
-        }, this.syncCts?.Token ?? CancellationToken.None);
+        });
+    }
+
+    public Task ApplyConfiguredSessionAsync()
+    {
+        if (!this.isRunning)
+        {
+            return Task.CompletedTask;
+        }
+
+        return this.ConfigureSessionSettingsAsync();
     }
 
     public void Handle(VpnKillSwitchTriggeredEvent message)
@@ -884,13 +908,9 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
 
         var listenInterfaces = $"{listenHost}:{port}";
 
-        var isAltSpeed = this.configService?.AlternativeSpeedEnabled ?? false;
-        var maxDownloadSpeedKbps = isAltSpeed
-            ? (this.configService.AltDownloadSpeedKbps < 0 ? 1 : this.configService.AltDownloadSpeedKbps)
-            : (this.configService?.MaxDownloadSpeedKbps ?? 0);
-        var maxUploadSpeedKbps = isAltSpeed
-            ? (this.configService.AltUploadSpeedKbps < 0 ? 1 : this.configService.AltUploadSpeedKbps)
-            : (this.configService?.MaxUploadSpeedKbps ?? 0);
+        var limits = TorrentSessionLimits.FromConfig(this.configService);
+        var maxDownloadSpeedKbps = limits.DownloadSpeedKbps;
+        var maxUploadSpeedKbps = limits.UploadSpeedKbps;
 
         var proxyType = this.configService?.ProxyType?.ToLowerInvariant();
         var proxyConfigured = !string.IsNullOrWhiteSpace(proxyType) &&
@@ -953,22 +973,25 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
 
         LibTorrentDhtSettingsMapper.ApplyToSessionArgs(this.configService, sessionArgs);
 
-        if (this.configService?.MaxGlobalConnections > 0)
-        {
-            sessionArgs["connections_limit"] = this.configService.MaxGlobalConnections;
-        }
+        this.AddLibTorrentConnectionLimits(sessionArgs);
 
         try
         {
             var response = await this.SendRpcRequestAsync("set_settings", sessionArgs);
             this.logger.Info(
-                "libtorrent: Updated session settings (listen={0}, proxy={1}, dht={2}, anonymous={3}, dlLimit={4}, ulLimit={5})",
+                "libtorrent: Updated session settings (listen={0}, proxy={1}, dht={2}, anonymous={3}, dlLimit={4}, ulLimit={5}, activeDl={6}, activeSeed={7}, activeTotal={8}, activeChecking={9}, connections={10}, uploadSlots={11})",
                 listenInterfaces,
                 sessionArgs["proxy_type"],
                 sessionArgs["enable_dht"],
                 sessionArgs["anonymous_mode"],
                 sessionArgs["download_rate_limit"],
-                sessionArgs["upload_rate_limit"]);
+                sessionArgs["upload_rate_limit"],
+                sessionArgs["active_downloads"],
+                sessionArgs["active_seeds"],
+                sessionArgs["active_limit"],
+                sessionArgs["active_checking"],
+                limits.GlobalConnections,
+                sessionArgs["unchoke_slots_limit"]);
             return response;
         }
         catch (Exception ex)
@@ -996,9 +1019,17 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
                 ["download_rate_limit"] = maxDownloadKbps * 1024,
                 ["upload_rate_limit"] = maxUploadKbps * 1024,
             };
+            this.AddLibTorrentConnectionLimits(args);
 
             await this.SendRpcRequestAsync("set_settings", args);
-            this.logger.Info("libtorrent: Set rate limits: DL {0} KB/s, UL {1} KB/s", maxDownloadKbps, maxUploadKbps);
+            this.logger.Info(
+                "libtorrent: Set rate limits: DL {0} KB/s, UL {1} KB/s, connections={2}, perTorrent={3}, uploadSlots={4}, halfOpen={5}",
+                maxDownloadKbps,
+                maxUploadKbps,
+                args.TryGetValue("connections_limit", out var connections) ? connections : 0,
+                args.TryGetValue("max_connections_per_torrent", out var perTorrent) ? perTorrent : 0,
+                args.TryGetValue("unchoke_slots_limit", out var uploadSlots) ? uploadSlots : -1,
+                args.TryGetValue("half_open_limit", out var halfOpen) ? halfOpen : 0);
         }
         catch (Exception ex)
         {
@@ -1342,7 +1373,8 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
                             var state = item.TryGetProperty("state", out var s) ? s.GetString() : string.Empty;
                             var daemonPaused = IsDaemonTorrentPaused(item);
                             var keepKillSwitchHalt = this.isHaltedByKillSwitch && task.Status == TorrentStatus.Paused;
-                            task.Status = MapDaemonTorrentState(state, task.Progress, daemonPaused || keepKillSwitchHalt, task.Status);
+                            var autoManaged = !keepKillSwitchHalt && IsDaemonTorrentAutoManaged(item);
+                            task.Status = MapDaemonTorrentState(state, task.Progress, daemonPaused || keepKillSwitchHalt, task.Status, autoManaged);
 
                             if (item.TryGetProperty("super_seeding", out var superSeeding) &&
                                 (superSeeding.ValueKind == JsonValueKind.True || superSeeding.ValueKind == JsonValueKind.False))
@@ -1784,7 +1816,81 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
         };
     }
 
-    internal static TorrentStatus MapDaemonTorrentState(string state, double progress, bool paused = false, TorrentStatus? currentStatus = null)
+    private void AddLibTorrentConnectionLimits(IDictionary<string, object> sessionArgs)
+    {
+        var limits = TorrentSessionLimits.FromConfig(this.configService);
+        if (limits.GlobalConnections > 0)
+        {
+            sessionArgs["connections_limit"] = limits.GlobalConnections;
+        }
+
+        if (limits.PerTorrentConnections > 0)
+        {
+            sessionArgs["max_connections_per_torrent"] = limits.PerTorrentConnections;
+        }
+
+        // libtorrent uses -1 for unlimited upload slots. 0 would unchoke nobody.
+        // The UI value is per torrent. The session unchoke cap uses the same number
+        // so eight slots cannot keep the whole session choked.
+        sessionArgs["unchoke_slots_limit"] = limits.UploadSlots > 0 ? limits.UploadSlots : -1;
+        if (limits.UploadSlots > 0)
+        {
+            sessionArgs["max_uploads_per_torrent"] = limits.UploadSlots;
+        }
+
+        var halfOpen = this.configService?.MaximumHalfOpenConnections ?? 0;
+        if (halfOpen > 0)
+        {
+            sessionArgs["half_open_limit"] = halfOpen;
+        }
+
+        var activeDownloads = LibtorrentActiveSlotCount(limits.MaxDownloads);
+        var activeSeeds = LibtorrentActiveSlotCount(limits.MaxSeeds);
+        sessionArgs["active_downloads"] = activeDownloads;
+        sessionArgs["active_seeds"] = activeSeeds;
+        sessionArgs["active_limit"] = LibtorrentActiveTotal(limits.MaxTotal, limits.MaxDownloads, limits.MaxSeeds);
+
+        // A check has to be able to finish for every torrent the queue allowed to start.
+        // Capping this at 1 left the rest in checking, and each resume started the cycle again.
+        sessionArgs["active_checking"] = activeDownloads;
+    }
+
+    internal static int LibtorrentActiveSlotCount(int configured)
+    {
+        return configured > 0 ? configured : 1_000_000;
+    }
+
+    internal static int LibtorrentActiveTotal(int maxTotal, int maxDownloads, int maxSeeds)
+    {
+        var downloads = LibtorrentActiveSlotCount(maxDownloads);
+        var seeds = LibtorrentActiveSlotCount(maxSeeds);
+        if (maxTotal > 0)
+        {
+            return Math.Max(maxTotal, Math.Max(downloads, seeds));
+        }
+
+        var sum = (long)downloads + seeds;
+        return sum > 1_000_000 ? 1_000_000 : (int)sum;
+    }
+
+    internal static bool IsDaemonTorrentAutoManaged(JsonElement item)
+    {
+        if (!item.TryGetProperty("auto_managed", out var autoManaged))
+        {
+            return false;
+        }
+
+        return autoManaged.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Number => autoManaged.TryGetInt64(out var number) && number != 0,
+            JsonValueKind.String => bool.TryParse(autoManaged.GetString(), out var parsed) && parsed,
+            _ => false,
+        };
+    }
+
+    internal static TorrentStatus MapDaemonTorrentState(string state, double progress, bool paused = false, TorrentStatus? currentStatus = null, bool autoManaged = false)
     {
         // Queue and stop holds are local. A status poll must not promote them back to downloading.
         if (currentStatus is TorrentStatus.Queued or TorrentStatus.Stopped or TorrentStatus.QueuedForChecking)
@@ -1793,9 +1899,10 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IDisposable, IHandle<Vpn
         }
 
         // libtorrent 1.2+ keeps downloading or seeding in torrent_status.state while paused.
+        // An auto-managed pause is the session queue, not a user pause.
         if (paused)
         {
-            return TorrentStatus.Paused;
+            return autoManaged ? TorrentStatus.Queued : TorrentStatus.Paused;
         }
 
         var normalized = state?.ToLowerInvariant() ?? string.Empty;

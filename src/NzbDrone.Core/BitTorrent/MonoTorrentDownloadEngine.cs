@@ -54,6 +54,7 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
     IHandle<NetworkBindingProviderSwitchedEvent>,
     IHandle<ConfigSavedEvent>,
     IHandle<ConfigFileSavedEvent>,
+    IConfiguredSessionLimits,
     IDisposable
 {
     private readonly IConfigService configService;
@@ -196,8 +197,8 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
             return Task.FromResult(false);
         }
 
-        var trimmed = targetVersion.Trim();
-        return Task.FromResult(this.SupportedVersions.Any(v => string.Equals(v, trimmed, StringComparison.OrdinalIgnoreCase)));
+        var trimmed = targetVersion.Trim().TrimStart('v', 'V');
+        return Task.FromResult(this.SupportedVersions.Any(v => TorrentEngineVersions.TokenMatches(v, trimmed)));
     }
 
     public async Task RecheckNetworkInterfacesAsync(bool forceRebind, CancellationToken cancellationToken = default)
@@ -3170,6 +3171,7 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
         if (this.engine != null)
         {
             var cachePolicy = this.GetConfiguredCachePolicy();
+            var sessionLimits = TorrentSessionLimits.FromConfig(this.configService);
             var settingsBuilder = new EngineSettingsBuilder(this.engine.Settings)
             {
                 MaximumDownloadRate = maxDownloadKbps > 0
@@ -3178,12 +3180,22 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
                 MaximumUploadRate = maxUploadKbps > 0
                     ? (int)Math.Min((long)maxUploadKbps * 1024, int.MaxValue)
                     : 0,
+                MaximumConnections = sessionLimits.GlobalConnections > 0 ? sessionLimits.GlobalConnections : 300,
+                MaximumHalfOpenConnections = this.configService.MaximumHalfOpenConnections > 0 ? this.configService.MaximumHalfOpenConnections : 50,
                 DiskCacheBytes = cachePolicy == CachePolicy.None ? 0 : (int)Math.Min((long)int.MaxValue, this.CalculateDynamicDiskCacheBytes(this.engine.TotalDownloadRate)),
                 DiskCachePolicy = (MonoTorrent.PieceWriter.CachePolicy)Math.Max(0, (int)cachePolicy),
                 FastResumeMode = this.GetConfiguredFastResumeMode(),
             };
             await this.engine.UpdateSettingsAsync(settingsBuilder.ToSettings());
-            this.logger.Info("Updated MonoTorrent rate limits: Download = {0} KB/s, Upload = {1} KB/s", maxDownloadKbps, maxUploadKbps);
+            await this.ApplyPerTorrentPeerCapsAsync().ConfigureAwait(false);
+            this.logger.Info(
+                "Updated MonoTorrent rate limits: Download = {0} KB/s, Upload = {1} KB/s, connections = {2}, perTorrent = {3}, uploadSlots = {4}, halfOpen = {5}",
+                maxDownloadKbps,
+                maxUploadKbps,
+                settingsBuilder.MaximumConnections,
+                sessionLimits.PerTorrentConnections,
+                sessionLimits.UploadSlots,
+                settingsBuilder.MaximumHalfOpenConnections);
         }
     }
 
@@ -5295,7 +5307,15 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
             return;
         }
 
-        var baseMaxPerTorrent = this.configService.MaxPerTorrentConnections > 0 ? this.configService.MaxPerTorrentConnections : 50;
+        await this.ApplyPerTorrentPeerCapsAsync().ConfigureAwait(false);
+    }
+
+    private async Task ApplyPerTorrentPeerCapsAsync()
+    {
+        var limits = TorrentSessionLimits.FromConfig(this.configService);
+        var baseMaxPerTorrent = limits.PerTorrentConnections > 0 ? limits.PerTorrentConnections : 50;
+        var uploadSlots = limits.UploadSlots > 0 ? limits.UploadSlots : 4;
+
         foreach (var task in this.tasks.Values)
         {
             if (task.Manager == null)
@@ -5311,7 +5331,8 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
                 var currentSettings = task.Manager.Settings;
                 if (currentSettings == null ||
                     currentSettings.AllowPeerExchange != allowPex ||
-                    currentSettings.MaximumConnections != maxPerTorrent)
+                    currentSettings.MaximumConnections != maxPerTorrent ||
+                    currentSettings.UploadSlots != uploadSlots)
                 {
                     var settingsBuilder = currentSettings != null
                         ? new TorrentSettingsBuilder(currentSettings)
@@ -5319,12 +5340,13 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
 
                     settingsBuilder.AllowPeerExchange = allowPex;
                     settingsBuilder.MaximumConnections = maxPerTorrent;
+                    settingsBuilder.UploadSlots = uploadSlots;
                     await task.Manager.UpdateSettingsAsync(settingsBuilder.ToSettings()).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
             {
-                this.logger.Debug(ex, "Failed to apply swarm simulation for torrent {0}", task.TorrentId);
+                this.logger.Warn(ex, "Failed to update torrent peer caps for {0}", task.InfoHash);
             }
         }
     }
@@ -5600,6 +5622,16 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
         {
             var updatedSettings = this.BuildEngineSettings();
             await this.engine.UpdateSettingsAsync(updatedSettings).ConfigureAwait(false);
+            var limits = TorrentSessionLimits.FromConfig(this.configService);
+            this.logger.Info(
+                "MonoTorrent session limits applied (dl={0} KB/s, ul={1} KB/s, connections={2}, perTorrent={3}, queue downloads={4}, seeds={5}, total={6})",
+                limits.DownloadSpeedKbps,
+                limits.UploadSpeedKbps,
+                limits.GlobalConnections,
+                limits.PerTorrentConnections,
+                limits.MaxDownloads,
+                limits.MaxSeeds,
+                limits.MaxTotal);
         }
         catch (Exception ex)
         {
@@ -5679,43 +5711,16 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
         MonoTorrentDhtConfigurator.ApplyStatic(this.configService);
         MonoTorrentDhtConfigurator.ApplyEngine(this.configService, this.GetDhtEngine());
 
-        var baseMaxPerTorrent = this.configService.MaxPerTorrentConnections > 0 ? this.configService.MaxPerTorrentConnections : 50;
         var currentPiecePickerStrategy = this.configService.PiecePickerStrategy ?? string.Empty;
         var piecePickerChangedToSequential = !string.Equals(this.lastAppliedPiecePickerStrategy, currentPiecePickerStrategy, StringComparison.OrdinalIgnoreCase) &&
                                             string.Equals(currentPiecePickerStrategy, "Sequential", StringComparison.OrdinalIgnoreCase);
 
         this.lastAppliedPiecePickerStrategy = currentPiecePickerStrategy;
 
+        await this.ApplyPerTorrentPeerCapsAsync().ConfigureAwait(false);
+
         foreach (var task in this.tasks.Values)
         {
-            if (task.Manager != null)
-            {
-                try
-                {
-                    var allowPex = ProtocolExtensionPolicy.AllowPeerExchange(this.configService, task.IsPrivate);
-                    var currentSettings = task.Manager.Settings;
-                    var swarmMetrics = task.BuildSwarmPeerMetrics(this.configService.SwarmPeerAnalysisDepth);
-                    var maxPerTorrent = this.clientBehaviorSimulation.GetEffectivePerTorrentConnections(baseMaxPerTorrent, swarmMetrics);
-                    if (currentSettings == null ||
-                        currentSettings.AllowPeerExchange != allowPex ||
-                        currentSettings.MaximumConnections != maxPerTorrent)
-                    {
-                        var settingsBuilder = currentSettings != null
-                            ? new TorrentSettingsBuilder(currentSettings)
-                            : new TorrentSettingsBuilder();
-
-                        settingsBuilder.AllowPeerExchange = allowPex;
-                        settingsBuilder.MaximumConnections = maxPerTorrent;
-
-                        await task.Manager.UpdateSettingsAsync(settingsBuilder.ToSettings()).ConfigureAwait(false);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    this.logger.Warn(ex, "Failed to update torrent settings for {0}", task.InfoHash);
-                }
-            }
-
             if (piecePickerChangedToSequential)
             {
                 try
@@ -5732,6 +5737,8 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
             }
         }
     }
+
+    public Task ApplyConfiguredSessionAsync() => this.ApplyConfigChangesAsync();
 
     public void Handle(ConfigSavedEvent message)
     {
@@ -9000,7 +9007,25 @@ public class FilteringPeerConnectionListener : MonoTorrent.Connections.Peer.IPee
 
     public int HalfOpenConnections => Volatile.Read(ref this.halfOpenCount);
 
-    public int MaxConnectionsPerIp => this.maxConnectionsPerIp;
+    public int MaxConnectionsPerIp => this.EffectiveConnectionsPerIp;
+
+    private int EffectiveHalfOpenLimit
+    {
+        get
+        {
+            var configured = this.configService?.MaximumHalfOpenConnections ?? 0;
+            return configured > 0 ? configured : this.maxHalfOpenConnections;
+        }
+    }
+
+    private int EffectiveConnectionsPerIp
+    {
+        get
+        {
+            var configured = this.configService?.MaxConnectionsPerIp ?? 0;
+            return configured > 0 ? configured : this.maxConnectionsPerIp;
+        }
+    }
 
     public int GetActiveConnections(string ip) =>
         !string.IsNullOrEmpty(ip) && this.connectionsPerIp.TryGetValue(ip, out var count) ? count : 0;
@@ -9069,10 +9094,11 @@ public class FilteringPeerConnectionListener : MonoTorrent.Connections.Peer.IPee
             MonoTorrentDownloadEngine.StaticLogger.Trace(ex, "URI or EndPoint formatting failed for peer connection");
         }
 
-        if (!string.IsNullOrEmpty(ip) && this.maxConnectionsPerIp > 0)
+        var maxConnectionsPerIp = this.EffectiveConnectionsPerIp;
+        if (!string.IsNullOrEmpty(ip) && maxConnectionsPerIp > 0)
         {
             var ipCount = this.connectionsPerIp.AddOrUpdate(ip, 1, (_, current) => current + 1);
-            if (ipCount > this.maxConnectionsPerIp)
+            if (ipCount > maxConnectionsPerIp)
             {
                 this.DecrementIpConnection(ip);
                 try
@@ -9088,7 +9114,7 @@ public class FilteringPeerConnectionListener : MonoTorrent.Connections.Peer.IPee
             }
         }
 
-        if (Interlocked.Increment(ref this.halfOpenCount) > this.maxHalfOpenConnections)
+        if (Interlocked.Increment(ref this.halfOpenCount) > this.EffectiveHalfOpenLimit)
         {
             Interlocked.Decrement(ref this.halfOpenCount);
             if (!string.IsNullOrEmpty(ip))

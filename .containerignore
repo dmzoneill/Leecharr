@@ -1,5 +1,7 @@
 **/.git
 **/.gitignore
+/config
+/data
 **/.vs
 **/.vscode
 **/.idea

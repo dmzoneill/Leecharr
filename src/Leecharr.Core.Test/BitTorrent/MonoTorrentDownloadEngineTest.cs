@@ -2142,6 +2142,44 @@ public class MonoTorrentDownloadEngineTest
     }
 
     [Test]
+    public async Task SetRateLimitsAsync_PushesConnectionSlotsOntoExistingTorrents()
+    {
+        await this.engine.StartAsync();
+
+        var torrentBytes = CreateSampleSingleFileTorrentBytes("slots.iso");
+        var parsed = MonoTorrent.Torrent.Load(torrentBytes);
+        var torrent = new CoreTorrent
+        {
+            Id = 71,
+            InfoHash = parsed.InfoHashes.V1OrV2.ToHex(),
+            Name = "slots.iso",
+            Status = TorrentStatus.Stopped,
+        };
+
+        var task = (MonoTorrentDownloadTask)await this.engine.AddTorrentAsync(torrent, torrentFileBytes: torrentBytes);
+        task.Manager!.Settings.UploadSlots.Should().Be(4);
+
+        this.configService.MaxGlobalConnections.Returns(2000);
+        this.configService.MaxPerTorrentConnections.Returns(80);
+        this.configService.MaxUploadSlots.Returns(100);
+        this.configService.MaximumHalfOpenConnections.Returns(200);
+        this.configService.GetValueBoolean("QueueingEnabled", true).Returns(true);
+
+        await this.engine.SetRateLimitsAsync(50000, 2000);
+
+        var clientEngine = (ClientEngine)typeof(MonoTorrentDownloadEngine)
+            .GetField("engine", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(this.engine)!;
+
+        clientEngine.Settings.MaximumDownloadRate.Should().Be(50000 * 1024);
+        clientEngine.Settings.MaximumUploadRate.Should().Be(2000 * 1024);
+        clientEngine.Settings.MaximumConnections.Should().Be(2000);
+        clientEngine.Settings.MaximumHalfOpenConnections.Should().Be(200);
+        task.Manager.Settings.MaximumConnections.Should().Be(80);
+        task.Manager.Settings.UploadSlots.Should().Be(100);
+    }
+
+    [Test]
     public async Task SetRateLimitsAsync_WhenSpeedsExceedTwoGbps_ClampsToIntMaxValueWithoutOverflow()
     {
         await this.engine.StartAsync();
