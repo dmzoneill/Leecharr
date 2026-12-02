@@ -116,7 +116,19 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                 idleSeedingLimitSeconds = this.configService.IdleSeedingLimitMinutes * 60;
             }
 
-            var allTorrents = this.torrentRepository.All()
+            var allTorrents = this.torrentRepository.All().ToList();
+            if (allTorrents.Count == 0)
+            {
+                this.torrentStates.Clear();
+                return;
+            }
+
+            foreach (var moved in this.MoveUnresolvedToBottom(allTorrents))
+            {
+                this.torrentRepository.Update(moved);
+            }
+
+            allTorrents = allTorrents
                 .OrderByDescending(t => t.ForceStart)
                 .ThenByDescending(t => t.Priority)
                 .ThenBy(t => this.IsMetadataCoolingDown(t.Id) ? 1 : 0)
@@ -127,12 +139,6 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                 .ThenBy(t => t.QueuePosition > 0 ? t.QueuePosition : int.MaxValue)
                 .ThenBy(t => t.Id)
                 .ToList();
-
-            if (allTorrents.Count == 0)
-            {
-                this.torrentStates.Clear();
-                return;
-            }
 
             var torrentIds = new HashSet<int>(allTorrents.Select(t => t.Id));
             foreach (var id in this.torrentStates.Keys)
@@ -149,6 +155,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
             var activeMetadata = 0;
             var downloadCooldownGraceUsed = false;
             var uploadCooldownGraceUsed = false;
+            var nextBottomPosition = 0;
 
             foreach (var torrent in allTorrents)
             {
@@ -384,6 +391,11 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                     {
                                         var retrySeconds = magnetMetadataTimeoutSeconds > 0 ? magnetMetadataTimeoutSeconds : 180;
                                         state.MetadataRetryAfter = this.utcNow().AddSeconds(retrySeconds);
+                                        MoveTorrentToBottom(torrent, allTorrents, ref nextBottomPosition);
+                                    }
+                                    else if (isResolvingMetadata && !torrent.ForceStart)
+                                    {
+                                        MoveTorrentToBottom(torrent, allTorrents, ref nextBottomPosition);
                                     }
 
                                     var hitTotalCap = maxTotal > 0 && activeTotal >= maxTotal;
@@ -683,6 +695,134 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         return this.torrentStates.TryGetValue(torrentId, out var state)
             && state.MetadataRetryAfter.HasValue
             && this.utcNow() < state.MetadataRetryAfter.Value;
+    }
+
+    private List<Torrent> MoveUnresolvedToBottom(List<Torrent> torrents)
+    {
+        var changed = new List<Torrent>();
+        if (torrents == null || torrents.Count == 0)
+        {
+            return changed;
+        }
+
+        var unresolved = new List<Torrent>();
+        var resolved = new List<Torrent>();
+        foreach (var torrent in torrents)
+        {
+            if (!torrent.ForceStart && IsMetadataOnly(torrent))
+            {
+                unresolved.Add(torrent);
+            }
+            else
+            {
+                resolved.Add(torrent);
+            }
+        }
+
+        if (unresolved.Count == 0 || resolved.Count == 0)
+        {
+            return changed;
+        }
+
+        var needsMove = false;
+        var maxResolvedPosition = 0;
+        foreach (var torrent in resolved)
+        {
+            if (torrent.QueuePosition <= 0)
+            {
+                needsMove = true;
+            }
+            else if (torrent.QueuePosition > maxResolvedPosition)
+            {
+                maxResolvedPosition = torrent.QueuePosition;
+            }
+        }
+
+        if (!needsMove)
+        {
+            foreach (var torrent in unresolved)
+            {
+                if (torrent.QueuePosition <= 0 || torrent.QueuePosition <= maxResolvedPosition)
+                {
+                    needsMove = true;
+                    break;
+                }
+            }
+        }
+
+        if (!needsMove)
+        {
+            return changed;
+        }
+
+        resolved.Sort(CompareQueueOrder);
+        unresolved.Sort(CompareQueueOrder);
+
+        var next = 0;
+        foreach (var torrent in resolved)
+        {
+            next++;
+            if (torrent.QueuePosition != next)
+            {
+                torrent.QueuePosition = next;
+                changed.Add(torrent);
+            }
+        }
+
+        foreach (var torrent in unresolved)
+        {
+            next++;
+            if (torrent.QueuePosition != next)
+            {
+                torrent.QueuePosition = next;
+                changed.Add(torrent);
+            }
+        }
+
+        if (changed.Count > 0)
+        {
+            this.logger.Info(
+                "[State Machine] Moved {0} unresolved 0-file torrent(s) to the bottom of the queue",
+                unresolved.Count);
+        }
+
+        return changed;
+    }
+
+    private static void MoveTorrentToBottom(Torrent torrent, IReadOnlyCollection<Torrent> allTorrents, ref int nextBottomPosition)
+    {
+        if (torrent == null)
+        {
+            return;
+        }
+
+        if (nextBottomPosition <= 0)
+        {
+            var maxPos = 0;
+            if (allTorrents != null)
+            {
+                foreach (var candidate in allTorrents)
+                {
+                    if (candidate.QueuePosition > maxPos)
+                    {
+                        maxPos = candidate.QueuePosition;
+                    }
+                }
+            }
+
+            nextBottomPosition = maxPos;
+        }
+
+        nextBottomPosition++;
+        torrent.QueuePosition = nextBottomPosition;
+    }
+
+    private static int CompareQueueOrder(Torrent left, Torrent right)
+    {
+        var leftPos = left.QueuePosition > 0 ? left.QueuePosition : int.MaxValue;
+        var rightPos = right.QueuePosition > 0 ? right.QueuePosition : int.MaxValue;
+        var cmp = leftPos.CompareTo(rightPos);
+        return cmp != 0 ? cmp : left.Id.CompareTo(right.Id);
     }
 
     private static bool IsMetadataOnly(Torrent torrent)
