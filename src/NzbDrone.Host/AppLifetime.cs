@@ -128,6 +128,10 @@ public class AppLifetime : IHostedService, IDisposable
                     }
 
                     await this.services.DownloadEngine.AddTorrentAsync(torrent, fileBytes);
+                    if (torrent.Status is TorrentStatus.Queued or TorrentStatus.Paused or TorrentStatus.Stopped or TorrentStatus.Stalled)
+                    {
+                        await this.services.DownloadEngine.PauseTorrentAsync(torrent.Id);
+                    }
                 }
                 catch (Exception ex)
                 {
