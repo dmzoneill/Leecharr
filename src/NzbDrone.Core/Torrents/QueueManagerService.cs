@@ -834,14 +834,13 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         var task = this.downloadEngine?.GetTask(torrent.Id);
         if (task != null && task.TorrentId == torrent.Id)
         {
-            var engineSize = task.TotalSize;
             var engineFileCount = task.FileProgressBytes?.Count ?? 0;
-            if (engineSize > 0 || engineFileCount > 0)
+            if (engineFileCount > 0)
             {
                 return false;
             }
 
-            return torrent.TotalSize == 0 && torrent.PieceCount == 0;
+            return torrent.PieceCount == 0;
         }
 
         return IsMetadataOnly(torrent);
