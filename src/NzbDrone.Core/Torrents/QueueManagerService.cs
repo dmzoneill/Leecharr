@@ -409,8 +409,6 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                     torrent.DownloadSpeed = 0;
                                     torrent.UploadSpeed = 0;
                                     torrent.Eta = 0;
-                                    torrent.Seeders = 0;
-                                    torrent.Leechers = 0;
                                     state.ActivatedAt = null;
                                     state.ProbeStartedAt = null;
                                     state.SlowDownloadTicks = 0;
@@ -951,7 +949,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         task ??= this.downloadEngine?.GetTask(torrent.Id);
         if (task != null && task.TorrentId == torrent.Id)
         {
-            return Math.Max(task.ConnectedSeeders, 0);
+            return Math.Max(Math.Max(task.ConnectedSeeders, 0), Math.Max(torrent.Seeders, 0));
         }
 
         return Math.Max(torrent.Seeders, 0);
@@ -967,7 +965,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         task ??= this.downloadEngine?.GetTask(torrent.Id);
         if (task != null && task.TorrentId == torrent.Id)
         {
-            return Math.Max(task.ConnectedLeechers, 0);
+            return Math.Max(Math.Max(task.ConnectedLeechers, 0), Math.Max(torrent.Leechers, 0));
         }
 
         return Math.Max(torrent.Leechers, 0);

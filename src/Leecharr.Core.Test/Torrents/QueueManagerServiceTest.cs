@@ -1002,6 +1002,7 @@ public class QueueManagerServiceTest
             QueuePosition = 1,
             DateAdded = now.AddHours(-5),
             DownloadSpeed = 0,
+            Seeders = 12,
         };
         var queuedTorrent = new Torrent
         {
