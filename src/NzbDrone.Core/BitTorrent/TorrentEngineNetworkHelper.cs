@@ -15,6 +15,8 @@ namespace NzbDrone.Core.BitTorrent;
 
 public static class TorrentEngineNetworkHelper
 {
+    internal static readonly string[] VpnInterfaceCandidates = ["wg0", "tun0", "tun1", "wg1"];
+
     public static string ResolveBoundIpv4Address(
         bool isHaltedByKillSwitch,
         IVpnKillSwitchService vpnKillSwitchService,
@@ -36,6 +38,21 @@ public static class TorrentEngineNetworkHelper
 
         if (!hasSpecificInterface)
         {
+            var vpnIp = vpnKillSwitchService?.GetVpnInterfaceIpAddress(AddressFamily.InterNetwork);
+            if (vpnIp != null)
+            {
+                return vpnIp.ToString();
+            }
+
+            foreach (var candidate in VpnInterfaceCandidates)
+            {
+                var vpnCandidateIp = ManagedSocketBindingProvider.GetInterfaceIp(candidate, AddressFamily.InterNetwork);
+                if (vpnCandidateIp != null)
+                {
+                    return vpnCandidateIp.ToString();
+                }
+            }
+
             return "0.0.0.0";
         }
 

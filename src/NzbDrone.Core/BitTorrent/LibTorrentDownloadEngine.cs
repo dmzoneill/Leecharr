@@ -138,7 +138,7 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
     }
 
     public Task RecheckNetworkInterfacesAsync(bool forceRebind, CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+        => this.ApplyConfiguredSessionAsync();
 
     public Task ClearDhtCacheAsync(bool bootstrapNodes, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
@@ -922,11 +922,19 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
         // carry those packets through proxy_peer_connections or force_proxy.
         var enableDht = (this.configService?.EnableDht ?? true) && !isAnonymous && !proxyConfigured;
 
+        // Wildcard listen still lets libtorrent open eth0 sockets. Pin outbound
+        // to the bound address so tracker announces cannot miss the VPN and die
+        // on the killswitch. Loopback is kept so fail-closed cannot leak either.
+        var outgoingInterfaces = boundIp is "0.0.0.0" or "::"
+            ? string.Empty
+            : boundIp;
+
         var sessionArgs = new Dictionary<string, object>
         {
             ["download_rate_limit"] = maxDownloadSpeedKbps > 0 ? maxDownloadSpeedKbps * 1024 : 0,
             ["upload_rate_limit"] = maxUploadSpeedKbps > 0 ? maxUploadSpeedKbps * 1024 : 0,
             ["listen_interfaces"] = listenInterfaces,
+            ["outgoing_interfaces"] = outgoingInterfaces,
             ["listening_port"] = port,
             ["enable_dht"] = enableDht,
             ["anonymous_mode"] = isAnonymous,

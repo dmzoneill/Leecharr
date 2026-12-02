@@ -1,5 +1,7 @@
 // Copyright (c) FeedItOut. All rights reserved.
 
+using System.Net;
+using System.Net.Sockets;
 using FluentAssertions;
 using NSubstitute;
 using NUnit.Framework;
@@ -42,5 +44,44 @@ public class TorrentEngineNetworkHelperTest
 
         ip.Should().Be("2001:db8::10");
         ip.Should().NotBe("127.0.0.1");
+    }
+
+    [Test]
+    public void ResolveBoundIpv4Address_WhenNoInterfaceConfigured_AndVpnIpAvailable_ReturnsVpnIp()
+    {
+        var configService = Substitute.For<IConfigService>();
+        configService.NetworkInterfaceBinding.Returns(string.Empty);
+        configService.BindInterface.Returns("Any");
+        var vpnKillSwitchService = Substitute.For<IVpnKillSwitchService>();
+        vpnKillSwitchService.GetVpnInterfaceIpAddress(AddressFamily.InterNetwork)
+            .Returns(IPAddress.Parse("10.169.0.202"));
+
+        var ip = TorrentEngineNetworkHelper.ResolveBoundIpv4Address(
+            false,
+            vpnKillSwitchService,
+            configService,
+            Substitute.For<INetworkBindingService>());
+
+        ip.Should().Be("10.169.0.202");
+        ip.Should().NotBe("0.0.0.0");
+    }
+
+    [Test]
+    public void ResolveBoundIpv4Address_WhenNoInterfaceConfigured_AndNoVpn_ReturnsAnyIpv4()
+    {
+        var configService = Substitute.For<IConfigService>();
+        configService.NetworkInterfaceBinding.Returns(string.Empty);
+        configService.BindInterface.Returns(string.Empty);
+        var vpnKillSwitchService = Substitute.For<IVpnKillSwitchService>();
+        vpnKillSwitchService.GetVpnInterfaceIpAddress(AddressFamily.InterNetwork)
+            .Returns((IPAddress)null);
+
+        var ip = TorrentEngineNetworkHelper.ResolveBoundIpv4Address(
+            false,
+            vpnKillSwitchService,
+            configService,
+            Substitute.For<INetworkBindingService>());
+
+        ip.Should().Be("0.0.0.0");
     }
 }

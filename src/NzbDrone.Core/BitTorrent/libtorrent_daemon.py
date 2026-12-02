@@ -626,6 +626,9 @@ class LibTorrentManager:
                 listen_ip = "0.0.0.0"
             settings["listen_interfaces"] = f"{listen_ip}:{port}"
 
+        if "outgoing_interfaces" in params:
+            settings["outgoing_interfaces"] = str(params["outgoing_interfaces"])
+
         # Connections limit
         if "connections_limit" in params:
             settings["connections_limit"] = int(params["connections_limit"])
