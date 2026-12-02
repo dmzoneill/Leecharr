@@ -260,8 +260,10 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                 stallAnchor.HasValue &&
                                 (this.utcNow() - stallAnchor.Value).TotalMinutes >= queueStalledMinutes));
 
-                    var isResolvingMetadata = IsMetadataOnly(torrent) &&
-                        (task == null || (task.TotalSize == 0 && task.Progress <= 0));
+                    var engineHasFiles = task != null &&
+                        (task.TotalSize > 0 ||
+                            (task.FileProgressBytes != null && task.FileProgressBytes.Count > 0));
+                    var isResolvingMetadata = IsMetadataOnly(torrent) && !engineHasFiles;
 
                     // The metadata clock starts when this torrent is actually downloading.
                     // DateAdded is when it entered the queue, so using it locks out magnets

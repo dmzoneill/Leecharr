@@ -1302,4 +1302,49 @@ public class QueueManagerServiceTest
         deadMagnet.QueuePosition.Should().BeGreaterThanOrEqualTo(nextMagnet.QueuePosition);
         await this.downloadEngine.Received().PauseTorrentAsync(1);
     }
+
+    [Test]
+    public async Task ProcessQueueAsync_ZeroFileTorrentWithEngineProgress_StillYieldsToTorrentWithFiles()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.MaxActiveMetadataDownloads.Returns(5);
+
+        var engineProgress = Substitute.For<IDownloadTask>();
+        engineProgress.TotalSize.Returns(0L);
+        engineProgress.Progress.Returns(0.3);
+        engineProgress.DownloadSpeed.Returns(0L);
+        engineProgress.FileProgressBytes.Returns(new Dictionary<string, long>());
+        this.downloadEngine.GetTask(1).Returns(engineProgress);
+
+        var zeroFiles = new Torrent
+        {
+            Id = 1,
+            Name = "HashCheckingNoFiles",
+            Status = TorrentStatus.Downloading,
+            TotalSize = 0,
+            PieceCount = 0,
+            Progress = 0,
+            QueuePosition = 1,
+        };
+        var withFiles = new Torrent
+        {
+            Id = 2,
+            Name = "HasFiles",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024 * 20,
+            PieceCount = 40,
+            Progress = 0.1,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { zeroFiles, withFiles };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        withFiles.Status.Should().Be(TorrentStatus.Downloading);
+        zeroFiles.Status.Should().Be(TorrentStatus.Queued);
+        zeroFiles.QueuePosition.Should().BeGreaterThan(withFiles.QueuePosition);
+        await this.downloadEngine.Received(1).PauseTorrentAsync(1);
+        await this.downloadEngine.Received(1).ResumeTorrentAsync(2);
+    }
 }
