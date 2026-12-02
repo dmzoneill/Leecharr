@@ -1236,6 +1236,41 @@ public class QueueManagerServiceTest
     }
 
     [Test]
+    public async Task ProcessQueueAsync_WhenPreservingManualOrder_DoesNotDemoteUnresolvedTorrents()
+    {
+        this.configService.MaxActiveDownloads.Returns(2);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MaxActiveMetadataDownloads.Returns(1);
+
+        var manualTopMagnet = new Torrent
+        {
+            Id = 1,
+            Name = "ManualTopMagnet",
+            Status = TorrentStatus.Queued,
+            TotalSize = 0,
+            PieceCount = 0,
+            QueuePosition = 1,
+        };
+        var withFiles = new Torrent
+        {
+            Id = 2,
+            Name = "HasFiles",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 40,
+            Progress = 0.25,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { manualTopMagnet, withFiles };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync(preserveManualQueueOrder: true);
+
+        manualTopMagnet.QueuePosition.Should().Be(1);
+        withFiles.QueuePosition.Should().Be(2);
+    }
+
+    [Test]
     public async Task ProcessQueueAsync_MagnetTimeout_MovesDeadMagnetBehindOtherQueueItems()
     {
         this.configService.MaxActiveDownloads.Returns(1);

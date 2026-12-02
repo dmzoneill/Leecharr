@@ -31,6 +31,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
     private readonly TimeSpan minimumActiveCooldown;
     private readonly Func<DateTime> utcNow;
     private int pendingRuns;
+    private int preserveManualQueueOrderRuns;
 
     public QueueManagerService(
         ITorrentRepository torrentRepository,
@@ -60,8 +61,13 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         this.logger = LogManager.GetCurrentClassLogger();
     }
 
-    public async Task ProcessQueueAsync()
+    public async Task ProcessQueueAsync(bool preserveManualQueueOrder = false)
     {
+        if (preserveManualQueueOrder)
+        {
+            Interlocked.Increment(ref this.preserveManualQueueOrderRuns);
+        }
+
         Interlocked.Increment(ref this.pendingRuns);
         while (true)
         {
@@ -74,7 +80,9 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
             {
                 while (Interlocked.Exchange(ref this.pendingRuns, 0) > 0)
                 {
-                    await this.ProcessQueueInternalAsync();
+                    var preserveManualOrderForRun =
+                        Interlocked.Exchange(ref this.preserveManualQueueOrderRuns, 0) > 0;
+                    await this.ProcessQueueInternalAsync(preserveManualOrderForRun);
                 }
             }
             finally
@@ -89,7 +97,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         }
     }
 
-    private async Task ProcessQueueInternalAsync()
+    private async Task ProcessQueueInternalAsync(bool preserveManualQueueOrder = false)
     {
         var eventsToPublish = new List<TorrentStatusChangedEvent>();
 
@@ -125,7 +133,9 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                 return;
             }
 
-            foreach (var moved in this.MoveUnresolvedToBottom(allTorrents))
+            foreach (var moved in preserveManualQueueOrder
+                ? Enumerable.Empty<Torrent>()
+                : this.MoveUnresolvedToBottom(allTorrents))
             {
                 this.torrentRepository.Update(moved);
             }
@@ -412,13 +422,15 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                                     state.ProbeStartedAt = null;
                                     state.SlowDownloadTicks = 0;
                                     state.MetadataStartedAt = null;
-                                    if (isMagnetTimeout)
+                                    if (!preserveManualQueueOrder && isMagnetTimeout)
                                     {
                                         var retrySeconds = magnetMetadataTimeoutSeconds > 0 ? magnetMetadataTimeoutSeconds : 180;
                                         state.MetadataRetryAfter = this.utcNow().AddSeconds(retrySeconds);
                                         MoveTorrentToBottom(torrent, allTorrents, ref nextBottomPosition);
                                     }
-                                    else if ((isResolvingMetadata || isDeadProbe) && !torrent.ForceStart)
+                                    else if (!preserveManualQueueOrder &&
+                                        (isResolvingMetadata || isDeadProbe) &&
+                                        !torrent.ForceStart)
                                     {
                                         MoveTorrentToBottom(torrent, allTorrents, ref nextBottomPosition);
                                     }

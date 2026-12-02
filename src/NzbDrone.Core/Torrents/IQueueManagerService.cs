@@ -6,5 +6,6 @@ namespace NzbDrone.Core.Torrents;
 
 public interface IQueueManagerService
 {
-    Task ProcessQueueAsync();
+    // Manual queue actions must not be immediately undone by automatic metadata demotion.
+    Task ProcessQueueAsync(bool preserveManualQueueOrder = false);
 }
