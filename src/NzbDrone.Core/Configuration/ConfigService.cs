@@ -241,6 +241,8 @@ public interface IConfigService
 
     int MaxActiveMetadataDownloads { get; }
 
+    string QueueOrderMode { get; }
+
     int IdleSeedingLimitMinutes { get; }
 
     int IdleSeedingLimitSeconds { get; }
@@ -1152,6 +1154,20 @@ public class ConfigService : IConfigService
     public int MagnetMetadataTimeoutSeconds => this.GetValueInt("MagnetMetadataTimeoutSeconds", 180);
 
     public int MaxActiveMetadataDownloads => this.GetValueInt("MaxActiveMetadataDownloads", 5);
+
+    public string QueueOrderMode
+    {
+        get
+        {
+            var value = this.GetValue("QueueOrderMode", "Automatic");
+            if (string.Equals(value, "Manual", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Manual";
+            }
+
+            return "Automatic";
+        }
+    }
 
     public int IdleSeedingLimitMinutes => this.GetValueInt("IdleSeedingLimitMinutes", 0);
 

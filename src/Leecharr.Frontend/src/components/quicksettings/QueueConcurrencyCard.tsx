@@ -50,6 +50,7 @@ export const QueueConcurrencyCard: React.FC = () => {
   const activeDl = config.downloadQueueSize ?? 5;
   const activeSeed = config.seedQueueSize ?? 10;
   const ignoreStalled = config.queueStalledEnabled ?? true;
+  const queueOrderMode = config.queueOrderMode || "Automatic";
 
   const changeDl = (delta: number) => {
     const next = Math.max(0, activeDl + delta);
@@ -138,6 +139,22 @@ export const QueueConcurrencyCard: React.FC = () => {
               +
             </button>
           </div>
+        </div>
+
+        <div className="quick-control-row">
+          <div className="quick-control-label">
+            <span>{t("quickSettings.queueOrderMode")}</span>
+          </div>
+          <select
+            className="form-select"
+            value={queueOrderMode}
+            onChange={(e) => { handleUpdate({ queueOrderMode: e.target.value }); }}
+            aria-label={t("quickSettings.queueOrderMode")}
+            style={{ maxWidth: "11rem" }}
+          >
+            <option value="Automatic">{t("quickSettings.queueOrderAutomatic")}</option>
+            <option value="Manual">{t("quickSettings.queueOrderManual")}</option>
+          </select>
         </div>
 
         {/* Stalled Torrents Handling */}

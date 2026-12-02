@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useArrConnections, useDownloadHistory } from "../api/hooks";
+import { useArrConnections, useBitTorrentConfig, useDownloadHistory } from "../api/hooks";
 import { getUrlBase } from "../api/client";
 import { getMediaDeepLink } from "../utils/arrLinks";
 import { copyToClipboard } from "../utils/clipboard";
@@ -130,6 +130,12 @@ export function TorrentContextMenu({
 
   const { data: history } = useDownloadHistory();
   const { data: arrConnections } = useArrConnections();
+  const { data: btConfig } = useBitTorrentConfig();
+  const manualQueueOrder =
+    (btConfig?.queueOrderMode || "Automatic").toLowerCase() === "manual";
+  const queueMoveTitle = manualQueueOrder
+    ? undefined
+    : t("torrents.contextMenu.manualOrderRequired");
 
   const { left, top, flipSubmenu } = getAdjustedPosition(x, y);
 
@@ -330,6 +336,7 @@ export function TorrentContextMenu({
                 background: "rgba(255, 255, 255, 0.03)",
                 borderBottom:
                   "1px solid var(--border, rgba(255, 255, 255, 0.1))",
+                opacity: manualQueueOrder ? 1 : 0.45,
               }}
             >
               <button
@@ -342,8 +349,9 @@ export function TorrentContextMenu({
                   fontSize: "0.75rem",
                   fontWeight: 600,
                 }}
+                disabled={!manualQueueOrder}
                 onClick={() => { handleMoveQueueAll("top"); }}
-                title={t("torrents.contextMenu.top", {
+                title={queueMoveTitle ?? t("torrents.contextMenu.top", {
                   defaultValue: "Move to Top",
                 })}
               >
@@ -359,8 +367,9 @@ export function TorrentContextMenu({
                   fontSize: "0.75rem",
                   fontWeight: 600,
                 }}
+                disabled={!manualQueueOrder}
                 onClick={() => { handleMoveQueueAll("up"); }}
-                title={t("torrents.contextMenu.up", {
+                title={queueMoveTitle ?? t("torrents.contextMenu.up", {
                   defaultValue: "Move Up",
                 })}
               >
@@ -376,8 +385,9 @@ export function TorrentContextMenu({
                   fontSize: "0.75rem",
                   fontWeight: 600,
                 }}
+                disabled={!manualQueueOrder}
                 onClick={() => { handleMoveQueueAll("down"); }}
-                title={t("torrents.contextMenu.down", {
+                title={queueMoveTitle ?? t("torrents.contextMenu.down", {
                   defaultValue: "Move Down",
                 })}
               >
@@ -393,8 +403,9 @@ export function TorrentContextMenu({
                   fontSize: "0.75rem",
                   fontWeight: 600,
                 }}
+                disabled={!manualQueueOrder}
                 onClick={() => { handleMoveQueueAll("bottom"); }}
-                title={t("torrents.contextMenu.bottom", {
+                title={queueMoveTitle ?? t("torrents.contextMenu.bottom", {
                   defaultValue: "Move to Bottom",
                 })}
               >

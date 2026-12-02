@@ -1271,6 +1271,122 @@ public class QueueManagerServiceTest
     }
 
     [Test]
+    public async Task ProcessQueueAsync_ManualQueueOrderMode_KeepsUserQueuePositionsWithoutOverrideFlag()
+    {
+        this.configService.MaxActiveDownloads.Returns(2);
+        this.configService.MaxActiveTorrents.Returns(0);
+        this.configService.MaxActiveMetadataDownloads.Returns(1);
+        this.configService.QueueOrderMode.Returns(QueueManagerService.ManualQueueOrderMode);
+
+        var manualTopMagnet = new Torrent
+        {
+            Id = 1,
+            Name = "ManualTopMagnet",
+            Status = TorrentStatus.Queued,
+            TotalSize = 0,
+            PieceCount = 0,
+            QueuePosition = 1,
+        };
+        var withFiles = new Torrent
+        {
+            Id = 2,
+            Name = "HasFiles",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 40,
+            Progress = 0.25,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { manualTopMagnet, withFiles };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        manualTopMagnet.QueuePosition.Should().Be(1);
+        withFiles.QueuePosition.Should().Be(2);
+        manualTopMagnet.Status.Should().Be(TorrentStatus.Downloading);
+        withFiles.Status.Should().Be(TorrentStatus.Downloading);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_ManualQueueOrderMode_PromotesByQueuePositionNotSeeders()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.QueueOrderMode.Returns(QueueManagerService.ManualQueueOrderMode);
+
+        var firstInQueue = new Torrent
+        {
+            Id = 1,
+            Name = "FirstInQueue",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 10,
+            Progress = 0,
+            Seeders = 0,
+            QueuePosition = 1,
+        };
+        var seededLater = new Torrent
+        {
+            Id = 2,
+            Name = "SeededLater",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 10,
+            Progress = 0,
+            Seeders = 40,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { firstInQueue, seededLater };
+        this.torrentRepository.All().Returns(torrents);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        firstInQueue.Status.Should().Be(TorrentStatus.Downloading);
+        seededLater.Status.Should().Be(TorrentStatus.Queued);
+        firstInQueue.QueuePosition.Should().Be(1);
+        seededLater.QueuePosition.Should().Be(2);
+    }
+
+    [Test]
+    public async Task ProcessQueueAsync_AutomaticQueueOrderMode_PrefersSeedersOverQueuePosition()
+    {
+        this.configService.MaxActiveDownloads.Returns(1);
+        this.configService.QueueOrderMode.Returns(QueueManagerService.AutomaticQueueOrderMode);
+
+        var firstInQueue = new Torrent
+        {
+            Id = 1,
+            Name = "FirstInQueue",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 10,
+            Progress = 0,
+            Seeders = 0,
+            QueuePosition = 1,
+        };
+        var seededLater = new Torrent
+        {
+            Id = 2,
+            Name = "SeededLater",
+            Status = TorrentStatus.Queued,
+            TotalSize = 1024 * 1024,
+            PieceCount = 10,
+            Progress = 0,
+            Seeders = 40,
+            QueuePosition = 2,
+        };
+        var torrents = new List<Torrent> { firstInQueue, seededLater };
+        this.torrentRepository.All().Returns(torrents);
+        this.downloadEngine.GetTask(1).Returns((IDownloadTask)null);
+        this.downloadEngine.GetTask(2).Returns((IDownloadTask)null);
+
+        await this.queueManager.ProcessQueueAsync();
+
+        seededLater.Status.Should().Be(TorrentStatus.Downloading);
+        firstInQueue.Status.Should().Be(TorrentStatus.Queued);
+    }
+
+    [Test]
     public async Task ProcessQueueAsync_MagnetTimeout_MovesDeadMagnetBehindOtherQueueItems()
     {
         this.configService.MaxActiveDownloads.Returns(1);

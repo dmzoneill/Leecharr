@@ -6,6 +6,6 @@ namespace NzbDrone.Core.Torrents;
 
 public interface IQueueManagerService
 {
-    // Manual queue actions must not be immediately undone by automatic metadata demotion.
+    // QueueOrderMode is the persistent exclusive GUI choice. The bool is a test-only override.
     Task ProcessQueueAsync(bool preserveManualQueueOrder = false);
 }

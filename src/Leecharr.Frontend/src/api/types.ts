@@ -473,6 +473,7 @@ export interface BitTorrentConfig {
   downloadQueueSize?: number;
   seedQueueSize?: number;
   maxActiveMetadataDownloads?: number;
+  queueOrderMode?: string;
   queueStalledEnabled?: boolean;
   queueStalledMinutes?: number;
   idleSeedingLimitMinutes?: number;

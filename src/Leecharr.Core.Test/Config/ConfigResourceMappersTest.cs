@@ -40,6 +40,7 @@ public class ConfigResourceMappersTest
         resource.GlobalShareLimitAction.Should().Be("Pause");
         resource.AutoShutdownAction.Should().Be("None");
         resource.AutoShutdownCondition.Should().Be("None");
+        resource.QueueOrderMode.Should().Be("Automatic");
     }
 
     [Test]
@@ -82,6 +83,7 @@ public class ConfigResourceMappersTest
 
         this.configService.DownloadQueueSize.Returns(10);
         this.configService.SeedQueueSize.Returns(20);
+        this.configService.QueueOrderMode.Returns("Manual");
         this.configService.QueueStalledEnabled.Returns(true);
         this.configService.QueueStalledMinutes.Returns(15);
         this.configService.IdleSeedingLimitMinutes.Returns(60);
@@ -163,6 +165,7 @@ public class ConfigResourceMappersTest
 
         resource.DownloadQueueSize.Should().Be(10);
         resource.SeedQueueSize.Should().Be(20);
+        resource.QueueOrderMode.Should().Be("Manual");
         resource.QueueStalledEnabled.Should().BeTrue();
         resource.QueueStalledMinutes.Should().Be(15);
         resource.IdleSeedingLimitMinutes.Should().Be(60);

@@ -30,6 +30,7 @@ export function QueueSettingsTab() {
     downloadQueueSize: 5,
     seedQueueSize: 10,
     maxActiveMetadataDownloads: 5,
+    queueOrderMode: "Automatic",
     queueStalledEnabled: true,
     queueStalledMinutes: 30,
     idleSeedingLimitMinutes: 0,
@@ -47,6 +48,7 @@ export function QueueSettingsTab() {
         downloadQueueSize: btConfig?.downloadQueueSize ?? 5,
         seedQueueSize: btConfig?.seedQueueSize ?? 10,
         maxActiveMetadataDownloads: btConfig?.maxActiveMetadataDownloads ?? 5,
+        queueOrderMode: btConfig?.queueOrderMode || "Automatic",
         queueStalledEnabled: btConfig?.queueStalledEnabled ?? true,
         queueStalledMinutes: btConfig?.queueStalledMinutes ?? 30,
         idleSeedingLimitMinutes: btConfig?.idleSeedingLimitMinutes ?? 0,
@@ -105,6 +107,7 @@ export function QueueSettingsTab() {
           downloadQueueSize: form.downloadQueueSize,
           seedQueueSize: form.seedQueueSize,
           maxActiveMetadataDownloads: form.maxActiveMetadataDownloads,
+          queueOrderMode: form.queueOrderMode,
           queueStalledEnabled: form.queueStalledEnabled,
           queueStalledMinutes: form.queueStalledMinutes,
           idleSeedingLimitMinutes: form.idleSeedingLimitMinutes,
@@ -150,6 +153,32 @@ export function QueueSettingsTab() {
         error={error}
         onSave={handleSave}
       />
+
+      <SectionCard
+        title={t("settingsTabs.queue.orderTitle")}
+        description={t("settingsTabs.queue.orderDesc")}
+      >
+        <SelectInput
+          label={t("settingsTabs.queue.orderMode")}
+          value={form.queueOrderMode}
+          onChange={(v) => { update("queueOrderMode", v); }}
+          options={[
+            {
+              value: "Automatic",
+              label: t("settingsTabs.queue.orderAutomatic"),
+            },
+            {
+              value: "Manual",
+              label: t("settingsTabs.queue.orderManual"),
+            },
+          ]}
+          hint={
+            form.queueOrderMode === "Manual"
+              ? t("settingsTabs.queue.orderManualHint")
+              : t("settingsTabs.queue.orderAutomaticHint")
+          }
+        />
+      </SectionCard>
 
       <SectionCard
         title={t("settingsTabs.queue.concurrencyTitle")}

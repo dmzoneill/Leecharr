@@ -18,6 +18,8 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
     public const int DefaultRequiredSlowTicks = 3;
     public const double StickyProgressThreshold = 0.05;
     public const long MinPayloadSpeedBytes = 2 * 1024;
+    public const string AutomaticQueueOrderMode = "Automatic";
+    public const string ManualQueueOrderMode = "Manual";
     public static readonly TimeSpan DefaultMinimumActiveCooldown = TimeSpan.FromSeconds(30);
 
     private readonly ITorrentRepository torrentRepository;
@@ -133,6 +135,8 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                 return;
             }
 
+            preserveManualQueueOrder = this.IsManualQueueOrderMode() || preserveManualQueueOrder;
+
             foreach (var moved in preserveManualQueueOrder
                 ? Enumerable.Empty<Torrent>()
                 : this.MoveUnresolvedToBottom(allTorrents))
@@ -140,19 +144,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                 this.torrentRepository.Update(moved);
             }
 
-            allTorrents = allTorrents
-                .OrderByDescending(t => t.ForceStart)
-                .ThenByDescending(t => t.Priority)
-                .ThenBy(t => this.IsMetadataCoolingDown(t.Id) ? 1 : 0)
-                .ThenBy(t => this.IsUnresolvedZeroFile(t) ? 1 : 0)
-                .ThenByDescending(t => this.GetConnectedSeeders(t))
-                .ThenByDescending(t => this.GetEffectiveDownloadSpeed(t))
-                .ThenByDescending(t => this.GetConnectedLeechers(t))
-                .ThenBy(t => t.Status == TorrentStatus.Queued ? 1 : 0)
-                .ThenByDescending(t => t.Progress)
-                .ThenBy(t => t.QueuePosition > 0 ? t.QueuePosition : int.MaxValue)
-                .ThenBy(t => t.Id)
-                .ToList();
+            allTorrents = this.RankTorrents(allTorrents, preserveManualQueueOrder);
 
             var torrentIds = new HashSet<int>(allTorrents.Select(t => t.Id));
             foreach (var id in this.torrentStates.Keys)
@@ -731,6 +723,40 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         {
             this.logger.Warn(ex, "Failed to pause torrent {0} in download engine", torrent.Id);
         }
+    }
+
+    private bool IsManualQueueOrderMode()
+    {
+        var mode = this.configService.QueueOrderMode;
+        return !string.IsNullOrWhiteSpace(mode) &&
+            string.Equals(mode, ManualQueueOrderMode, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private List<Torrent> RankTorrents(List<Torrent> torrents, bool preserveManualQueueOrder)
+    {
+        var ranked = torrents
+            .OrderByDescending(t => t.ForceStart)
+            .ThenByDescending(t => t.Priority);
+
+        if (preserveManualQueueOrder)
+        {
+            return ranked
+                .ThenBy(t => t.QueuePosition > 0 ? t.QueuePosition : int.MaxValue)
+                .ThenBy(t => t.Id)
+                .ToList();
+        }
+
+        return ranked
+            .ThenBy(t => this.IsMetadataCoolingDown(t.Id) ? 1 : 0)
+            .ThenBy(t => this.IsUnresolvedZeroFile(t) ? 1 : 0)
+            .ThenByDescending(t => this.GetConnectedSeeders(t))
+            .ThenByDescending(t => this.GetEffectiveDownloadSpeed(t))
+            .ThenByDescending(t => this.GetConnectedLeechers(t))
+            .ThenBy(t => t.Status == TorrentStatus.Queued ? 1 : 0)
+            .ThenByDescending(t => t.Progress)
+            .ThenBy(t => t.QueuePosition > 0 ? t.QueuePosition : int.MaxValue)
+            .ThenBy(t => t.Id)
+            .ToList();
     }
 
     private bool IsMetadataCoolingDown(int torrentId)

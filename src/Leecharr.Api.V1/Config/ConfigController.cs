@@ -283,6 +283,12 @@ public class BitTorrentConfigController : ConfigController<BitTorrentConfigResou
 
         this.SharedValidator.RuleFor(c => c.ScrapeIntervalSeconds)
             .GreaterThanOrEqualTo(60);
+
+        this.SharedValidator.RuleFor(c => c.QueueOrderMode)
+            .Must(v => string.IsNullOrWhiteSpace(v)
+                || v.Equals("Automatic", StringComparison.OrdinalIgnoreCase)
+                || v.Equals("Manual", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("QueueOrderMode must be Automatic or Manual.");
     }
 
     public override async Task<ActionResult<BitTorrentConfigResource>> SaveConfig([FromBody] BitTorrentConfigResource resource)

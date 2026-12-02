@@ -1438,7 +1438,7 @@ public class TorrentService : ITorrentService, IHandle<TorrentDownloadCompletedE
 
             if (this.queueManagerService != null)
             {
-                await this.queueManagerService.ProcessQueueAsync(preserveManualQueueOrder: true);
+                await this.queueManagerService.ProcessQueueAsync();
             }
         }
         finally
@@ -1570,7 +1570,7 @@ public class TorrentService : ITorrentService, IHandle<TorrentDownloadCompletedE
 
             if (this.queueManagerService != null)
             {
-                await this.queueManagerService.ProcessQueueAsync(preserveManualQueueOrder: true);
+                await this.queueManagerService.ProcessQueueAsync();
             }
         }
         finally
