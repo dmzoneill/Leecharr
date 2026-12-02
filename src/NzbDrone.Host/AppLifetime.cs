@@ -81,6 +81,7 @@ public class AppLifetime : IHostedService, IDisposable
             }
 
             var torrents = this.services.TorrentRepository.All();
+            var restoredFromTorrentFiles = 0;
 
             foreach (var torrent in torrents)
             {
@@ -119,6 +120,7 @@ public class AppLifetime : IHostedService, IDisposable
                                 fileBytes = await File.ReadAllBytesAsync(path, cancellationToken);
                                 if (fileBytes != null && fileBytes.Length > 0)
                                 {
+                                    restoredFromTorrentFiles++;
                                     break;
                                 }
                             }
@@ -132,6 +134,8 @@ public class AppLifetime : IHostedService, IDisposable
                     this.logger.Warn(ex, "Failed to restore torrent {0} into engine on startup", torrent.Name);
                 }
             }
+
+            this.logger.Info($"Restored {restoredFromTorrentFiles} of {torrents.Count()} torrents from cached .torrent metadata files");
         }
         catch (Exception ex)
         {
