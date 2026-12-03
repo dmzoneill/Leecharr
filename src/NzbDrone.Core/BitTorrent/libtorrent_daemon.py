@@ -208,6 +208,15 @@ class LibTorrentManager:
         """Leave start and stop to Leecharr. Do not take the session lock."""
         if hasattr(handle, "auto_managed"):
             handle.auto_managed(False)
+        # libtorrent can enter upload mode when a handle is manually managed
+        # before it has discovered any pieces. Leecharr owns queue state, so a
+        # resumed download must explicitly leave that mode or it only creates
+        # short-lived peer handshakes without requesting payload pieces.
+        if hasattr(handle, "set_upload_mode"):
+            try:
+                handle.set_upload_mode(False)
+            except Exception:  # noqa: BLE001, S110
+                pass
         limit = self._connection_limit_for(handle)
         if limit > 0 and hasattr(handle, "set_max_connections"):
             handle.set_max_connections(limit)
@@ -243,6 +252,8 @@ class LibTorrentManager:
                 try:
                     if hasattr(handle, "auto_managed"):
                         handle.auto_managed(False)
+                    if hasattr(handle, "set_upload_mode"):
+                        handle.set_upload_mode(False)
                 except Exception:  # noqa: BLE001, S110
                     pass
 
@@ -296,6 +307,7 @@ class LibTorrentManager:
         existing = self.find_handle(ih_str) if ih_str else None
         if existing:
             with self.lock:
+                self._apply_manual_control(existing)
                 if "sequential_download" in params:
                     existing.set_sequential_download(bool(params["sequential_download"]))
                 if "first_last_piece_priority" in params:
@@ -789,6 +801,11 @@ class LibTorrentManager:
                 h.set_flags(bep27_flags, bep27_flags)
             else:
                 h.unset_flags(bep27_flags)
+            if hasattr(h, "set_upload_mode"):
+                try:
+                    h.set_upload_mode(False)
+                except Exception:  # noqa: BLE001, S110
+                    pass
         return {"status": "private_set", "is_private": is_private}
 
     def move_storage(self, params):

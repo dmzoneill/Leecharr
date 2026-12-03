@@ -95,6 +95,7 @@ class FakeHandle:
         self.valid = True
         self.was_paused = False
         self.auto_managed_value = None
+        self.upload_mode_value = None
         self.removed = False
         self.remove_flags = None
 
@@ -118,6 +119,9 @@ class FakeHandle:
 
     def auto_managed(self, value):
         self.auto_managed_value = value
+
+    def set_upload_mode(self, value):
+        self.upload_mode_value = value
 
     def pause(self):
         self.was_paused = True
@@ -173,6 +177,18 @@ class LibTorrentInfoHashTest(unittest.TestCase):
         self.assertEqual(len(torrents), 1)
         self.assertEqual(torrents[0]["info_hash"], V2_HASH)
         self.assertEqual(torrents[0]["progress"], 0.55)
+
+    def test_manual_control_clears_libtorrent_upload_mode(self):
+        status = FakeStatus(v1=V1_HASH, legacy=V1_HASH)
+        handle = FakeHandle(status)
+        manager, _session = self._manager([handle])
+        manager.per_torrent_connections = 50
+        manager.per_torrent_uploads = 100
+
+        manager._apply_manual_control(handle)
+
+        self.assertIs(handle.auto_managed_value, False)
+        self.assertIs(handle.upload_mode_value, False)
 
     def test_v2_only_remove_and_pause_reach_the_session(self):
         status = FakeStatus(v2=V2_HASH, legacy=V2_TRUNCATED)
