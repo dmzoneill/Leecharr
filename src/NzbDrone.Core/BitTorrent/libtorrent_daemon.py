@@ -983,6 +983,7 @@ class LibTorrentManager:
                         "state": state_str,
                         "paused": paused,
                         "auto_managed": auto_managed,
+                        "upload_mode": bool(getattr(st, "upload_mode", False)),
                         "num_seeds": int(st.num_seeds),
                         "num_peers": int(st.num_peers),
                         "super_seeding": bool(getattr(st, "super_seeding", False)),
