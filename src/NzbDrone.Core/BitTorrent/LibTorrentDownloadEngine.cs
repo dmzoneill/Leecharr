@@ -445,7 +445,13 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
                 ["info_hash"] = torrent.InfoHash,
             };
 
-            if (!string.IsNullOrWhiteSpace(torrent.TrackerUrl))
+            var hasTorrentFile = torrentFileBytes is { Length: > 0 };
+            // A .torrent file already carries its announce URL(s). Adding the
+            // model's primary tracker again can create a duplicate tracker
+            // entry in libtorrent. In private swarms this can leave the
+            // handle with peer candidates that never complete handshakes.
+            // Magnets and info-hash-only adds still need the model tracker.
+            if (!hasTorrentFile && !string.IsNullOrWhiteSpace(torrent.TrackerUrl))
             {
                 addArgs["trackers"] = new List<string> { torrent.TrackerUrl };
             }
