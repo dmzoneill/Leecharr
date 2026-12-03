@@ -929,11 +929,9 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
         var enableDht = (this.configService?.EnableDht ?? true) && !isAnonymous && !proxyConfigured;
 
         // Wildcard listen still lets libtorrent open eth0 sockets. Pin outbound
-        // to the bound VPN address so tracker announces and peer connections
-        // cannot miss the tunnel and die on the killswitch.
-        var outgoingInterfaces = boundIp is "0.0.0.0" or "::"
-            ? string.Empty
-            : boundIp;
+        // to the configured VPN device and current address so tracker announces
+        // and peer connections cannot miss the tunnel and die on the killswitch.
+        var outgoingInterfaces = TorrentEngineNetworkHelper.ResolveOutgoingInterfaces(boundIp, this.configService);
 
         var sessionArgs = new Dictionary<string, object>
         {
