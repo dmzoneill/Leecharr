@@ -12,6 +12,15 @@ import { useTranslation } from "../../i18n";
 
 export const GLOBAL_CONN_OPTIONS = [100, 200, 300, 500, 1000];
 export const PER_TORRENT_CONN_OPTIONS = [20, 50, 80, 100, 200];
+export const UPLOAD_SLOT_OPTIONS = [2, 4, 8, 16, 32, 64];
+export const HALF_OPEN_OPTIONS = [10, 25, 50, 100, 200];
+
+const ENCRYPTION_OPTIONS = [
+  { value: "preferEncrypted", label: "Prefer", labelKey: "encryptionPrefer" },
+  { value: "forceEncrypted", label: "Require", labelKey: "encryptionRequire" },
+  { value: "allowPlaintext", label: "Allow plain", labelKey: "encryptionAllowPlain" },
+  { value: "disabled", label: "Off", labelKey: "encryptionOff" },
+];
 
 export const NetworkSwarmCard: React.FC = () => {
   const { t } = useTranslation();
@@ -89,10 +98,13 @@ export const NetworkSwarmCard: React.FC = () => {
 
   const globalConns = netConfig.maxGlobalConnections;
   const perTorrentConns = netConfig.maxPerTorrentConnections;
+  const uploadSlots = netConfig.maxUploadSlots;
+  const halfOpenConnections = netConfig.maximumHalfOpenConnections ?? 50;
   const vpnKillSwitch = netConfig.enableVpnKillSwitch ?? false;
   const dht = btConfig.enableDht;
   const pex = btConfig.enablePex;
   const lpd = btConfig.enableLpd;
+  const encryptionMode = btConfig.encryptionMode || "preferEncrypted";
 
   const activeInterface =
     netStatus?.networkInterface || netConfig.bindInterface || "All";
@@ -188,6 +200,50 @@ export const NetworkSwarmCard: React.FC = () => {
           </div>
         </div>
 
+        {/* Socket Limits */}
+        <div className="quick-control-row">
+          <div className="quick-control-label">
+            <UsersIcon size={12} />
+            <span>{t("quickSettings.socketLimits")}</span>
+          </div>
+          <div className="quick-inline-inputs">
+            <div className="quick-mini-input-group" title={t("quickSettings.uploadSlotsTitle")}>
+              <span className="quick-mini-label">{t("quickSettings.slots")}</span>
+              <select
+                className="quick-select"
+                value={uploadSlots}
+                onChange={(e) => {
+                  handleNetUpdate({ maxUploadSlots: Number.parseInt(e.target.value, 10) });
+                }}
+              >
+                {!UPLOAD_SLOT_OPTIONS.includes(uploadSlots) && (
+                  <option value={uploadSlots}>{uploadSlots} (Custom)</option>
+                )}
+                {UPLOAD_SLOT_OPTIONS.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
+            </div>
+            <div className="quick-mini-input-group" title={t("quickSettings.halfOpenTitle")}>
+              <span className="quick-mini-label">{t("quickSettings.halfOpen")}</span>
+              <select
+                className="quick-select"
+                value={halfOpenConnections}
+                onChange={(e) => {
+                  handleNetUpdate({ maximumHalfOpenConnections: Number.parseInt(e.target.value, 10) });
+                }}
+              >
+                {!HALF_OPEN_OPTIONS.includes(halfOpenConnections) && (
+                  <option value={halfOpenConnections}>{halfOpenConnections} (Custom)</option>
+                )}
+                {HALF_OPEN_OPTIONS.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
         {/* Protocol Switches */}
         <div className="quick-control-row">
           <div className="quick-control-label">
@@ -232,6 +288,26 @@ export const NetworkSwarmCard: React.FC = () => {
               <span>{t("quickSettings.lpd")}</span>
             </label>
           </div>
+        </div>
+
+        {/* Peer Encryption */}
+        <div className="quick-control-row">
+          <div className="quick-control-label">
+            <WifiIcon size={12} />
+            <span>{t("quickSettings.encryption")}</span>
+          </div>
+          <select
+            className="quick-select"
+            value={encryptionMode}
+            onChange={(e) => { handleBtUpdate({ encryptionMode: e.target.value }); }}
+            title={t("quickSettings.encryptionTitle")}
+          >
+            {ENCRYPTION_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {t(`quickSettings.${option.labelKey}`, option.label)}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </div>

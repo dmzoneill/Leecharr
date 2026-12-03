@@ -16,6 +16,8 @@ const RATIO_PRESETS = [
   { label: "∞", value: 0 },
 ];
 
+const IDLE_SEED_PRESETS = [0, 30, 60, 180, 360, 720];
+
 interface SeedingAutomationCardProps {
   onNavigateSettings?: (tab: string) => void;
 }
@@ -97,6 +99,7 @@ export const SeedingAutomationCard: React.FC<SeedingAutomationCardProps> = ({
   const currentRatio = seedConfig.globalSeedRatioLimit;
   const currentStrategy = btConfig.piecePickerStrategy || "RarestFirst";
   const isSequential = currentStrategy.toLowerCase().includes("sequential");
+  const idleSeedLimit = btConfig.idleSeedingLimitMinutes ?? 0;
 
   return (
     <div className="quick-card">
@@ -165,6 +168,29 @@ export const SeedingAutomationCard: React.FC<SeedingAutomationCardProps> = ({
             />
             <span>{t("quickSettings.sequentialPiecePicking")}</span>
           </label>
+        </div>
+
+        {/* Idle Seeding Limit */}
+        <div className="quick-control-row">
+          <div className="quick-control-label">
+            <span>{t("quickSettings.idleSeeding")}</span>
+            <span className="quick-control-current">
+              {idleSeedLimit === 0 ? t("quickSettings.off") : `${idleSeedLimit}m`}
+            </span>
+          </div>
+          <div className="quick-presets-group">
+            {IDLE_SEED_PRESETS.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                className={`preset-chip ${idleSeedLimit === minutes ? "active" : ""}`}
+                onClick={() => { handleBtUpdate({ idleSeedingLimitMinutes: minutes }); }}
+                title={t("quickSettings.idleSeedingTitle")}
+              >
+                {minutes === 0 ? t("quickSettings.off") : `${minutes}m`}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>

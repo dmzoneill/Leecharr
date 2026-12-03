@@ -322,6 +322,7 @@ export type I18nTranslations = {
       "up": string;
       "down": string;
       "bottom": string;
+      "manualOrderRequired"?: string;
       "setCategory": string;
       "disableSequential": string;
       "enableSequential": string;
@@ -2092,6 +2093,11 @@ export type I18nTranslations = {
     "globalMaxConnsTitle": string;
     "perTorrent": string;
     "perTorrentMaxConnsTitle": string;
+    "socketLimits"?: string;
+    "slots"?: string;
+    "uploadSlotsTitle"?: string;
+    "halfOpen"?: string;
+    "halfOpenTitle"?: string;
     "protocols": string;
     "enableUtp": string;
     "enablePex": string;
@@ -2102,6 +2108,8 @@ export type I18nTranslations = {
     "dht": string;
     "pex": string;
     "lpd": string;
+    "encryption"?: string;
+    "encryptionTitle"?: string;
     "failedToUpdateNetwork": string;
     "failedToUpdateProtocol": string;
     "queueConcurrency": string;
@@ -2118,6 +2126,9 @@ export type I18nTranslations = {
     "increaseMaxSeeds": string;
     "ignoreSlowTorrents": string;
     "ignoreStalled": string;
+    "queueOrderMode"?: string;
+    "queueOrderAutomatic"?: string;
+    "queueOrderManual"?: string;
     "failedToUpdateQueue": string;
     "seedingAutomation": string;
     "seedingTitle": string;
@@ -2131,6 +2142,9 @@ export type I18nTranslations = {
     "targetRatioTitle": string;
     "sequentialPiecePickingTitle": string;
     "sequentialPiecePicking": string;
+    "idleSeeding"?: string;
+    "idleSeedingTitle"?: string;
+    "off"?: string;
     "failedToUpdateSeeding": string;
     "failedToUpdatePiecePicker": string;
   };
@@ -2203,6 +2217,13 @@ export type I18nTranslations = {
       "loading": string;
       "concurrencyTitle": string;
       "concurrencyDesc": string;
+      "orderTitle": string;
+      "orderDesc"?: string;
+      "orderMode"?: string;
+      "orderAutomatic"?: string;
+      "orderManual"?: string;
+      "orderAutomaticHint"?: string;
+      "orderManualHint"?: string;
       "maxActiveDownloads": string;
       "maxActiveDownloadsHint": string;
       "maxActiveSeeds": string;
