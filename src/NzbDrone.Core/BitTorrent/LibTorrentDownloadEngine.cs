@@ -446,6 +446,7 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
             };
 
             var hasTorrentFile = torrentFileBytes is { Length: > 0 };
+
             // A .torrent file already carries its announce URL(s). Adding the
             // model's primary tracker again can create a duplicate tracker
             // entry in libtorrent. In private swarms this can leave the

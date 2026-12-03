@@ -1514,6 +1514,57 @@ body {
 }
 
 /* ============================================
+  Download Storage Writeability Banner
+  ============================================ */
+
+.storage-writeability-banner {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  color: #fff7ed;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.96), rgba(154, 52, 18, 0.96));
+  border-bottom: 1px solid rgba(254, 215, 170, 0.45);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  z-index: 1000;
+}
+
+.storage-writeability-banner-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.storage-writeability-banner-icon {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.storage-writeability-banner-message {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  opacity: 0.95;
+  overflow-wrap: anywhere;
+}
+
+.storage-writeability-banner-action {
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .storage-writeability-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* ============================================
   Page Header
   ============================================ */
 

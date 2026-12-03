@@ -84,6 +84,7 @@ import { FileBrowser } from "./pages/FileBrowser";
 import { AutomationPage } from "./pages/AutomationPage";
 import { LoginPage } from "./pages/LoginPage";
 import { StatusBar } from "./components/StatusBar";
+import StorageWriteabilityBanner from "./components/StorageWriteabilityBanner";
 import { IndexerSearchModal } from "./components/IndexerSearchModal";
 import { AddTorrentModal } from "./components/AddTorrentModal";
 import { AiCopilotDrawer } from "./components/AiCopilotDrawer";
@@ -1735,6 +1736,8 @@ export function App() {
             </button>
           </div>
         )}
+
+        <StorageWriteabilityBanner />
 
         {/* Declarative React Router Viewport */}
         <main className="app-main">
