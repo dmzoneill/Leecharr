@@ -8,25 +8,26 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="AngleSharp" Version="1.8.1" />
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
     <PackageReference Include="BencodeNET" Version="5.0.0" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
-    <PackageReference Include="Dapper" Version="2.1.79" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="DryIoc.dll" Version="6.0.1" />
     <PackageReference Include="FluentMigrator.Runner.Core" Version="8.0.1" />
     <PackageReference Include="FluentMigrator.Runner.SQLite" Version="8.0.1" />
     <PackageReference Include="FluentMigrator.Runner.Postgres" Version="8.0.1" />
-    <PackageReference Include="Jint" Version="4.16.2" />
-    <PackageReference Include="MailKit" Version="4.17.0" />
-    <PackageReference Include="MaxMind.GeoIP2" Version="6.1.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.11" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="MaxMind.GeoIP2" Version="6.2.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
     <PackageReference Include="MonoTorrent" Version="3.0.2" />
     <PackageReference Include="NLog" Version="6.2.2" />
-    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Open.NAT" Version="2.1.0" NoWarn="NU1701" />
-    <PackageReference Include="Polly" Version="8.7.0" />
-    <PackageReference Include="SharpCompress" Version="0.50.4" />
+    <PackageReference Include="Polly" Version="8.9.1" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>

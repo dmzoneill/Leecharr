@@ -9,6 +9,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="DryIoc.dll" Version="6.0.1" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="MaxMind.GeoIP2" Version="6.2.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="Polly" Version="8.9.1" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 </Project>
