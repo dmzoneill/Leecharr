@@ -297,8 +297,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
                     }
 
                     var seeders = this.GetConnectedSeeders(torrent, task);
-                    var isDeadProbe = torrent.PieceCount <= 0 &&
-                        !isResolvingMetadata &&
+                    var isDeadProbe = !isResolvingMetadata &&
                         !torrent.ForceStart &&
                         torrent.Status == TorrentStatus.Downloading &&
                         torrent.Progress < StickyProgressThreshold &&
@@ -748,6 +747,7 @@ public class QueueManagerService : IQueueManagerService, IHandle<TorrentStatusCh
         return ranked
             .ThenBy(t => this.IsMetadataCoolingDown(t.Id) ? 1 : 0)
             .ThenBy(t => this.IsUnresolvedZeroFile(t) ? 1 : 0)
+            .ThenBy(t => t.Status == TorrentStatus.Downloading ? 0 : t.Status == TorrentStatus.Seeding ? 1 : 2)
             .ThenByDescending(t => this.GetConnectedSeeders(t))
             .ThenByDescending(t => this.GetEffectiveDownloadSpeed(t))
             .ThenByDescending(t => this.GetConnectedLeechers(t))

@@ -50,7 +50,7 @@ public class LibTorrentDownloadEngineTest
     }
 
     [Test]
-    public async Task ProbeHealthAsync_WhenRpcUnreachable_ReturnsUnhealthy()
+    public async Task ProbeHealthAsync_WhenRpcUnreachableButSidecarAvailable_ReturnsReady()
     {
         var handler = new MockHttpMessageHandler(_ => throw new HttpRequestException("Connection refused"));
         using var httpClient = new HttpClient(handler);
@@ -58,8 +58,8 @@ public class LibTorrentDownloadEngineTest
 
         var health = await engine.ProbeHealthAsync();
 
-        health.IsHealthy.Should().BeFalse();
-        health.StatusMessage.Should().Contain("unavailable");
+        health.IsHealthy.Should().BeTrue();
+        health.StatusMessage.Should().Contain("ready");
         health.DependencyChecks.Should().Contain(check => check.Contains("RPC connection", StringComparison.OrdinalIgnoreCase));
     }
 
