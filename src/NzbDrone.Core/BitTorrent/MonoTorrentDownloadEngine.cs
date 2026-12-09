@@ -9007,7 +9007,14 @@ public class FilteringPeerConnectionListener : MonoTorrent.Connections.Peer.IPee
 
     public int HalfOpenConnections => Volatile.Read(ref this.halfOpenCount);
 
-    public int MaxConnectionsPerIp => this.EffectiveConnectionsPerIp;
+    public int MaxConnectionsPerIp
+    {
+        get
+        {
+            var configured = this.configService?.MaxConnectionsPerIp ?? 0;
+            return configured > 0 ? configured : this.maxConnectionsPerIp;
+        }
+    }
 
     private int EffectiveHalfOpenLimit
     {
@@ -9015,15 +9022,6 @@ public class FilteringPeerConnectionListener : MonoTorrent.Connections.Peer.IPee
         {
             var configured = this.configService?.MaximumHalfOpenConnections ?? 0;
             return configured > 0 ? configured : this.maxHalfOpenConnections;
-        }
-    }
-
-    private int EffectiveConnectionsPerIp
-    {
-        get
-        {
-            var configured = this.configService?.MaxConnectionsPerIp ?? 0;
-            return configured > 0 ? configured : this.maxConnectionsPerIp;
         }
     }
 
@@ -9094,7 +9092,7 @@ public class FilteringPeerConnectionListener : MonoTorrent.Connections.Peer.IPee
             MonoTorrentDownloadEngine.StaticLogger.Trace(ex, "URI or EndPoint formatting failed for peer connection");
         }
 
-        var maxConnectionsPerIp = this.EffectiveConnectionsPerIp;
+        var maxConnectionsPerIp = this.MaxConnectionsPerIp;
         if (!string.IsNullOrEmpty(ip) && maxConnectionsPerIp > 0)
         {
             var ipCount = this.connectionsPerIp.AddOrUpdate(ip, 1, (_, current) => current + 1);
