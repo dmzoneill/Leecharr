@@ -3373,7 +3373,8 @@ const te: I18nTranslations = {
       "diagnosticsDescription": "రోలింగ్ డిస్క్ లాగ్ ఫైల్ నిలుపుదల మరియు డయాగ్నస్టిక్ ట్రేస్ లాగింగ్ను కాన్ఫిగర్ చేయండి.",
       "enableFileLogging": "ఫైల్ లాగింగ్ని ప్రారంభించండి",
       "enableFileLoggingHint": "రోలింగ్ అప్లికేషన్ ఈవెంట్ లాగ్లను యాప్ డేటా డైరెక్టరీకి వ్రాయండి",
-      "diskLogLevel": "డిస్క్ ఫైల్ లాగ్ స్థాయి",
+      "diskLogLevel": "లాగ్ స్థాయి",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "ట్రేస్ (వెర్బోస్ వైర్ ప్యాకెట్లు)",
         "debug": "డీబగ్ (వివరణాత్మక విశ్లేషణలు)",

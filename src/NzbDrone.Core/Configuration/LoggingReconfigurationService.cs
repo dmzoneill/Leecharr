@@ -13,13 +13,11 @@ public class LoggingReconfigurationService :
     IHandle<ConfigFileSavedEvent>
 {
     private readonly IConfigService _configService;
-    private readonly IConfigFileProvider _configFileProvider;
     private readonly Logger _logger;
 
-    public LoggingReconfigurationService(IConfigService configService, IConfigFileProvider configFileProvider)
+    public LoggingReconfigurationService(IConfigService configService)
     {
         _configService = configService;
-        _configFileProvider = configFileProvider;
         _logger = LogManager.GetCurrentClassLogger();
     }
 
@@ -31,19 +29,14 @@ public class LoggingReconfigurationService :
 
     private void ApplyLoggingConfiguration()
     {
-        var consoleLevel = NzbDroneLogger.ResolveConsoleLevel(_configFileProvider.LogLevel).Name;
-
-        var fileLevel = "Off";
-        if (_configService.LogToFile)
+        var level = _configService.FileLogLevel;
+        if (string.IsNullOrWhiteSpace(level))
         {
-            fileLevel = _configService.FileLogLevel;
-            if (string.IsNullOrWhiteSpace(fileLevel))
-            {
-                fileLevel = "Info";
-            }
+            level = "Info";
         }
 
-        NzbDroneLogger.Reconfigure(consoleLevel, fileLevel);
-        _logger.Debug("Logging reconfigured: consoleLevel={0}, fileLevel={1}", consoleLevel, fileLevel);
+        var fileLevel = _configService.LogToFile ? level : "Off";
+        NzbDroneLogger.Reconfigure(level, fileLevel);
+        _logger.Debug("Logging reconfigured: level={0}, fileLevel={1}", level, fileLevel);
     }
 }

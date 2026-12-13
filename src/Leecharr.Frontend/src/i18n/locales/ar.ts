@@ -3373,7 +3373,8 @@ const ar: I18nTranslations = {
       "diagnosticsDescription": "تكوين الاحتفاظ بملف سجل القرص المتداول وتسجيل التتبع التشخيصي.",
       "enableFileLogging": "تمكين تسجيل الملفات",
       "enableFileLoggingHint": "اكتب سجلات أحداث التطبيق المتداول إلى دليل بيانات التطبيق",
-      "diskLogLevel": "مستوى سجل ملف القرص",
+      "diskLogLevel": "مستوى السجل",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "التتبع (حزم الأسلاك المطولة)",
         "debug": "التصحيح (التشخيص التفصيلي)",

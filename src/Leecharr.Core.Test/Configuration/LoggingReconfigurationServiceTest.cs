@@ -19,7 +19,6 @@ public class LoggingReconfigurationServiceTest
 {
     private string tempAppDataFolder = null!;
     private IConfigService configService = null!;
-    private IConfigFileProvider configFileProvider = null!;
     private LoggingReconfigurationService service = null!;
 
     [SetUp]
@@ -33,12 +32,11 @@ public class LoggingReconfigurationServiceTest
         NzbDroneLogger.Register(startupContext: null, appFolderInfo: appFolderInfo);
 
         this.configService = Substitute.For<IConfigService>();
-        this.configFileProvider = Substitute.For<IConfigFileProvider>();
         this.configService.LogToFile.Returns(true);
         this.configService.FileLogLevel.Returns("Warn");
         this.configService.DebugMode.Returns(true);
 
-        this.service = new LoggingReconfigurationService(this.configService, this.configFileProvider);
+        this.service = new LoggingReconfigurationService(this.configService);
     }
 
     [TearDown]
@@ -57,63 +55,91 @@ public class LoggingReconfigurationServiceTest
     }
 
     [Test]
-    public void Handle_ConfigSavedEvent_UsesConfigFileLogLevelForConsole_NotDebugMode()
+    public void Handle_ConfigSavedEvent_AppliesFileLogLevelToAllTargets_NotDebugMode()
     {
-        this.configFileProvider.LogLevel.Returns("trace");
-
         this.service.Handle(new ConfigSavedEvent());
 
-        var config = LogManager.Configuration;
-        config.Should().NotBeNull();
-
-        var consoleTarget = config!.FindTargetByName<ColoredConsoleTarget>("console");
-        var consoleRules = config.LoggingRules.Where(r => r.Targets.Contains(consoleTarget)).ToList();
-        consoleRules.Any(r => r.Levels.Contains(LogLevel.Trace)).Should().BeTrue();
+        AssertTargetMinLevel<ColoredConsoleTarget>("console", LogLevel.Warn);
+        AssertTargetMinLevel<FileTarget>("file", LogLevel.Warn);
+        AssertTargetMinLevel<RingBufferTarget>("ringBuffer", LogLevel.Warn);
+        AssertLevelDisabled<ColoredConsoleTarget>("console", LogLevel.Info);
     }
 
     [Test]
-    public void Handle_ConfigSavedEvent_PreservesStartupTraceOverConfigInfo()
+    public void Handle_ConfigSavedEvent_OverridesStartupConsoleLevel()
     {
         var startupContext = new StartupContext(new[] { "--log-level=trace" });
         var appFolderInfo = Substitute.For<IAppFolderInfo>();
         appFolderInfo.AppDataFolder.Returns(this.tempAppDataFolder);
         NzbDroneLogger.Register(startupContext, appFolderInfo);
 
-        this.configFileProvider.LogLevel.Returns("info");
+        this.service.Handle(new ConfigSavedEvent());
+
+        AssertTargetMinLevel<ColoredConsoleTarget>("console", LogLevel.Warn);
+        AssertLevelDisabled<ColoredConsoleTarget>("console", LogLevel.Info);
+    }
+
+    [Test]
+    public void Handle_ApplicationStartedEvent_AppliesFileLogLevelToAllTargets()
+    {
+        this.configService.LogToFile.Returns(true);
+        this.configService.FileLogLevel.Returns("error");
+
+        this.service.Handle(new ApplicationStartedEvent());
+
+        AssertTargetMinLevel<ColoredConsoleTarget>("console", LogLevel.Error);
+        AssertTargetMinLevel<FileTarget>("file", LogLevel.Error);
+        AssertTargetMinLevel<RingBufferTarget>("ringBuffer", LogLevel.Error);
+        AssertLevelDisabled<ColoredConsoleTarget>("console", LogLevel.Warn);
+        AssertLevelDisabled<FileTarget>("file", LogLevel.Warn);
+    }
+
+    [Test]
+    public void Handle_ConfigSavedEvent_TurnsFileTargetOffWhenFileLoggingDisabled()
+    {
+        this.configService.LogToFile.Returns(false);
+        this.configService.FileLogLevel.Returns("Warn");
 
         this.service.Handle(new ConfigSavedEvent());
 
-        var config = LogManager.Configuration;
-        var consoleTarget = config!.FindTargetByName<ColoredConsoleTarget>("console");
-        var consoleRules = config.LoggingRules.Where(r => r.Targets.Contains(consoleTarget)).ToList();
-        consoleRules.Any(r => r.Levels.Contains(LogLevel.Trace)).Should().BeTrue();
+        AssertTargetMinLevel<ColoredConsoleTarget>("console", LogLevel.Warn);
+        AssertTargetMinLevel<RingBufferTarget>("ringBuffer", LogLevel.Warn);
+        AssertLevelDisabled<FileTarget>("file", LogLevel.Error);
+        AssertLevelDisabled<FileTarget>("file", LogLevel.Fatal);
     }
 
     [Test]
-    public void Handle_ApplicationStartedEvent_AppliesFileLogLevel()
+    public void Handle_ConfigSavedEvent_BlankFileLogLevelDefaultsToInfo()
     {
-        this.configFileProvider.LogLevel.Returns("info");
-        this.configService.LogToFile.Returns(true);
-        this.configService.FileLogLevel.Returns("warn");
+        this.configService.FileLogLevel.Returns(" ");
 
-        this.service.Handle(new ApplicationStartedEvent());
+        this.service.Handle(new ConfigSavedEvent());
 
-        var config = LogManager.Configuration;
-        var fileTarget = config!.FindTargetByName<FileTarget>("file");
-        var fileRules = config.LoggingRules.Where(r => r.Targets.Contains(fileTarget)).ToList();
-        fileRules.Any(r => r.Levels.Contains(LogLevel.Warn)).Should().BeTrue();
+        AssertTargetMinLevel<ColoredConsoleTarget>("console", LogLevel.Info);
+        AssertTargetMinLevel<FileTarget>("file", LogLevel.Info);
+        AssertTargetMinLevel<RingBufferTarget>("ringBuffer", LogLevel.Info);
     }
 
-    [Test]
-    public void Handle_ApplicationStartedEvent_AppliesConfigFileLogLevel()
+    private static void AssertTargetMinLevel<TTarget>(string name, LogLevel minLevel)
+        where TTarget : Target
     {
-        this.configFileProvider.LogLevel.Returns("error");
-
-        this.service.Handle(new ApplicationStartedEvent());
-
         var config = LogManager.Configuration;
-        var consoleTarget = config!.FindTargetByName<ColoredConsoleTarget>("console");
-        var consoleRules = config.LoggingRules.Where(r => r.Targets.Contains(consoleTarget)).ToList();
-        consoleRules.Any(r => r.Levels.Contains(LogLevel.Error)).Should().BeTrue();
+        config.Should().NotBeNull();
+
+        var target = config!.FindTargetByName<TTarget>(name);
+        target.Should().NotBeNull();
+
+        var rules = config.LoggingRules.Where(r => r.Targets.Contains(target)).ToList();
+        rules.Should().NotBeEmpty();
+        rules.Any(r => r.Levels.Contains(minLevel)).Should().BeTrue();
+    }
+
+    private static void AssertLevelDisabled<TTarget>(string name, LogLevel level)
+        where TTarget : Target
+    {
+        var config = LogManager.Configuration;
+        var target = config!.FindTargetByName<TTarget>(name);
+        var rules = config.LoggingRules.Where(r => r.Targets.Contains(target)).ToList();
+        rules.Any(r => r.IsLoggingEnabledForLevel(level)).Should().BeFalse();
     }
 }

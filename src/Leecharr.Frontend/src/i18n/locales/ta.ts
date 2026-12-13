@@ -3373,7 +3373,8 @@ const ta: I18nTranslations = {
       "diagnosticsDescription": "உருட்டல் வட்டு பதிவு கோப்பு தக்கவைப்பு மற்றும் கண்டறியும் ட்ரேஸ் லாக்கிங் ஆகியவற்றை உள்ளமைக்கவும்.",
       "enableFileLogging": "கோப்பு உள்நுழைவை இயக்கவும்",
       "enableFileLoggingHint": "பயன்பாட்டு தரவு கோப்பகத்தில் ரோலிங் பயன்பாட்டு நிகழ்வு பதிவுகளை எழுதவும்",
-      "diskLogLevel": "வட்டு கோப்பு பதிவு நிலை",
+      "diskLogLevel": "பதிவு நிலை",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "ட்ரேஸ் (வெர்போஸ் வயர் பாக்கெட்டுகள்)",
         "debug": "பிழைத்திருத்தம் (விரிவான கண்டறிதல்)",

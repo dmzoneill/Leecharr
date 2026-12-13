@@ -3373,7 +3373,8 @@ const vi: I18nTranslations = {
       "diagnosticsDescription": "Định cấu hình lưu giữ tệp nhật ký đĩa cuộn và ghi nhật ký theo dõi chẩn đoán.",
       "enableFileLogging": "Bật ghi nhật ký tệp",
       "enableFileLoggingHint": "Ghi nhật ký sự kiện ứng dụng luân phiên vào thư mục dữ liệu ứng dụng",
-      "diskLogLevel": "Cấp độ nhật ký tệp đĩa",
+      "diskLogLevel": "Cấp độ nhật ký",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Dấu vết (Gói dây dài dòng)",
         "debug": "Gỡ lỗi (Chẩn đoán chi tiết)",

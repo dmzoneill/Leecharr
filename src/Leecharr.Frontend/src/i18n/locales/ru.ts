@@ -3373,7 +3373,8 @@ const ru: I18nTranslations = {
       "diagnosticsDescription": "Настройте хранение файлов журнала скользящего диска и ведение журнала диагностической трассировки.",
       "enableFileLogging": "Включить ведение журнала файлов",
       "enableFileLoggingHint": "Записывать скользящие журналы событий приложений в каталог данных приложения.",
-      "diskLogLevel": "Уровень журнала файлов диска",
+      "diskLogLevel": "Уровень журнала",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Трассировка (подробные проводные пакеты)",
         "debug": "Отладка (детальная диагностика)",

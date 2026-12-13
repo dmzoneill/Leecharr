@@ -3373,7 +3373,8 @@ const it: I18nTranslations = {
       "diagnosticsDescription": "Configurare la conservazione dei file di registro del disco in sequenza e la registrazione della traccia diagnostica.",
       "enableFileLogging": "Abilita registrazione file",
       "enableFileLoggingHint": "Scrivi i registri eventi dell'applicazione in sequenza nella directory dei dati dell'app",
-      "diskLogLevel": "Livello di registro file su disco",
+      "diskLogLevel": "Livello di registro",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Traccia (pacchetti di cavi dettagliati)",
         "debug": "Debug (diagnostica dettagliata)",

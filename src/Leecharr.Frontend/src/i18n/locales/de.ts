@@ -3373,7 +3373,8 @@ const de: I18nTranslations = {
       "diagnosticsDescription": "Konfigurieren Sie die fortlaufende Aufbewahrung von Datenträgerprotokolldateien und die Protokollierung der Diagnoseablaufverfolgung.",
       "enableFileLogging": "Aktivieren Sie die Dateiprotokollierung",
       "enableFileLoggingHint": "Schreiben Sie rollierende Anwendungsereignisprotokolle in das App-Datenverzeichnis",
-      "diskLogLevel": "Protokollebene der Festplattendatei",
+      "diskLogLevel": "Protokollebene",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Trace (Ausführliche Wire-Pakete)",
         "debug": "Debug (Detaillierte Diagnose)",

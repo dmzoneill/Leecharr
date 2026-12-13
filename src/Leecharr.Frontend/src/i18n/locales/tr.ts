@@ -3373,7 +3373,8 @@ const tr: I18nTranslations = {
       "diagnosticsDescription": "Dönen disk günlük dosyası saklamayı ve tanılama izleme günlüğünü yapılandırın.",
       "enableFileLogging": "Dosya Günlüğünü Etkinleştir",
       "enableFileLoggingHint": "Devam eden uygulama olay günlüklerini uygulama veri dizinine yazın",
-      "diskLogLevel": "Disk Dosyası Günlük Düzeyi",
+      "diskLogLevel": "Günlük Düzeyi",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "İzleme (Ayrıntılı Tel Paketleri)",
         "debug": "Hata Ayıklama (Ayrıntılı Teşhis)",

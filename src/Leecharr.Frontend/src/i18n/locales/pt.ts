@@ -3373,7 +3373,8 @@ const pt: I18nTranslations = {
       "diagnosticsDescription": "Configure a retenção de arquivo de log de disco contínuo e o log de rastreamento de diagnóstico.",
       "enableFileLogging": "Habilitar registro de arquivos",
       "enableFileLoggingHint": "Gravar logs de eventos contínuos do aplicativo no diretório de dados do aplicativo",
-      "diskLogLevel": "Nível de registro do arquivo em disco",
+      "diskLogLevel": "Nível de registro",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Rastreamento (pacotes de transmissão detalhados)",
         "debug": "Depurar (diagnóstico detalhado)",

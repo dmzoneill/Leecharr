@@ -3373,7 +3373,8 @@ const ur: I18nTranslations = {
       "diagnosticsDescription": "رولنگ ڈسک لاگ فائل کو برقرار رکھنے اور تشخیصی ٹریس لاگنگ کو ترتیب دیں۔",
       "enableFileLogging": "فائل لاگنگ کو فعال کریں۔",
       "enableFileLoggingHint": "ایپ ڈیٹا ڈائرکٹری میں رولنگ ایپلیکیشن ایونٹ لاگ لکھیں۔",
-      "diskLogLevel": "ڈسک فائل لاگ لیول",
+      "diskLogLevel": "لاگ لیول",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "ٹریس (وربوز وائر پیکٹ)",
         "debug": "ڈیبگ (تفصیلی تشخیص)",

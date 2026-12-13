@@ -3373,7 +3373,8 @@ const fr: I18nTranslations = {
       "diagnosticsDescription": "Configurez la conservation des fichiers journaux du disque continu et la journalisation des traces de diagnostic.",
       "enableFileLogging": "Activer la journalisation des fichiers",
       "enableFileLoggingHint": "Écrire des journaux d'événements d'application continus dans le répertoire de données d'application",
-      "diskLogLevel": "Niveau de journalisation des fichiers disque",
+      "diskLogLevel": "Niveau de journalisation",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Trace (paquets de fils détaillés)",
         "debug": "Débogage (diagnostics détaillés)",

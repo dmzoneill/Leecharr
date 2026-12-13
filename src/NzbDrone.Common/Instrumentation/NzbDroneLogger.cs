@@ -100,7 +100,7 @@ public static class NzbDroneLogger
         LogManager.Configuration = config;
     }
 
-    public static void Reconfigure(string consoleLevelStr, string fileLevelStr)
+    public static void Reconfigure(string minLevelStr, string fileLevelStr = null)
     {
         var config = LogManager.Configuration;
         if (config == null)
@@ -108,48 +108,55 @@ public static class NzbDroneLogger
             return;
         }
 
-        var consoleTarget = config.FindTargetByName<ColoredConsoleTarget>("console");
-        if (consoleTarget != null && !string.IsNullOrWhiteSpace(consoleLevelStr))
+        if (!TryParseLogLevel(minLevelStr, out var minLevel))
         {
-            try
-            {
-                var lvl = LogLevel.FromString(consoleLevelStr);
-                var rulesToRemove = config.LoggingRules.Where(r => r.Targets.Contains(consoleTarget)).ToList();
-                foreach (var rule in rulesToRemove)
-                {
-                    config.LoggingRules.Remove(rule);
-                }
-
-                config.AddRule(lvl, LogLevel.Fatal, consoleTarget);
-            }
-            catch (ArgumentException ex)
-            {
-                // Invalid or unrecognized console log level specified, retain previous rule
-                Console.Error.WriteLine($"Invalid console log level '{consoleLevelStr}': {ex.Message}");
-            }
+            Console.Error.WriteLine($"Invalid log level '{minLevelStr}'");
+            return;
         }
 
-        var fileTarget = config.FindTargetByName<FileTarget>("file");
-        if (fileTarget != null && !string.IsNullOrWhiteSpace(fileLevelStr))
+        var fileLevel = minLevel;
+        if (!string.IsNullOrWhiteSpace(fileLevelStr) && !TryParseLogLevel(fileLevelStr, out fileLevel))
         {
-            try
-            {
-                var lvl = LogLevel.FromString(fileLevelStr);
-                var rulesToRemove = config.LoggingRules.Where(r => r.Targets.Contains(fileTarget)).ToList();
-                foreach (var rule in rulesToRemove)
-                {
-                    config.LoggingRules.Remove(rule);
-                }
+            Console.Error.WriteLine($"Invalid file log level '{fileLevelStr}'");
+            fileLevel = minLevel;
+        }
 
-                config.AddRule(lvl, LogLevel.Fatal, fileTarget);
-            }
-            catch (ArgumentException ex)
-            {
-                // Invalid or unrecognized file log level specified, retain previous rule
-                Console.Error.WriteLine($"Invalid file log level '{fileLevelStr}': {ex.Message}");
-            }
+        foreach (var target in config.AllTargets.Distinct().ToList())
+        {
+            var level = target is FileTarget ? fileLevel : minLevel;
+            ReplaceTargetRule(config, target, level);
         }
 
         LogManager.ReconfigExistingLoggers();
+    }
+
+    private static bool TryParseLogLevel(string levelStr, out LogLevel level)
+    {
+        level = null;
+        if (string.IsNullOrWhiteSpace(levelStr))
+        {
+            return false;
+        }
+
+        try
+        {
+            level = LogLevel.FromString(levelStr);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static void ReplaceTargetRule(LoggingConfiguration config, Target target, LogLevel minLevel)
+    {
+        var rulesToRemove = config.LoggingRules.Where(r => r.Targets.Contains(target)).ToList();
+        foreach (var rule in rulesToRemove)
+        {
+            config.LoggingRules.Remove(rule);
+        }
+
+        config.AddRule(minLevel, LogLevel.Fatal, target);
     }
 }

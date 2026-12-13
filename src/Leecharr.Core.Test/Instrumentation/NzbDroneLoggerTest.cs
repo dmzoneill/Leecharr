@@ -129,19 +129,49 @@ public class NzbDroneLoggerTest
     }
 
     [Test]
-    public void Reconfigure_UpdatesLoggingRules()
+    public void Reconfigure_UpdatesLoggingRulesForAllTargets()
     {
         var appFolderInfo = Substitute.For<IAppFolderInfo>();
         appFolderInfo.AppDataFolder.Returns(this.tempAppDataFolder);
 
         NzbDroneLogger.Register(startupContext: null, appFolderInfo: appFolderInfo);
-        NzbDroneLogger.Reconfigure("Trace", "Trace");
+        NzbDroneLogger.Reconfigure("Warn", "Warn");
 
         var config = LogManager.Configuration;
         config.Should().NotBeNull();
 
-        var consoleTarget = config.FindTargetByName<ColoredConsoleTarget>("console");
-        var consoleRules = config.LoggingRules.Where(r => r.Targets.Contains(consoleTarget)).ToList();
-        consoleRules.Any(r => r.Levels.Contains(LogLevel.Trace)).Should().BeTrue();
+        AssertTargetHasLevel<ColoredConsoleTarget>("console", LogLevel.Warn, enabled: true);
+        AssertTargetHasLevel<FileTarget>("file", LogLevel.Warn, enabled: true);
+        AssertTargetHasLevel<RingBufferTarget>("ringBuffer", LogLevel.Warn, enabled: true);
+        AssertTargetHasLevel<ColoredConsoleTarget>("console", LogLevel.Info, enabled: false);
+        AssertTargetHasLevel<FileTarget>("file", LogLevel.Info, enabled: false);
+        AssertTargetHasLevel<RingBufferTarget>("ringBuffer", LogLevel.Info, enabled: false);
+    }
+
+    [Test]
+    public void Reconfigure_CanDisableFileTargetIndependently()
+    {
+        var appFolderInfo = Substitute.For<IAppFolderInfo>();
+        appFolderInfo.AppDataFolder.Returns(this.tempAppDataFolder);
+
+        NzbDroneLogger.Register(startupContext: null, appFolderInfo: appFolderInfo);
+        NzbDroneLogger.Reconfigure("Error", "Off");
+
+        AssertTargetHasLevel<ColoredConsoleTarget>("console", LogLevel.Error, enabled: true);
+        AssertTargetHasLevel<RingBufferTarget>("ringBuffer", LogLevel.Error, enabled: true);
+        AssertTargetHasLevel<FileTarget>("file", LogLevel.Error, enabled: false);
+        AssertTargetHasLevel<FileTarget>("file", LogLevel.Fatal, enabled: false);
+    }
+
+    private static void AssertTargetHasLevel<TTarget>(string name, LogLevel level, bool enabled)
+        where TTarget : Target
+    {
+        var config = LogManager.Configuration;
+        var target = config!.FindTargetByName<TTarget>(name);
+        target.Should().NotBeNull();
+
+        var rules = config.LoggingRules.Where(r => r.Targets.Contains(target)).ToList();
+        rules.Should().NotBeEmpty();
+        rules.Any(r => r.IsLoggingEnabledForLevel(level)).Should().Be(enabled);
     }
 }

@@ -154,6 +154,7 @@ export function LoggingTab() {
             label={t("settingsTabs.logging.diskLogLevel")}
             value={form.fileLogLevel}
             onChange={(v) => { update("fileLogLevel", v); }}
+            hint={t("settingsTabs.logging.diskLogLevelHint")}
             options={[
               {
                 value: "Trace",

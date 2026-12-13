@@ -3373,7 +3373,8 @@ const ko: I18nTranslations = {
       "diagnosticsDescription": "롤링 디스크 로그 파일 보존 및 진단 추적 로깅을 구성합니다.",
       "enableFileLogging": "파일 로깅 활성화",
       "enableFileLoggingHint": "롤링 애플리케이션 이벤트 로그를 앱 데이터 디렉터리에 쓰기",
-      "diskLogLevel": "디스크 파일 로그 수준",
+      "diskLogLevel": "로그 수준",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "추적(상세한 와이어 패킷)",
         "debug": "디버그(상세 진단)",

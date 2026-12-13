@@ -3373,7 +3373,8 @@ const ja: I18nTranslations = {
       "diagnosticsDescription": "ローリング ディスク ログ ファイルの保持と診断トレース ログを構成します。",
       "enableFileLogging": "ファイルログを有効にする",
       "enableFileLoggingHint": "ローリング アプリケーション イベント ログをアプリ データ ディレクトリに書き込む",
-      "diskLogLevel": "ディスクファイルのログレベル",
+      "diskLogLevel": "ログレベル",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "トレース (冗長ワイヤーパケット)",
         "debug": "デバッグ (詳細な診断)",

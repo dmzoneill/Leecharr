@@ -3373,7 +3373,8 @@ const id: I18nTranslations = {
       "diagnosticsDescription": "Konfigurasikan retensi file log disk bergulir dan pencatatan jejak diagnostik.",
       "enableFileLogging": "Aktifkan Pencatatan File",
       "enableFileLoggingHint": "Tulis log peristiwa aplikasi bergulir ke direktori data aplikasi",
-      "diskLogLevel": "Tingkat Log File Disk",
+      "diskLogLevel": "Tingkat Log",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "Jejak (Paket Kawat Verbose)",
         "debug": "Debug (Diagnostik Terperinci)",

@@ -3373,7 +3373,8 @@ const zhCN: I18nTranslations = {
       "diagnosticsDescription": "配置滚动磁盘日志文件保留和诊断跟踪日志记录。",
       "enableFileLogging": "启用文件日志记录",
       "enableFileLoggingHint": "将滚动应用程序事件日志写入应用程序数据目录",
-      "diskLogLevel": "磁盘文件日志级别",
+      "diskLogLevel": "日志级别",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "跟踪（详细线包）",
         "debug": "调试（详细诊断）",

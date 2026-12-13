@@ -3373,7 +3373,8 @@ const mr: I18nTranslations = {
       "diagnosticsDescription": "रोलिंग डिस्क लॉग फाइल धारणा आणि डायग्नोस्टिक ट्रेस लॉगिंग कॉन्फिगर करा.",
       "enableFileLogging": "फाइल लॉगिंग सक्षम करा",
       "enableFileLoggingHint": "ॲप डेटा निर्देशिकेत रोलिंग ऍप्लिकेशन इव्हेंट लॉग लिहा",
-      "diskLogLevel": "डिस्क फाइल लॉग स्तर",
+      "diskLogLevel": "लॉग स्तर",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "ट्रेस (व्हर्बोज वायर पॅकेट)",
         "debug": "डीबग (तपशीलवार निदान)",

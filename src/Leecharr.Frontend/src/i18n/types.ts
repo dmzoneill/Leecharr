@@ -3388,6 +3388,7 @@ export type I18nTranslations = {
       "enableFileLogging": string;
       "enableFileLoggingHint": string;
       "diskLogLevel": string;
+      "diskLogLevelHint": string;
       "logLevels": {
         "trace": string;
         "debug": string;

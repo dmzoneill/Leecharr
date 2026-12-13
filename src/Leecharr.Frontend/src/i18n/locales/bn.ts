@@ -3373,7 +3373,8 @@ const bn: I18nTranslations = {
       "diagnosticsDescription": "রোলিং ডিস্ক লগ ফাইল ধারণ এবং ডায়াগনস্টিক ট্রেস লগিং কনফিগার করুন।",
       "enableFileLogging": "ফাইল লগিং সক্ষম করুন",
       "enableFileLoggingHint": "অ্যাপ ডেটা ডিরেক্টরিতে রোলিং অ্যাপ্লিকেশন ইভেন্ট লগ লিখুন",
-      "diskLogLevel": "ডিস্ক ফাইল লগ লেভেল",
+      "diskLogLevel": "লগ লেভেল",
+      "diskLogLevelHint": "Applies to console (including systemd journal), disk files, and the live log viewer.",
       "logLevels": {
         "trace": "ট্রেস (ভার্বোস ওয়্যার প্যাকেট)",
         "debug": "ডিবাগ (বিশদ ডায়াগনস্টিকস)",
