@@ -1059,9 +1059,15 @@ public class ConfigService : IConfigService
 
     public bool CsrfProtectionEnabled => this.GetValueBoolean("CsrfProtectionEnabled", true);
 
-    public bool HostHeaderValidationEnabled => this.GetValueBoolean("HostHeaderValidationEnabled", false);
+    public bool HostHeaderValidationEnabled =>
+        this.GetValueBoolean("HostHeaderValidationEnabled", false) ||
+        string.Equals(Environment.GetEnvironmentVariable("LEECHARR__HOST_HEADER_VALIDATION_ENABLED"), "true", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Environment.GetEnvironmentVariable("LEECHARR_HOST_HEADER_VALIDATION_ENABLED"), "true", StringComparison.OrdinalIgnoreCase);
 
-    public string AllowedHosts => this.GetValue("AllowedHosts", string.Empty);
+    public string AllowedHosts =>
+        Environment.GetEnvironmentVariable("LEECHARR__ALLOWED_HOSTS") ??
+        Environment.GetEnvironmentVariable("LEECHARR_ALLOWED_HOSTS") ??
+        this.GetValue("AllowedHosts", string.Empty);
 
     public string AllowedCorsOrigins => this.GetValue("AllowedCorsOrigins", string.Empty);
 
