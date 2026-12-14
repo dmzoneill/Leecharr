@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.30](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.30) - 2026-12-14
+
+### 🐛 Bug Fixes
+- fix(ci): tolerate update service outages
+- fix(ci): provide webpack AJV dependency
+
 ## [v3.0.29](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.29) - 2026-12-14
 
 ### ✨ Features
