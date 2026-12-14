@@ -6,6 +6,74 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.29](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.29) - 2026-12-14
+
+### ✨ Features
+- feat(ui): warn when download storage is not writable
+- feat(frontend): expand quick controls cards
+- feat(queue): choose manual or automatic ordering in the GUI
+- feat(indexers): add Prowlarr sync toggle (#1952)
+
+### 🐛 Bug Fixes
+- Fix frontend dependency vulnerabilities
+- fix(deps): bump cryptography packages for CVE-2026-128145
+- fix(logging): apply the Settings log level to all NLog targets
+- fix(sonar): make FilteringPeerConnectionListener.MaxConnectionsPerIp getter refer to its field (S4275) (#1970)
+- fix(queue): stabilize active torrent selection
+- fix(lint): mark libtorrent info hash test executable
+- fix(libtorrent): preserve VPN device binding
+- fix(libtorrent): clear accidental upload mode
+- fix(libtorrent): avoid duplicate embedded trackers
+- fix(startup): preserve queued torrent states
+- fix(queue): retain tracker swarm counts across demotion
+- fix(queue): keep metadata torrents active during peer discovery
+- fix(libtorrent): restore peer binding compatibility
+- fix(libtorrent): restore cached torrent metadata on startup
+- fix(queue): keep ProcessQueueAsync callable from event handlers
+- fix(queue): preserve manual torrent ordering
+- fix(engine): pin outbound libtorrent sockets to the VPN device
+- fix(engine): bind libtorrent listen and announce sockets to the VPN
+- fix(queue): give bandwidth to torrents with seeders instead of magnet chatter
+- fix(queue): use the engine file list to detect unresolved torrents
+- fix(queue): pause torrents whose engine still has 0 files
+- fix(queue): treat 0-file torrents as unresolved even during hash checks
+- fix(queue): pause unresolved 0-file torrents and send them to the bottom
+- fix(queue): prefer real downloads over magnets when the queue is full
+- fix(ui): show one toast when deleting many torrents
+- fix(frontend): range-select torrents with Shift-click
+- fix(frontend): select the full torrent range on Ctrl+Shift click
+- fix(queue): fill the active download cap with waiting magnets
+- fix(media): reuse a series poster on every episode download
+- Fix Codacy: avoid innerHTML in FileBrowser, build DOM nodes instead (#1953)
+- fix(codacy): drop redundant optional chains and nullish defaults (#1951)
+- fix(codacy): S2955 add class constraint to generic types compared with null (#1947)
+- fix(codacy): S2952 dispose owned fields from Dispose() (#1942)
+- fix(codacy): S2931 IDisposable on tracker/VPN/command-worker classes (#1941)
+- fix(codacy): S1854/S2486/S1226 – dead assigns, empty-catch comments, timer/fps locals (#1940)
+- fix(codacy): default clause for NFO uniqueid regex switch (S131) (#1939)
+
+### 🔧 Maintenance & Improvements
+- chore(deps): refresh frontend packages
+- Support compose-managed allowed hosts
+- chore(deps): bump the npm group in /src/Leecharr.Frontend with 4 updates (#1967)
+- chore(deps): bump actions/setup-node (#1966)
+- chore(deps): bump dompurify in /src/Leecharr.Frontend (#1965)
+- diag(libtorrent): expose torrent upload mode
+- Smarter queueing
+- chore(deps): bump ws in /src/Leecharr.Frontend (#1962)
+- chore(deps-dev): bump terser in /src/Leecharr.Frontend (#1963)
+- chore(deps-dev): bump cross-spawn in /src/Leecharr.Frontend (#1964)
+- chore(deps): bump http-proxy-middleware in /src/Leecharr.Frontend (#1961)
+- chore(deps): bump the npm group in /src/Leecharr.Frontend with 8 updates (#1958)
+- chore(deps): bump the github-actions group with 2 updates (#1957)
+- chore(deps): bump the npm group in /src/Leecharr.Frontend with 6 updates (#1955)
+- chore(deps): bump the github-actions group with 3 updates (#1954)
+- chore(deps): bump the npm group across 1 directory with 17 updates
+- Bump the nuget group with 10 updates (#1949)
+- chore(deps): bump qs from 6.16.0 to 6.17.1 in /src/Leecharr.Frontend (#1946)
+- chore(deps): bump the github-actions group with 4 updates (#1943)
+- Bump the nuget group with 1 update (#1945)
+
 ## [v3.0.28](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.28) - 2026-11-05
 
 ### 🐛 Bug Fixes
