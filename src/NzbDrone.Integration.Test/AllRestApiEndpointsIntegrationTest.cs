@@ -65,6 +65,10 @@ public class AllRestApiEndpointsIntegrationTest : IntegrationTestBase
                     var body = await response.Content.ReadAsStringAsync();
                     failedEndpoints.Add($"{path} returned 500 InternalServerError: {body}");
                 }
+                else if (path == "/api/v1/update" && response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                {
+                    TestContext.Out.WriteLine("Update endpoint returned 503 because the external release service was unavailable.");
+                }
                 else
                 {
                     var isQueryParamRequiredEndpoint = path is "/api/v1/files/download"

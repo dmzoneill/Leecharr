@@ -72,7 +72,7 @@ public class SystemDeveloperAndNetworkDiagnosticsIntegrationTests : IntegrationT
         healthResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var updateResp = await this.Client.GetAsync("/api/v1/update");
-        updateResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        updateResp.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable);
 
         // 4. Logs endpoints
         var logResp = await this.Client.GetAsync("/api/v1/log");
