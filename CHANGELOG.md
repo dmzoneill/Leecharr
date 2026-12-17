@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.31](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.31) - 2026-12-17
+
+### 🔧 Maintenance & Improvements
+- chore(deps): bump the github-actions group with 2 updates (#1972)
+
 ## [v3.0.30](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.30) - 2026-12-14
 
 ### 🐛 Bug Fixes
