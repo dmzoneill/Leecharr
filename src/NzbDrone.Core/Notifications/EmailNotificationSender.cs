@@ -328,7 +328,7 @@ public static class EmailNotificationSender
         }
 
         using var message = ToMimeMessage(mail);
-        await client.SendAsync(message).ConfigureAwait(false);
+        await client.SendAsync(new MailKit.SendRequest(message)).ConfigureAwait(false);
         await client.DisconnectAsync(true).ConfigureAwait(false);
     }
 
