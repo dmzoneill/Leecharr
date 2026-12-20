@@ -942,8 +942,12 @@ class LibTorrentManager:
                         piece_length_value = getattr(ti, "piece_length", 0)
                         piece_count_value = getattr(ti, "num_pieces", 0)
                         total_size = int(total_size_value() if callable(total_size_value) else total_size_value or 0)
-                        piece_length = int(piece_length_value() if callable(piece_length_value) else piece_length_value or 0)
-                        piece_count = int(piece_count_value() if callable(piece_count_value) else piece_count_value or 0)
+                        piece_length = int(
+                            piece_length_value() if callable(piece_length_value) else piece_length_value or 0
+                        )
+                        piece_count = int(
+                            piece_count_value() if callable(piece_count_value) else piece_count_value or 0
+                        )
                         torrent_root = ""
                         try:
                             torrent_root = _normalize_rel_path(ti.name())

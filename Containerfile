@@ -91,7 +91,7 @@ EXPOSE 7889 7890
 
 VOLUME ["/config", "/downloads"]
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 CMD curl -f http://localhost:7889/ping || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 CMD ["sh", "-c", "curl -f http://localhost:7889/ping || exit 1"]
 
 ENTRYPOINT ["/container-entrypoint.sh"]
 
