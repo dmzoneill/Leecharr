@@ -168,7 +168,7 @@ public class SharpCompressExtractorProvider : IArchiveExtractorProvider
                         this.logger.Info("SharpCompress extracting '{0}' to '{1}'...", archivePath, targetDir);
                     }
 
-                    using var archive = ArchiveFactory.OpenArchive(archivePath, readerOptions);
+                    using var archive = ArchiveFactory.Open(archivePath, readerOptions);
                     var extractedFileCount = 0;
 
                     foreach (var entry in archive.Entries.Where(entry => !entry.IsDirectory))
@@ -181,7 +181,9 @@ public class SharpCompressExtractorProvider : IArchiveExtractorProvider
                             continue;
                         }
 
-                        var entryPath = entryKey.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                        var entryPath = entryKey
+                            .Replace("/", Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                            .Replace("\\", Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal);
                         string targetFilePath;
                         try
                         {
