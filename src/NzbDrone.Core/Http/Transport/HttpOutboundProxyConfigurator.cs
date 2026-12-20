@@ -57,7 +57,7 @@ internal static class HttpOutboundProxyConfigurator
         return proxyType is "socks5" or "socks4" or "socks4a" ? 1080 : 8080;
     }
 
-    // .NET 10 SocketsHttpHandler accepts socks4, socks4a, and socks5. socks5 already sends the
+    // .NET 11 SocketsHttpHandler accepts socks4, socks4a, and socks5. socks5 already sends the
     // destination hostname to the proxy, and socks5h is rejected with NotSupportedException.
     // curl resolves socks5 locally, so that profile must use socks5h. socks4a is the remote-DNS
     // SOCKS4 variant. Leaving it unmapped turns the proxy URI into http and misses the tunnel.

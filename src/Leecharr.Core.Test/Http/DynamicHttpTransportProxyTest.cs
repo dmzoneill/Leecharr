@@ -32,7 +32,7 @@ public class DynamicHttpTransportProxyTest
     {
         this.socketsProvider = Substitute.For<IHttpTransportProvider>();
         this.socketsProvider.ProviderId.Returns("SocketsHttpHandler");
-        this.socketsProvider.DisplayName.Returns("Standard SocketsHttpHandler (.NET 10 HTTP/3 QUIC)");
+        this.socketsProvider.DisplayName.Returns("Standard SocketsHttpHandler (.NET 11 HTTP/3 QUIC)");
         this.socketsProvider.IsAvailable.Returns(true);
         this.socketsProvider.Capabilities.Returns(new HttpTransportCapabilities
         {

@@ -22,7 +22,7 @@
     </tr>
     <tr>
       <td align="center"><a href="https://ghcr.io/dmzoneill/leecharr"><img src="https://img.shields.io/badge/ghcr.io-leecharr-blue?logo=github" alt="GHCR"></a></td>
-      <td align="center"><img src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet" alt=".NET 10"></td>
+      <td align="center"><img src="https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet" alt=".NET 11"></td>
       <td align="center"><img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React 19"></td>
       <td align="center"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript" alt="TypeScript"></td>
       <td></td>
@@ -54,7 +54,7 @@ Unlike conventional standalone clients (Deluge, qBittorrent, Transmission) that 
 
 ### Key Highlights
 - **🌟 Deep *arr Media Enrichment**: Automatic metadata and artwork correlation by release title, info hash, or `*arr` download ID with posters, fanart, season banners, and stream specs (4K, HDR10+, Dolby Vision, Dolby Atmos).
-- **⚡ Pure C# .NET 10 BitTorrent Engine**: Rarest-First, Endgame mode, sequential streaming mode for instant video preview, non-blocking asynchronous disk I/O (64MB&ndash;512MB RAM write cache), and fast resume SQLite checkpoints.
+- **⚡ Pure C# .NET 11 BitTorrent Engine**: Rarest-First, Endgame mode, sequential streaming mode for instant video preview, non-blocking asynchronous disk I/O (64MB&ndash;512MB RAM write cache), and fast resume SQLite checkpoints.
 - **🔌 Full Client Interoperability**: Built-in RPC and WebAPI emulation for Deluge (JSON-RPC), qBittorrent (WebAPI v2), and Transmission (RPC with form-urlencoded and URL path normalization) &mdash; acts as a drop-in replacement for existing download tools.
 - **🌐 Complete BitTorrent Protocol Stack**: HTTP/UDP tracker announce &amp; scrape (BEP 3, BEP 15, BEP 12 Multi-Tracker), Peer Wire protocol, MSE/PE Diffie-Hellman RC4 encryption, DHT (BEP 5), PEX (BEP 11), `ut_metadata` (BEP 9), Fast Extension (BEP 6), LPD (BEP 14), and uTP transport (BEP 29).
 - **📡 Sub-Second Real-Time Updates**: Native Leecharr REST API v1 and SignalR WebSocket push for real-time speed pulses, piece maps, and swarm events.

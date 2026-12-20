@@ -7,7 +7,7 @@ COPY src/Leecharr.Frontend/ ./
 RUN npm run build
 
 # Stage 2: Build backend
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS backend
 WORKDIR /build
 
 ARG COVERAGE_TOOLS=false
@@ -48,7 +48,7 @@ RUN mkdir -p /root/.dotnet/tools && \
     fi
 
 # Stage 3: Base runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 
 # Install all runtime utilities, engines, media inspectors, and tools
 # hadolint ignore=DL3008

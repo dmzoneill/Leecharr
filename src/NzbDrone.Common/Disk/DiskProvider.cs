@@ -259,7 +259,7 @@ public class DiskProvider : IDiskProvider
             IgnoreInaccessible = true,
         };
 
-        // .NET 10 no longer includes ReparsePoint in the default skip set; directory symlinks must not be followed.
+        // .NET 11 no longer includes ReparsePoint in the default skip set; directory symlinks must not be followed.
         options.AttributesToSkip |= FileAttributes.ReparsePoint;
         return options;
     }

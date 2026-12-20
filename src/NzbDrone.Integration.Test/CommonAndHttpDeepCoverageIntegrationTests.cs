@@ -426,7 +426,7 @@ public class CommonAndHttpDeepCoverageIntegrationTests : IntegrationTestBase
             InstanceUuid = "test-uuid-001",
             OsName = "Linux",
             OsVersion = "6.6.0",
-            RuntimeVersion = "10.0.0",
+            RuntimeVersion = "11.0.0",
             IsLinux = true,
             IsDocker = false,
             IsWindows = false,

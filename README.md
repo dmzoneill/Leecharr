@@ -13,7 +13,7 @@
       <a href="https://github.com/dmzoneill/Leecharr/blob/main/LICENSE"><img src="https://img.shields.io/github/license/dmzoneill/Leecharr?color=blue" alt="License"></a>
       <a href="https://hub.docker.com/r/feeditout/leecharr"><img src="https://img.shields.io/docker/pulls/feeditout/leecharr?color=blue&logo=docker" alt="Docker Pulls"></a>
       <a href="https://ghcr.io/dmzoneill/leecharr"><img src="https://img.shields.io/badge/ghcr.io-leecharr-blue?logo=github" alt="GHCR"></a>
-      <img src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet" alt=".NET 10">
+      <img src="https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet" alt=".NET 11">
       <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React 19">
       <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript" alt="TypeScript">
     </p>
@@ -43,7 +43,7 @@ Unlike conventional standalone clients (Deluge, qBittorrent, Transmission) that 
 - **Season Pack Hierarchy:** Automatically groups multi-file TV season packs by Show &rarr; Season &rarr; Episode.
 - **Media Stream Info:** Shows resolution (4K, 1080p), HDR format (Dolby Vision, HDR10+), audio codecs (Dolby Atmos, TrueHD, FLAC), and subtitle tracks.
 
-### ⚡ Pure C# .NET 10 BitTorrent Engine
+### ⚡ Pure C# .NET 11 BitTorrent Engine
 
 - **Rarest-First & Endgame Mode:** Optimal swarm health and piece distribution.
 - **Sequential Download Mode:** Enables instant **video streaming and file previewing** while actively downloading.

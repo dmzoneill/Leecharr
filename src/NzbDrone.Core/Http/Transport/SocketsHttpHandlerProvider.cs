@@ -26,11 +26,11 @@ public class SocketsHttpHandlerProvider : IHttpTransportProvider, IHttpOutboundP
 
     public string ProviderId => "SocketsHttpHandler";
 
-    public string DisplayName => "Standard SocketsHttpHandler (.NET 10 HTTP/3 QUIC)";
+    public string DisplayName => "Standard SocketsHttpHandler (.NET 11 HTTP/3 QUIC)";
 
-    public string Version => "10.0.0";
+    public string Version => "11.0.0";
 
-    public string Description => "High-performance .NET 10 HTTP/1.1, HTTP/2, and HTTP/3 QUIC transport pipeline with socket pooling.";
+    public string Description => "High-performance .NET 11 HTTP/1.1, HTTP/2, and HTTP/3 QUIC transport pipeline with socket pooling.";
 
     public bool IsAvailable => true;
 

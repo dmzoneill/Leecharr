@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Node.js 20+ and npm
 - SQLite (bundled) or PostgreSQL (optional)
 
