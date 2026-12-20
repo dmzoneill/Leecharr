@@ -425,7 +425,7 @@ export const TorrentNameCell: React.FC<{
           height={32}
           loading="eager"
           borderRadius="3px"
-          fallbackIcon="🎬"
+          fallbackIcon="🧲"
           style={{
             flexShrink: 0,
             boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
