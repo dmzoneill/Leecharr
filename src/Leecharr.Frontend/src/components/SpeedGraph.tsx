@@ -13,7 +13,6 @@ interface RawSpeedPoint {
 }
 
 interface SpeedGraphProps {
-  maxPoints?: number;
   defaultTimeframe?: TimeframeOption;
 }
 
@@ -85,10 +84,7 @@ function getNiceMax(value: number): number {
   return Math.max(1024, nice * magnitude);
 }
 
-export function SpeedGraph({
-  maxPoints = 60,
-  defaultTimeframe = "60s",
-}: SpeedGraphProps) {
+export function SpeedGraph({ defaultTimeframe = "60s" }: SpeedGraphProps) {
   const { t } = useTranslation();
   const gradientId = useId().replace(/:/g, "_");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -134,12 +130,15 @@ export function SpeedGraph({
     });
 
     observer.observe(el);
-    return () => { observer.disconnect(); };
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   // Seed initial history from server
   useEffect(() => {
-    if (!serverHistory || serverHistory.length === 0 || seededRef.current) return;
+    if (!serverHistory || serverHistory.length === 0 || seededRef.current)
+      return;
     seededRef.current = true;
 
     const now = Date.now();
@@ -170,7 +169,9 @@ export function SpeedGraph({
       });
     }, 1500);
 
-    return () => { clearInterval(interval); };
+    return () => {
+      clearInterval(interval);
+    };
   }, []);
 
   // Resample points according to active timeframe
@@ -381,7 +382,9 @@ export function SpeedGraph({
                 key={tf.key}
                 type="button"
                 className={`view-toggle-btn ${timeframe === tf.key ? "active" : ""}`}
-                onClick={() => { setTimeframe(tf.key); }}
+                onClick={() => {
+                  setTimeframe(tf.key);
+                }}
                 style={{ padding: "0.15rem 0.45rem", fontSize: "0.72rem" }}
               >
                 {tf.label}

@@ -15,12 +15,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 // Require after polyfilling localStorage so ApiClient initialization succeeds
-
 const {
   GLOBAL_CONN_OPTIONS,
   PER_TORRENT_CONN_OPTIONS,
   UPLOAD_SLOT_OPTIONS,
   HALF_OPEN_OPTIONS,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
 } = require("./NetworkSwarmCard");
 
 void describe("NetworkSwarmCard connection options", () => {
