@@ -23,7 +23,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
     <PackageReference Include="MonoTorrent" Version="3.0.2" />
     <PackageReference Include="NLog" Version="6.2.2" />
-    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Open.NAT" Version="2.1.0" NoWarn="NU1701" />
     <PackageReference Include="Polly" Version="8.9.1" />
     <PackageReference Include="SharpCompress" Version="0.50.12" />
