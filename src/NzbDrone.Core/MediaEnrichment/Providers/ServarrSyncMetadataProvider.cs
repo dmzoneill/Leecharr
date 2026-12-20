@@ -814,10 +814,6 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
                 {
                     score += 80;
                 }
-                else if (itemTitle.Contains(title, StringComparison.OrdinalIgnoreCase) || title.Contains(itemTitle, StringComparison.OrdinalIgnoreCase))
-                {
-                    score += 40;
-                }
             }
 
             if (year > 0 && itemYear > 0)
@@ -843,11 +839,9 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
             }
         }
 
-        // A lookup endpoint can return popular or approximate results even when the
-        // requested title is not in the library. Never turn the first unrelated result
-        // into artwork and metadata for a torrent. Music searches can still match on a
-        // contained album or artist title, which contributes a positive score above.
-        if (bestScore <= 0)
+        // Lookup endpoints commonly return broad or partial matches. Only accept an
+        // exact or normalized-title match, never a result selected solely by year.
+        if (bestScore < 80)
         {
             return null;
         }

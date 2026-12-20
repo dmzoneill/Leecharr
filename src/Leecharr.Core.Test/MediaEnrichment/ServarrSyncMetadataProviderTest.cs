@@ -151,6 +151,35 @@ public class ServarrSyncMetadataProviderTest
     }
 
     [Test]
+    public async Task FetchMetadataAsync_WhenLookupReturnsPartialMovieTitle_DoesNotAdoptIt()
+    {
+        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[{\"title\":\"Dirt\",\"year\":2007,\"overview\":\"Unrelated movie\",\"images\":[{\"coverType\":\"poster\",\"remoteUrl\":\"https://example.com/dirt.jpg\"}]}]", Encoding.UTF8, "application/json"),
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var provider = new ServarrSyncMetadataProvider(this.arrRepository, httpClient);
+        var conn = new ArrConnectionDefinition
+        {
+            Id = 1,
+            Name = "Radarr",
+            ArrType = "Radarr",
+            Url = "http://127.0.0.1:7878",
+            ApiKey = "radarr-key",
+            Enable = true,
+        };
+        this.arrRepository.GetEnabled().Returns(new List<ArrConnectionDefinition> { conn });
+
+        var result = await provider.FetchMetadataAsync("DIRT 5", string.Empty);
+
+        result.Should().NotBeNull();
+        result!.Title.Should().Be("DIRT 5");
+        result.Overview.Should().BeEmpty();
+        result.PosterUrl.Should().BeNullOrEmpty();
+    }
+
+    [Test]
     public async Task FetchMetadataAsync_WhenArrReturnsValidRating_ParsesRatingCorrectly()
     {
         var responseJson = @"[
