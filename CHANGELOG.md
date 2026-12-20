@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.33](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.33) - 2026-12-20
+
+### 🔧 Maintenance & Improvements
+- chore(frontend): upgrade Mermaid to 13
+- chore(deps): upgrade SharpCompress to 1.0
+- chore(deps): upgrade Npgsql to 11
+- chore(deps): upgrade MailKit to 5.1
+- chore(deps): upgrade safe package set
+
 ## [v3.0.32](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.32) - 2026-12-20
 
 ### 🐛 Bug Fixes
