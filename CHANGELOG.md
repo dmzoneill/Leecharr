@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.32](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.32) - 2026-12-20
+
+### 🐛 Bug Fixes
+- fix(ci): satisfy container and Python lint
+- fix(metadata): reject partial Servarr title matches
+- fix(frontend): use torrent fallback artwork
+- fix(torrents): persist magnet metadata before enrichment
+
+### 🔧 Maintenance & Improvements
+- build: upgrade solution to .NET 11
+- docs: design CUDA execution provider port
+
 ## [v3.0.31](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.31) - 2026-12-17
 
 ### 🔧 Maintenance & Improvements
