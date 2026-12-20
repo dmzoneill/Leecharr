@@ -46,6 +46,7 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
 
     private readonly ConcurrentDictionary<int, LibTorrentDownloadTask> tasks = new();
     private readonly ConcurrentDictionary<string, int> infoHashToId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<int, bool> metadataPersistedTorrentIds = new();
     private readonly HashSet<int> torrentsHaltedByKillSwitch = new();
 
     private readonly HttpClient httpClient;
@@ -424,6 +425,7 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
 
         this.tasks.Clear();
         this.infoHashToId.Clear();
+        this.metadataPersistedTorrentIds.Clear();
     }
 
     public async Task<IDownloadTask> AddTorrentAsync(Torrent torrent, byte[] torrentFileBytes = null, string magnetUri = null)
@@ -515,6 +517,7 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
     {
         if (this.tasks.TryRemove(torrentId, out var task))
         {
+            this.metadataPersistedTorrentIds.TryRemove(torrentId, out _);
             this.infoHashToId.TryRemove(task.InfoHash, out _);
             foreach (var kvp in this.infoHashToId)
             {
@@ -1417,12 +1420,79 @@ public class LibTorrentDownloadEngine : ITorrentEngine, IConfiguredSessionLimits
                                 task.PieceAvailability = availability;
                             }
 
-                            if (item.TryGetProperty("file_paths", out var filePaths) &&
-                                filePaths.ValueKind == JsonValueKind.Array &&
-                                item.TryGetProperty("file_progress", out var fileProgress) &&
-                                fileProgress.ValueKind == JsonValueKind.Array)
+                            if (item.TryGetProperty("file_paths", out var filePaths) && filePaths.ValueKind == JsonValueKind.Array)
                             {
-                                task.FileProgressBytes = MapFileProgress(filePaths, fileProgress);
+                                if (item.TryGetProperty("file_progress", out var fileProgress) && fileProgress.ValueKind == JsonValueKind.Array)
+                                {
+                                    task.FileProgressBytes = MapFileProgress(filePaths, fileProgress);
+                                }
+
+                                if (filePaths.GetArrayLength() > 0 && this.metadataPersistedTorrentIds.TryAdd(torrentId, true))
+                                {
+                                    try
+                                    {
+                                        var fileSizes = item.TryGetProperty("file_sizes", out var sizes) && sizes.ValueKind == JsonValueKind.Array
+                                            ? sizes.EnumerateArray().Select(value => value.ValueKind == JsonValueKind.Number ? value.GetInt64() : 0L).ToList()
+                                            : new List<long>();
+                                        var pieceLength = item.TryGetProperty("piece_length", out var pieceLengthElement) && pieceLengthElement.ValueKind == JsonValueKind.Number
+                                            ? pieceLengthElement.GetInt32()
+                                            : 0;
+                                        var pieceCount = item.TryGetProperty("piece_count", out var pieceCountElement) && pieceCountElement.ValueKind == JsonValueKind.Number
+                                            ? pieceCountElement.GetInt32()
+                                            : 0;
+                                        var totalSize = item.TryGetProperty("total_size", out var totalSizeElement) && totalSizeElement.ValueKind == JsonValueKind.Number
+                                            ? totalSizeElement.GetInt64()
+                                            : fileSizes.Sum();
+                                        var resolvedName = item.TryGetProperty("name", out var nameElement) && nameElement.ValueKind == JsonValueKind.String
+                                            ? nameElement.GetString()
+                                            : null;
+                                        var files = new List<TorrentFile>();
+                                        long byteOffset = 0;
+                                        var effectivePieceLength = Math.Max(1, pieceLength);
+                                        var fileIndex = 0;
+                                        foreach (var pathElement in filePaths.EnumerateArray())
+                                        {
+                                            if (pathElement.ValueKind != JsonValueKind.String)
+                                            {
+                                                continue;
+                                            }
+
+                                            var path = pathElement.GetString();
+                                            var size = fileIndex < fileSizes.Count ? Math.Max(0, fileSizes[fileIndex]) : 0;
+                                            var startPiece = (int)(byteOffset / effectivePieceLength);
+                                            var endPiece = size > 0 ? (int)((byteOffset + size - 1) / effectivePieceLength) : startPiece;
+                                            files.Add(new TorrentFile
+                                            {
+                                                TorrentId = torrentId,
+                                                Path = path,
+                                                Size = size,
+                                                PieceOffset = startPiece,
+                                                PieceCount = size > 0 ? endPiece - startPiece + 1 : 0,
+                                                Priority = 1,
+                                                Progress = 0.0,
+                                            });
+                                            byteOffset += size;
+                                            fileIndex++;
+                                        }
+
+                                        this.eventAggregator.PublishEvent(new TorrentMetadataReceivedEvent
+                                        {
+                                            TorrentId = torrentId,
+                                            InfoHash = hash.ToLowerInvariant(),
+                                            Name = resolvedName,
+                                            TotalSize = totalSize,
+                                            PieceCount = pieceCount,
+                                            PieceLength = pieceLength,
+                                            Files = files,
+                                        });
+                                        this.logger.Info("Resolved and persisted libtorrent magnet metadata for torrent {0} ({1}): {2} files, {3} bytes", torrentId, hash, files.Count, totalSize);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        this.metadataPersistedTorrentIds.TryRemove(torrentId, out _);
+                                        this.logger.Warn(ex, "Failed to persist libtorrent metadata for torrent {0}", torrentId);
+                                    }
+                                }
                             }
 
                             if (item.TryGetProperty("peers", out var peersArray) && peersArray.ValueKind == JsonValueKind.Array)

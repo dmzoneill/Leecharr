@@ -784,8 +784,8 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
             return null;
         }
 
-        var chosen = doc.RootElement[0];
-        var bestScore = -1;
+        JsonElement chosen = default;
+        var bestScore = 0;
 
         foreach (var item in doc.RootElement.EnumerateArray())
         {
@@ -841,6 +841,15 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
                 bestScore = score;
                 chosen = item;
             }
+        }
+
+        // A lookup endpoint can return popular or approximate results even when the
+        // requested title is not in the library. Never turn the first unrelated result
+        // into artwork and metadata for a torrent. Music searches can still match on a
+        // contained album or artist title, which contributes a positive score above.
+        if (bestScore <= 0)
+        {
+            return null;
         }
 
         if (isMusic)

@@ -928,10 +928,22 @@ class LibTorrentManager:
 
                 file_paths = []
                 file_progress = []
+                file_sizes = []
+                torrent_name = ""
+                total_size = 0
+                piece_length = 0
+                piece_count = 0
                 try:
                     if h.has_metadata():
                         ti = h.torrent_file()
                         files = ti.files()
+                        torrent_name = _normalize_rel_path(ti.name())
+                        total_size_value = getattr(ti, "total_size", 0)
+                        piece_length_value = getattr(ti, "piece_length", 0)
+                        piece_count_value = getattr(ti, "num_pieces", 0)
+                        total_size = int(total_size_value() if callable(total_size_value) else total_size_value or 0)
+                        piece_length = int(piece_length_value() if callable(piece_length_value) else piece_length_value or 0)
+                        piece_count = int(piece_count_value() if callable(piece_count_value) else piece_count_value or 0)
                         torrent_root = ""
                         try:
                             torrent_root = _normalize_rel_path(ti.name())
@@ -944,6 +956,7 @@ class LibTorrentManager:
                             if root_prefix and file_path.lower().startswith(root_prefix.lower()):
                                 file_path = file_path[len(root_prefix) :]
                             file_paths.append(file_path)
+                            file_sizes.append(int(files.file_size(i)))
 
                         file_progress = [int(x) for x in h.file_progress()]
                 except Exception:  # noqa: BLE001, S110
@@ -990,7 +1003,12 @@ class LibTorrentManager:
                         "peers": peer_list,
                         "piece_availability": piece_availability,
                         "file_paths": file_paths,
+                        "file_sizes": file_sizes,
                         "file_progress": file_progress,
+                        "name": torrent_name,
+                        "total_size": total_size,
+                        "piece_length": piece_length,
+                        "piece_count": piece_count,
                     }
                 )
         return torrents

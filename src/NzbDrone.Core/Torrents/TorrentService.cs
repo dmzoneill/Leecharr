@@ -433,7 +433,8 @@ public class TorrentService : ITorrentService, IHandle<TorrentDownloadCompletedE
 
         this.eventAggregator.PublishEvent(new TorrentAddedEvent { Torrent = inserted });
 
-        // Trigger asynchronous media enrichment
+        // A parsed .torrent already contains its authoritative name, so it is safe to
+        // enrich it immediately.
         if (this.configService.AutoEnrichEnabled)
         {
             _ = Task.Run(async () =>
@@ -607,21 +608,9 @@ public class TorrentService : ITorrentService, IHandle<TorrentDownloadCompletedE
 
         this.eventAggregator.PublishEvent(new TorrentAddedEvent { Torrent = inserted });
 
-        // Trigger asynchronous media enrichment
-        if (this.configService.AutoEnrichEnabled)
-        {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await this.mediaEnrichmentService.EnrichTorrentAsync(inserted);
-                }
-                catch (Exception ex)
-                {
-                    this.logger.Warn(ex, "Background media enrichment failed for magnet {0}", inserted.Id);
-                }
-            }, CancellationToken.None);
-        }
+        // Do not enrich a magnet from its display name. The display name is supplied by
+        // the indexer and is not authoritative until the swarm metadata has resolved.
+        // Handle(TorrentMetadataReceivedEvent) enriches it using the resolved torrent name.
 
         return inserted;
     }

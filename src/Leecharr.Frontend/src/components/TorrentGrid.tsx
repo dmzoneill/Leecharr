@@ -340,7 +340,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
                 }}
               />
             )}
-            {mergedTorrent.mediaTitle || mergedTorrent.name}
+            {mergedTorrent.name}
           </div>
 
           <div

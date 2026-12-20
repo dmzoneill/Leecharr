@@ -324,7 +324,7 @@ export const TorrentDetailPanel: React.FC<TorrentDetailPanelProps> = ({
       <div className="detail-panel-header">
         <div className="detail-panel-title">
           <span style={{ fontWeight: 700, color: "var(--accent, #ffd166)" }}>
-            {currentTorrent.mediaTitle || currentTorrent.name}
+            {currentTorrent.name}
           </span>
           {currentTorrent.mediaTitle &&
             currentTorrent.mediaTitle !== currentTorrent.name && (
@@ -335,7 +335,7 @@ export const TorrentDetailPanel: React.FC<TorrentDetailPanelProps> = ({
                   marginLeft: "0.5rem",
                 }}
               >
-                ({currentTorrent.name})
+                ({currentTorrent.mediaTitle})
               </span>
             )}
           {currentTorrent.isPrivate ? (

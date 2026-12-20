@@ -472,8 +472,7 @@ export const TorrentNameCell: React.FC<{
               }}
               title={tTorrent.name}
             >
-              {meta?.title || tTorrent.mediaTitle || tTorrent.name}{" "}
-              {meta?.year ? `(${meta.year})` : ""}
+              {tTorrent.name}
             </span>
             {arrLink && (
               <a
@@ -497,7 +496,7 @@ export const TorrentNameCell: React.FC<{
             )}
           </div>
 
-          {tTorrent.mediaTitle && tTorrent.mediaTitle !== tTorrent.name && (
+          {(meta?.title || tTorrent.mediaTitle) && (meta?.title || tTorrent.mediaTitle) !== tTorrent.name && (
             <span
               style={{
                 fontSize: "0.72rem",
@@ -508,7 +507,7 @@ export const TorrentNameCell: React.FC<{
               }}
               title={tTorrent.name}
             >
-              {tTorrent.name}
+              {meta?.title || tTorrent.mediaTitle}
             </span>
           )}
 

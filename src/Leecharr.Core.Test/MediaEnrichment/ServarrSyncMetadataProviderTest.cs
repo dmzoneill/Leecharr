@@ -122,6 +122,35 @@ public class ServarrSyncMetadataProviderTest
     }
 
     [Test]
+    public async Task FetchMetadataAsync_WhenLookupReturnsUnrelatedMovie_DoesNotAdoptFirstResult()
+    {
+        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[{\"title\":\"Crusty Demons: The Metal Millennium\",\"year\":1999,\"overview\":\"Unrelated result\"}]", Encoding.UTF8, "application/json"),
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var provider = new ServarrSyncMetadataProvider(this.arrRepository, httpClient);
+        var conn = new ArrConnectionDefinition
+        {
+            Id = 1,
+            Name = "Radarr",
+            ArrType = "Radarr",
+            Url = "http://127.0.0.1:7878",
+            ApiKey = "radarr-key",
+            Enable = true,
+        };
+        this.arrRepository.GetEnabled().Returns(new List<ArrConnectionDefinition> { conn });
+
+        var result = await provider.FetchMetadataAsync("Dirt 5 a PC game", "games");
+
+        result.Should().NotBeNull();
+        result!.Title.Should().Be("Dirt 5 a PC game");
+        result.Overview.Should().BeEmpty();
+        result.PosterUrl.Should().BeNullOrEmpty();
+    }
+
+    [Test]
     public async Task FetchMetadataAsync_WhenArrReturnsValidRating_ParsesRatingCorrectly()
     {
         var responseJson = @"[

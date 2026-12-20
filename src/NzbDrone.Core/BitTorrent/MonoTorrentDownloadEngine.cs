@@ -3680,9 +3680,11 @@ public class MonoTorrentDownloadEngine : ITorrentEngine,
                         });
 
                         this.logger.Info("Resolved and persisted magnet metadata for torrent {0} ({1}): {2} files, {3} bytes", torrentId, infoHash, torrentFiles.Count, manager.Torrent.Size);
+                        this.metadataPersistedTorrentIds.TryAdd(torrentId, true);
                     }
                     catch (Exception ex)
                     {
+                        this.metadataPersistedTorrentIds.TryRemove(torrentId, out _);
                         this.logger.Error(ex, "Failed to process received metadata for torrent {0} ({1})", torrentId, infoHash);
                     }
                 }
