@@ -179,8 +179,9 @@ void describe("ErrorBoundary & route/modal error boundary localization (#1034)",
   void it("all 20 locales define errors.defaultTitle and all 14 route/modal error keys", () => {
     for (const { code, dict } of allLocales) {
       assert.ok(dict.errors, `Locale ${code} is missing errors dictionary`);
+      const errorEntries = new Map(Object.entries(dict.errors));
       for (const key of errorKeys) {
-        const val = dict.errors[key];
+        const val = errorEntries.get(key);
         assert.ok(
           typeof val === "string" && val.length > 0,
           `Locale ${code} is missing errors.${key}`,

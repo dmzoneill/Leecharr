@@ -10,7 +10,7 @@ export function getPathSegments(path: string): PathSegment[] {
   const segments = normalized.split("/").filter(Boolean);
   const result: PathSegment[] = [];
 
-  for (let i = 0; i < segments.length; i++) {
+  for (const [i, segment] of segments.entries()) {
     if (isWindowsDrive && i === 0) {
       result.push({
         label: segments[0],
@@ -18,12 +18,12 @@ export function getPathSegments(path: string): PathSegment[] {
       });
     } else if (isWindowsDrive) {
       result.push({
-        label: segments[i],
+        label: segment,
         fullPath: segments[0] + "/" + segments.slice(1, i + 1).join("/"),
       });
     } else {
       result.push({
-        label: segments[i],
+        label: segment,
         fullPath: "/" + segments.slice(0, i + 1).join("/"),
       });
     }
