@@ -14,16 +14,18 @@ void describe("BandwidthCard step configuration & formatters (#1026)", () => {
     assert.strictEqual(UL_STEPS[0], 0);
 
     for (let i = 1; i < DL_STEPS.length; i++) {
+      const [prev, curr] = DL_STEPS.slice(i - 1, i + 1);
       assert.ok(
-        DL_STEPS[i] > DL_STEPS[i - 1],
-        `DL_STEPS not monotonically increasing at index ${i}: ${DL_STEPS[i]} <= ${DL_STEPS[i - 1]}`,
+        curr > prev,
+        `DL_STEPS not monotonically increasing at index ${i}: ${curr} <= ${prev}`,
       );
     }
 
     for (let i = 1; i < UL_STEPS.length; i++) {
+      const [prev, curr] = UL_STEPS.slice(i - 1, i + 1);
       assert.ok(
-        UL_STEPS[i] > UL_STEPS[i - 1],
-        `UL_STEPS not monotonically increasing at index ${i}: ${UL_STEPS[i]} <= ${UL_STEPS[i - 1]}`,
+        curr > prev,
+        `UL_STEPS not monotonically increasing at index ${i}: ${curr} <= ${prev}`,
       );
     }
   });
@@ -72,8 +74,12 @@ void describe("BandwidthCard slider commit and pointer interaction semantics (#1
       const target = (e?.target || e?.currentTarget) as { value: string } | undefined;
       if (target && typeof target.value === "string") {
         const idx = Number(target.value);
-        if (!Number.isNaN(idx) && DL_STEPS[idx] !== undefined) {
-          val = DL_STEPS[idx];
+        const step =
+          !Number.isNaN(idx) && idx >= 0
+            ? DL_STEPS.slice(idx, idx + 1)[0]
+            : undefined;
+        if (step !== undefined) {
+          val = step;
           localDlRef.current = val;
           localDlState = val;
         }
@@ -107,8 +113,12 @@ void describe("BandwidthCard slider commit and pointer interaction semantics (#1
       const target = (e?.target || e?.currentTarget) as { value: string } | undefined;
       if (target && typeof target.value === "string") {
         const idx = Number(target.value);
-        if (!Number.isNaN(idx) && UL_STEPS[idx] !== undefined) {
-          val = UL_STEPS[idx];
+        const step =
+          !Number.isNaN(idx) && idx >= 0
+            ? UL_STEPS.slice(idx, idx + 1)[0]
+            : undefined;
+        if (step !== undefined) {
+          val = step;
           localUlRef.current = val;
         }
       }
@@ -163,7 +173,7 @@ void describe("BandwidthCard slider commit and pointer interaction semantics (#1
       }
       isDragging = false;
       const idx = Number(e.target.value);
-      committedValue = DL_STEPS[idx];
+      committedValue = DL_STEPS.slice(idx, idx + 1)[0] ?? null;
     };
 
     pointerUp({ pointerId: 42, target: mockTarget });
@@ -178,7 +188,7 @@ void describe("BandwidthCard slider commit and pointer interaction semantics (#1
     const onBlur = (e: { target: typeof mockTarget }) => {
       isDragging = false;
       const idx = Number(e.target.value);
-      committedValue = DL_STEPS[idx];
+      committedValue = DL_STEPS.slice(idx, idx + 1)[0] ?? null;
     };
 
     onBlur({ target: mockTarget });

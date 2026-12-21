@@ -43,7 +43,7 @@ export function computeTorrentListClickSelection(
     metaKey,
   } = input;
   const additive = ctrlKey || metaKey;
-  const clickedId = torrentIds[clickedIndex];
+  const clickedId = torrentIds.slice(clickedIndex, clickedIndex + 1)[0];
 
   // Shift-click selects every torrent from the anchor through the clicked row.
   // Ctrl/Cmd is ignored while Shift is held so range select does not require Ctrl.

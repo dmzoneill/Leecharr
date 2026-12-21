@@ -23,8 +23,13 @@ export function getEngineVersionCapabilities(
   engine: TorrentEngine,
   version?: string,
 ): TorrentEngineCapabilities {
-  if (version && engine.versionCapabilities?.[version]) {
-    return engine.versionCapabilities[version];
+  if (version && engine.versionCapabilities) {
+    const caps = new Map(Object.entries(engine.versionCapabilities)).get(
+      version,
+    );
+    if (caps) {
+      return caps;
+    }
   }
   return engine.capabilities;
 }

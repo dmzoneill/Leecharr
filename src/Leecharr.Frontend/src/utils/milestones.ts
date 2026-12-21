@@ -395,10 +395,10 @@ export function calculateAchievements(
 export function calculateTrackerBuffers(
   torrents: Torrent[] | undefined,
 ): TrackerBufferSummary[] {
-  const trackerMap: Record<
+  const trackerMap = new Map<
     string,
     { torrents: Torrent[]; uploaded: number; downloaded: number }
-  > = {};
+  >();
 
   (torrents ?? []).forEach((t) => {
     let domain = "Global / Public";
@@ -409,15 +409,17 @@ export function calculateTrackerBuffers(
         domain = t.trackerUrl;
       }
     }
-    if (!trackerMap[domain]) {
-      trackerMap[domain] = { torrents: [], uploaded: 0, downloaded: 0 };
+    let entry = trackerMap.get(domain);
+    if (!entry) {
+      entry = { torrents: [], uploaded: 0, downloaded: 0 };
+      trackerMap.set(domain, entry);
     }
-    trackerMap[domain].torrents.push(t);
-    trackerMap[domain].uploaded += t.uploaded || 0;
-    trackerMap[domain].downloaded += t.downloaded || 0;
+    entry.torrents.push(t);
+    entry.uploaded += t.uploaded || 0;
+    entry.downloaded += t.downloaded || 0;
   });
 
-  return Object.entries(trackerMap)
+  return Array.from(trackerMap.entries())
     .map(([tracker, data]) => {
       const rawRatio =
         data.downloaded > 0
