@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.35](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.35) - 2026-12-21
+
+### 🐛 Bug Fixes
+- fix(codacy): resolve 20 object-injection findings in frontend utils and tests (#1977)
+
 ## [v3.0.34](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.34) - 2026-12-21
 
 ### 🔧 Maintenance & Improvements
