@@ -52,7 +52,8 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const doNavigate = onNavigate || navigate;
+  // navigate may return a Promise; callers deliberately ignore the result.
+  const doNavigate: (path: string) => unknown = onNavigate ?? navigate;
   const queryClient = useQueryClient();
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -640,7 +641,7 @@ export function CommandPalette({
           subtitle: t(page.description),
           icon: page.icon,
           badge: page.badge ? t(page.badge) : undefined,
-          keywords: ["settings", "config", page.id, ...(page.keywords || [])],
+          keywords: ["settings", "config", page.id, ...page.keywords],
           action: () => {
             onClose();
             void doNavigate(`/settings/${page.id}`);
@@ -725,9 +726,9 @@ export function CommandPalette({
       );
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (filteredCommands[selectedIndex]) {
-        filteredCommands[selectedIndex].action();
-      }
+      filteredCommands
+        .find((_command, index) => index === selectedIndex)
+        ?.action();
     } else if (e.key === "Escape") {
       e.preventDefault();
       onClose();
