@@ -95,8 +95,8 @@ void describe("pieceMapUtils", () => {
   });
 });
 
-describe("pieceMapUtils edge cases", () => {
-  it("setPieceRanges copies or allocates when no ranges are given", () => {
+void describe("pieceMapUtils edge cases", () => {
+  void it("setPieceRanges copies or allocates when no ranges are given", () => {
     const current = new Uint8Array([0x81]);
     const copy = setPieceRanges(current, []);
     assert.deepStrictEqual(Array.from(copy), [0x81]);
@@ -104,7 +104,7 @@ describe("pieceMapUtils edge cases", () => {
     assert.strictEqual(setPieceRanges(undefined, []).length, 0);
   });
 
-  it("setPieceBit allocates a buffer when none exists and copies otherwise", () => {
+  void it("setPieceBit allocates a buffer when none exists and copies otherwise", () => {
     assert.deepStrictEqual(Array.from(setPieceBit(undefined, 9)), [0x00, 0x40]);
     const current = new Uint8Array([0x00, 0x00]);
     const updated = setPieceBit(current, 0);
@@ -112,12 +112,12 @@ describe("pieceMapUtils edge cases", () => {
     assert.deepStrictEqual(Array.from(current), [0x00, 0x00]);
   });
 
-  it("mergeBitfields works without a base bitfield", () => {
+  void it("mergeBitfields works without a base bitfield", () => {
     const merged = mergeBitfields(undefined, new Uint8Array([0x0f, 0xf0]));
     assert.deepStrictEqual(Array.from(merged), [0x0f, 0xf0]);
   });
 
-  it("binBitfieldBlocks marks every block complete when the torrent is complete", () => {
+  void it("binBitfieldBlocks marks every block complete when the torrent is complete", () => {
     const blocks = binBitfieldBlocks(null, 16, 4, true);
     assert.strictEqual(blocks.length, 4);
     for (const block of blocks) {
@@ -126,7 +126,7 @@ describe("pieceMapUtils edge cases", () => {
     }
   });
 
-  it("binBitfieldBlocks treats bytes beyond a short bitfield as missing", () => {
+  void it("binBitfieldBlocks treats bytes beyond a short bitfield as missing", () => {
     const blocks = binBitfieldBlocks(new Uint8Array([0xff]), 32, 2);
     assert.strictEqual(blocks.length, 2);
     assert.strictEqual(blocks[0].completedCount, 8);
@@ -135,7 +135,7 @@ describe("pieceMapUtils edge cases", () => {
     assert.strictEqual(blocks[1].status, "missing");
   });
 
-  it("binBitfieldBlocks clamps invalid piece and block counts", () => {
+  void it("binBitfieldBlocks clamps invalid piece and block counts", () => {
     const blocks = binBitfieldBlocks(new Uint8Array([0x80]), Number.NaN, 0);
     assert.strictEqual(blocks.length, 1);
     assert.strictEqual(blocks[0].totalInBlock, 1);
