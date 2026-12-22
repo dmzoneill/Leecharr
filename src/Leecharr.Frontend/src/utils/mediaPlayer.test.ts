@@ -20,9 +20,6 @@ import {
 } from "./mediaPlayer";
 import type { SubtitleTrack } from "../api/types";
 
-/** cleanUpMediaElement takes a media element; these tests drive it with mocks. */
-type MediaElement = HTMLMediaElement;
-
 void describe("mediaPlayer: isPlayableFile and isAudioFile", () => {
   void it("should identify all supported video and audio extensions as playable", () => {
     for (const ext of PLAYABLE_EXTENSIONS) {
@@ -274,7 +271,7 @@ void describe("mediaPlayer: cleanUpMediaElement stream lifecycle cleanup", () =>
       load: () => {
         loaded = true;
       },
-    } as unknown as MediaElement;
+    } as unknown as HTMLMediaElement;
 
     cleanUpMediaElement(mockMediaElement);
 
@@ -294,7 +291,7 @@ void describe("mediaPlayer: cleanUpMediaElement stream lifecycle cleanup", () =>
       },
       removeAttribute: () => {},
       load: () => {},
-    } as unknown as MediaElement;
+    } as unknown as HTMLMediaElement;
     assert.doesNotThrow(() => { cleanUpMediaElement(brokenElement); });
   });
 });
