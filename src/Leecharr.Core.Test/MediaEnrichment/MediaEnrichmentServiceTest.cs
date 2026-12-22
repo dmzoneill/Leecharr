@@ -430,6 +430,27 @@ public class MediaEnrichmentServiceTest
     }
 
     [Test]
+    public void GetMetadata_WhenBookHasLegacyCache_DoesNotRestoreCrossMediaArtwork()
+    {
+        var poster = Path.Combine(this.tempDirectory, "MediaCache", "100", "poster.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(poster)!);
+        File.WriteAllBytes(poster, [0xFF, 0xD8, 0xFF, 0xD9]);
+
+        var meta = new TorrentMediaMetadata
+        {
+            Id = 1,
+            TorrentId = 100,
+            ArrType = "Readarr",
+            Title = "Apress Example Book",
+        };
+        this.repository.GetByTorrentId(100).Returns(meta);
+
+        var result = this.service.GetMetadata(100);
+
+        result.PosterLocalPath.Should().BeNull();
+    }
+
+    [Test]
     public async Task EnrichTorrentAsync_WhenSiblingSeriesHasPoster_CopiesItOntoEpisodeWithoutArtwork()
     {
         var donorPoster = Path.Combine(this.tempDirectory, "MediaCache", "1", "poster.jpg");

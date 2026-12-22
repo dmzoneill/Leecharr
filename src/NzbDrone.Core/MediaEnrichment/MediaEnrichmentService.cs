@@ -996,19 +996,26 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
         }
 
         var appData = this.appFolderInfo.AppDataFolder;
-        metadata.PosterLocalPath = PreferExistingArtwork(metadata.PosterLocalPath, appData, metadata.TorrentId, "poster");
-        metadata.BackdropLocalPath = PreferExistingArtwork(metadata.BackdropLocalPath, appData, metadata.TorrentId, "backdrop");
-        metadata.BannerLocalPath = PreferExistingArtwork(metadata.BannerLocalPath, appData, metadata.TorrentId, "banner");
+        // Numeric cache directories predate media-kind matching and can contain stale
+        // movie or series artwork for a torrent that is now classified as a book.
+        // Preserve an explicitly persisted path, but do not discover legacy files for
+        // Readarr metadata when the database has no artwork path recorded.
+        var allowLegacyLookup = !string.Equals(metadata.ArrType, "Readarr", StringComparison.OrdinalIgnoreCase);
+        metadata.PosterLocalPath = PreferExistingArtwork(metadata.PosterLocalPath, appData, metadata.TorrentId, "poster", allowLegacyLookup);
+        metadata.BackdropLocalPath = PreferExistingArtwork(metadata.BackdropLocalPath, appData, metadata.TorrentId, "backdrop", allowLegacyLookup);
+        metadata.BannerLocalPath = PreferExistingArtwork(metadata.BannerLocalPath, appData, metadata.TorrentId, "banner", allowLegacyLookup);
     }
 
-    private static string PreferExistingArtwork(string currentPath, string appDataFolder, int torrentId, string artworkType)
+    private static string PreferExistingArtwork(string currentPath, string appDataFolder, int torrentId, string artworkType, bool allowLegacyLookup = true)
     {
         if (!string.IsNullOrEmpty(currentPath) && File.Exists(currentPath))
         {
             return currentPath;
         }
 
-        return MediaArtworkUrls.FindCachedFile(appDataFolder, torrentId, artworkType) ?? currentPath;
+        return allowLegacyLookup
+            ? MediaArtworkUrls.FindCachedFile(appDataFolder, torrentId, artworkType) ?? currentPath
+            : currentPath;
     }
 
     public async Task<string> CacheArtworkAsync(string url, int torrentId, string type)
