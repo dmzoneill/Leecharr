@@ -22,14 +22,28 @@ export function valueToStepIndex(val: number, steps: number[]): number {
   if (val <= 0) return 0;
   let closestIdx = 0;
   let minDiff = Infinity;
-  for (let i = 0; i < steps.length; i++) {
-    const diff = Math.abs(steps[i] - val);
+  for (const [i, step] of steps.entries()) {
+    const diff = Math.abs(step - val);
     if (diff < minDiff) {
       minDiff = diff;
       closestIdx = i;
     }
   }
   return closestIdx;
+}
+
+/**
+ * Returns the step value for a slider position (e.g. an input's string value),
+ * or undefined when the position is not a valid index into `steps`.
+ */
+export function stepValueAt(
+  steps: number[],
+  position: string | number,
+): number | undefined {
+  const idx = Number(position);
+  if (!Number.isInteger(idx) || idx < 0) return undefined;
+  const [value] = steps.slice(idx, idx + 1);
+  return value as number | undefined;
 }
 
 export function formatSpeedLimit(kbps: number): string {
@@ -119,8 +133,7 @@ export const BandwidthCard: React.FC = () => {
 
   const handleDlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsDraggingDl(true);
-    const idx = Number(e.target.value);
-    const nextVal = DL_STEPS[idx] ?? 0;
+    const nextVal = stepValueAt(DL_STEPS, e.target.value) ?? 0;
     localDlRef.current = nextVal;
     setLocalDl(nextVal);
   };
@@ -130,9 +143,9 @@ export const BandwidthCard: React.FC = () => {
     let val = localDlRef.current;
     const target = (e?.target || e?.currentTarget) as HTMLInputElement | undefined;
     if (target && typeof target.value === "string") {
-      const idx = Number(target.value);
-      if (!Number.isNaN(idx) && DL_STEPS[idx] !== undefined) {
-        val = DL_STEPS[idx];
+      const stepVal = stepValueAt(DL_STEPS, target.value);
+      if (stepVal !== undefined) {
+        val = stepVal;
         localDlRef.current = val;
         setLocalDl(val);
       }
@@ -148,8 +161,7 @@ export const BandwidthCard: React.FC = () => {
 
   const handleUlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsDraggingUl(true);
-    const idx = Number(e.target.value);
-    const nextVal = UL_STEPS[idx] ?? 0;
+    const nextVal = stepValueAt(UL_STEPS, e.target.value) ?? 0;
     localUlRef.current = nextVal;
     setLocalUl(nextVal);
   };
@@ -159,9 +171,9 @@ export const BandwidthCard: React.FC = () => {
     let val = localUlRef.current;
     const target = (e?.target || e?.currentTarget) as HTMLInputElement | undefined;
     if (target && typeof target.value === "string") {
-      const idx = Number(target.value);
-      if (!Number.isNaN(idx) && UL_STEPS[idx] !== undefined) {
-        val = UL_STEPS[idx];
+      const stepVal = stepValueAt(UL_STEPS, target.value);
+      if (stepVal !== undefined) {
+        val = stepVal;
         localUlRef.current = val;
         setLocalUl(val);
       }
