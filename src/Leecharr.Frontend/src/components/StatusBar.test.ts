@@ -73,16 +73,14 @@ void describe("Health Check Serialization & Casing Support (#1011)", () => {
         { type: "Ok", source: "Network", message: null },
       ];
 
-      const hasIssues =
-        healthChecks &&
-        healthChecks.some((c) => {
-          const type = c.type.toLowerCase();
-          return type === "warning" || type === "error";
-        });
+      const hasIssues = healthChecks.some((c) => {
+        const type = c.type.toLowerCase();
+        return type === "warning" || type === "error";
+      });
 
       const issueCount = hasIssues
         ? healthChecks.filter((c) => {
-            const type = c.type?.toLowerCase();
+            const type = c.type.toLowerCase();
             return type === "warning" || type === "error";
           }).length
         : 0;
@@ -101,11 +99,10 @@ void describe("Health Check Serialization & Casing Support (#1011)", () => {
         { type: "error", source: "Check4", message: "Error" },
       ];
 
-      const warningOrErrorChecks =
-        checks.filter((c) => {
-          const type = c.type?.toLowerCase();
-          return type === "warning" || type === "error";
-        }) ?? [];
+      const warningOrErrorChecks = checks.filter((c) => {
+        const type = c.type.toLowerCase();
+        return type === "warning" || type === "error";
+      });
 
       assert.strictEqual(warningOrErrorChecks.length, 2);
       assert.strictEqual(warningOrErrorChecks[0].source, "Check3");
