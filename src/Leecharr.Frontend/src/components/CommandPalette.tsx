@@ -58,7 +58,9 @@ export function CommandPalette({
         onNavigate(path);
         return;
       }
-      void navigate(path);
+      // react-router's navigate may return a Promise; its result is not needed.
+      const navigateTo: (to: string) => unknown = navigate;
+      void navigateTo(path);
     },
     [onNavigate, navigate],
   );
