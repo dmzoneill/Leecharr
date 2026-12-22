@@ -8,6 +8,13 @@ export interface LanguageSelectorProps {
   showFullLabel?: boolean;
 }
 
+/** Returns the element at `index`, or undefined when out of range (no computed indexing). */
+export function itemAt<T>(items: readonly T[], index: number): T | undefined {
+  if (!Number.isInteger(index) || index < 0) return undefined;
+  const [item] = items.slice(index, index + 1);
+  return item as T | undefined;
+}
+
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   align = "right",
   className = "",
@@ -87,9 +94,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   useEffect(() => {
     if (highlightedIndex >= 0 && listRef.current) {
-      const activeEl = listRef.current.children[
-        highlightedIndex
-      ] as HTMLElement | undefined;
+      const activeEl = listRef.current.children.item(highlightedIndex) as
+        | HTMLElement
+        | null;
       if (activeEl?.scrollIntoView) {
         activeEl.scrollIntoView({ block: "nearest" });
       }
@@ -124,11 +131,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       );
     } else if (event.key === "Enter" || (event.key === " " && search === "")) {
       event.preventDefault();
-      if (
-        highlightedIndex >= 0 &&
-        highlightedIndex < filteredLanguages.length
-      ) {
-        handleSelect(filteredLanguages[highlightedIndex].code);
+      const highlighted = itemAt(filteredLanguages, highlightedIndex);
+      if (highlighted) {
+        handleSelect(highlighted.code);
       } else if (filteredLanguages.length > 0) {
         handleSelect(filteredLanguages[0].code);
       }
@@ -152,14 +157,20 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       if (filteredLanguages.length === 0) return;
       const nextIndex = (index + 1) % filteredLanguages.length;
       setHighlightedIndex(nextIndex);
-      const nextEl = listRef.current?.children[nextIndex] as HTMLElement | undefined;
+      const nextEl = listRef.current?.children.item(nextIndex) as
+        | HTMLElement
+        | null
+        | undefined;
       nextEl?.focus();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       if (filteredLanguages.length === 0) return;
       const prevIndex = index <= 0 ? filteredLanguages.length - 1 : index - 1;
       setHighlightedIndex(prevIndex);
-      const prevEl = listRef.current?.children[prevIndex] as HTMLElement | undefined;
+      const prevEl = listRef.current?.children.item(prevIndex) as
+        | HTMLElement
+        | null
+        | undefined;
       prevEl?.focus();
     } else if (event.key === "Escape") {
       event.preventDefault();
@@ -167,6 +178,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       buttonRef.current?.focus();
     }
   };
+
+  const highlightedLanguage = itemAt(filteredLanguages, highlightedIndex);
 
   return (
     <div className={`language-selector ${className}`} ref={dropdownRef}>
@@ -205,8 +218,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               aria-expanded={isOpen}
               aria-controls="language-selector-list"
               aria-activedescendant={
-                highlightedIndex >= 0 && filteredLanguages[highlightedIndex]
-                  ? `language-option-${filteredLanguages[highlightedIndex].code}`
+                highlightedLanguage
+                  ? `language-option-${highlightedLanguage.code}`
                   : undefined
               }
               value={search}

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { languages } from "../i18n/languages";
+import { itemAt } from "./LanguageSelector";
 import en from "../i18n/locales/en";
 import de from "../i18n/locales/de";
 import es from "../i18n/locales/es";
@@ -220,3 +221,18 @@ void describe("ErrorBoundary & route/modal error boundary localization (#1034)",
   });
 });
 
+void describe("itemAt", () => {
+  void it("returns the element at an in-range index", () => {
+    const items = [{ code: "en" }, { code: "de" }];
+    assert.deepStrictEqual(itemAt(items, 0), { code: "en" });
+    assert.deepStrictEqual(itemAt(items, 1), { code: "de" });
+  });
+
+  void it("returns undefined for negative, fractional or out-of-range indices", () => {
+    const items = ["a", "b"];
+    assert.strictEqual(itemAt(items, -1), undefined);
+    assert.strictEqual(itemAt(items, 0.5), undefined);
+    assert.strictEqual(itemAt(items, 2), undefined);
+    assert.strictEqual(itemAt([], 0), undefined);
+  });
+});
