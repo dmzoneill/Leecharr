@@ -229,7 +229,7 @@ void describe("filterUtils: filterTorrents", () => {
       );
     });
 
-    void it("should filter by single tag ID using Set<number>", () => {
+    void it("should filter by single tag ID using a Set of numbers", () => {
       const result = filterTorrents(multiTagTorrents, {
         selectedTagIds: new Set([3]),
       });
