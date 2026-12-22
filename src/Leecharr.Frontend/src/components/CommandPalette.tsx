@@ -52,7 +52,16 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const doNavigate = onNavigate || navigate;
+  const doNavigate = useCallback(
+    (path: string): void => {
+      if (onNavigate) {
+        onNavigate(path);
+        return;
+      }
+      void navigate(path);
+    },
+    [onNavigate, navigate],
+  );
   const queryClient = useQueryClient();
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -285,7 +294,7 @@ export function CommandPalette({
         keywords: ["dashboard", "home", "stats", "overview", "main"],
         action: () => {
           onClose();
-          void doNavigate("/");
+          doNavigate("/");
         },
       },
       {
@@ -304,7 +313,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/torrents");
+          doNavigate("/torrents");
         },
       },
       {
@@ -316,7 +325,7 @@ export function CommandPalette({
         keywords: ["history", "activity", "downloads", "audit", "completed"],
         action: () => {
           onClose();
-          void doNavigate("/activity/history");
+          doNavigate("/activity/history");
         },
       },
       {
@@ -335,7 +344,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/activity/metrics");
+          doNavigate("/activity/metrics");
         },
       },
       {
@@ -347,7 +356,7 @@ export function CommandPalette({
         keywords: ["indexers", "search", "prowlarr", "torznab", "feeds"],
         action: () => {
           onClose();
-          void doNavigate("/indexers");
+          doNavigate("/indexers");
         },
       },
       {
@@ -367,7 +376,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/peermap");
+          doNavigate("/peermap");
         },
       },
       {
@@ -386,7 +395,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/schedule");
+          doNavigate("/schedule");
         },
       },
       {
@@ -398,7 +407,7 @@ export function CommandPalette({
         keywords: ["statistics", "stats", "ratio", "storage", "analytics"],
         action: () => {
           onClose();
-          void doNavigate("/statistics");
+          doNavigate("/statistics");
         },
       },
       {
@@ -417,7 +426,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/trackerboost");
+          doNavigate("/trackerboost");
         },
       },
       {
@@ -429,7 +438,7 @@ export function CommandPalette({
         keywords: ["terminal", "cli", "shell", "bash", "command line", "pty"],
         action: () => {
           onClose();
-          void doNavigate("/terminal");
+          doNavigate("/terminal");
         },
       },
       {
@@ -448,7 +457,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/files");
+          doNavigate("/files");
         },
       },
       {
@@ -469,7 +478,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/automation");
+          doNavigate("/automation");
         },
       },
       {
@@ -481,7 +490,7 @@ export function CommandPalette({
         keywords: ["system", "status", "health", "uptime", "version", "engine"],
         action: () => {
           onClose();
-          void doNavigate("/system/status");
+          doNavigate("/system/status");
         },
       },
       {
@@ -501,7 +510,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/system/resources");
+          doNavigate("/system/resources");
         },
       },
       {
@@ -513,7 +522,7 @@ export function CommandPalette({
         keywords: ["backup", "restore", "database", "export", "import"],
         action: () => {
           onClose();
-          void doNavigate("/system/backup");
+          doNavigate("/system/backup");
         },
       },
       {
@@ -532,7 +541,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/system/logs");
+          doNavigate("/system/logs");
         },
       },
       {
@@ -552,7 +561,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/system/api");
+          doNavigate("/system/api");
         },
       },
       {
@@ -571,7 +580,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/developer/database");
+          doNavigate("/developer/database");
         },
       },
       {
@@ -583,7 +592,7 @@ export function CommandPalette({
         keywords: ["developer", "commands", "pipeline", "queue", "tasks"],
         action: () => {
           onClose();
-          void doNavigate("/developer/commands");
+          doNavigate("/developer/commands");
         },
       },
       {
@@ -601,7 +610,7 @@ export function CommandPalette({
         ],
         action: () => {
           onClose();
-          void doNavigate("/developer/events");
+          doNavigate("/developer/events");
         },
       },
       {
@@ -613,7 +622,7 @@ export function CommandPalette({
         keywords: ["developer", "webhooks", "arr", "payload", "simulate"],
         action: () => {
           onClose();
-          void doNavigate("/developer/webhooks");
+          doNavigate("/developer/webhooks");
         },
       },
       {
@@ -625,7 +634,7 @@ export function CommandPalette({
         keywords: ["developer", "testing", "smoke", "diagnostics", "tests"],
         action: () => {
           onClose();
-          void doNavigate("/developer/testing");
+          doNavigate("/developer/testing");
         },
       },
     );
@@ -640,10 +649,10 @@ export function CommandPalette({
           subtitle: t(page.description),
           icon: page.icon,
           badge: page.badge ? t(page.badge) : undefined,
-          keywords: ["settings", "config", page.id, ...(page.keywords || [])],
+          keywords: ["settings", "config", page.id, ...page.keywords],
           action: () => {
             onClose();
-            void doNavigate(`/settings/${page.id}`);
+            doNavigate(`/settings/${page.id}`);
           },
         });
       }
@@ -668,7 +677,7 @@ export function CommandPalette({
         action: () => {
           onClose();
           setSelectedTorrentId(tor.id);
-          void doNavigate("/torrents");
+          doNavigate("/torrents");
         },
       });
     }
@@ -725,9 +734,9 @@ export function CommandPalette({
       );
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (filteredCommands[selectedIndex]) {
-        filteredCommands[selectedIndex].action();
-      }
+      filteredCommands
+        .find((_command, index) => index === selectedIndex)
+        ?.action();
     } else if (e.key === "Escape") {
       e.preventDefault();
       onClose();
