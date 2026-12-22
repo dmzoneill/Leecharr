@@ -88,7 +88,7 @@ export function setPieceRangesInPlace(
   target: Uint8Array,
   ranges: Array<[number, number]> | number[][],
 ): void {
-  if (!ranges || ranges.length === 0) return;
+  if (ranges.length === 0) return;
   for (const r of ranges) {
     if (Array.isArray(r) && r.length >= 2) {
       setPieceRangeInPlace(target, r[0], r[1]);
@@ -122,7 +122,7 @@ export function setPieceBitsInPlace(
   target: Uint8Array,
   pieceIndices: number[],
 ): void {
-  if (!pieceIndices || pieceIndices.length === 0) return;
+  if (pieceIndices.length === 0) return;
   const targetView = viewOf(target);
   for (const idx of pieceIndices) {
     if (typeof idx === "number" && idx >= 0) {
@@ -157,7 +157,7 @@ export function setPieceRanges(
   current: Uint8Array | undefined,
   ranges: Array<[number, number]> | number[][],
 ): Uint8Array {
-  if (!ranges || ranges.length === 0) {
+  if (ranges.length === 0) {
     return current ? new Uint8Array(current) : new Uint8Array(0);
   }
 
@@ -210,7 +210,7 @@ export function setPieceBits(
   current: Uint8Array | undefined,
   pieceIndices: number[],
 ): Uint8Array {
-  if (!pieceIndices || pieceIndices.length === 0) {
+  if (pieceIndices.length === 0) {
     return current ? new Uint8Array(current) : new Uint8Array(0);
   }
 
