@@ -402,6 +402,8 @@ export const TorrentNameCell: React.FC<{
       ? getMediaDeepLink(historyMatch, arrConnections)
       : null;
     const badges = getTorrentBadges(tTorrent);
+    const mediaTitle = meta?.title || tTorrent.mediaTitle;
+    const hasDistinctMediaTitle = Boolean(mediaTitle && mediaTitle !== tTorrent.name);
     const posterSrc =
       tTorrent.posterUrl ||
       tTorrent.artworkUrl ||
@@ -441,6 +443,21 @@ export const TorrentNameCell: React.FC<{
             overflow: "hidden",
           }}
         >
+          {hasDistinctMediaTitle && (
+            <span
+              style={{
+                fontWeight: 600,
+                color: "var(--text-primary, #f8f4ed)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+              title={mediaTitle ?? undefined}
+            >
+              {mediaTitle}
+            </span>
+          )}
+
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             {tTorrent.isPrivate && (
               <span
@@ -464,8 +481,11 @@ export const TorrentNameCell: React.FC<{
             )}
             <span
               style={{
-                fontWeight: 600,
-                color: "var(--text-primary, #f8f4ed)",
+                fontWeight: hasDistinctMediaTitle ? 400 : 600,
+                fontSize: hasDistinctMediaTitle ? "0.72rem" : undefined,
+                color: hasDistinctMediaTitle
+                  ? "var(--text-muted, #7e8092)"
+                  : "var(--text-primary, #f8f4ed)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -495,21 +515,6 @@ export const TorrentNameCell: React.FC<{
               </a>
             )}
           </div>
-
-          {(meta?.title || tTorrent.mediaTitle) && (meta?.title || tTorrent.mediaTitle) !== tTorrent.name && (
-            <span
-              style={{
-                fontSize: "0.72rem",
-                color: "var(--text-muted, #7e8092)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-              title={tTorrent.name}
-            >
-              {meta?.title || tTorrent.mediaTitle}
-            </span>
-          )}
 
           {badges.length > 0 && (
             <div
