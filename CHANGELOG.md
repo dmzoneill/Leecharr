@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.43](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.43) - 2026-12-22
+
+### 🐛 Bug Fixes
+- fix(codacy): resolve xss/no-mixed-html finding in filterUtils test (#1987)
+- fix(codacy): resolve unnecessary-condition findings in magnet parser and LanguageSelector test (#1986)
+
 ## [v3.0.42](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.42) - 2026-12-22
 
 ### 🐛 Bug Fixes
