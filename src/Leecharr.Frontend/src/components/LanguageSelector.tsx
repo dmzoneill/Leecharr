@@ -15,6 +15,20 @@ export function itemAt<T>(items: readonly T[], index: number): T | undefined {
   return item as T | undefined;
 }
 
+/** Scrolls a list option into view when the browser supports it. */
+export function scrollItemIntoView(item: Element | null | undefined): void {
+  if (item instanceof HTMLElement && typeof item.scrollIntoView === "function") {
+    item.scrollIntoView({ block: "nearest" });
+  }
+}
+
+/** Moves keyboard focus to a list option, if there is one. */
+export function focusItem(item: Element | null | undefined): void {
+  if (item instanceof HTMLElement) {
+    item.focus();
+  }
+}
+
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   align = "right",
   className = "",
@@ -94,12 +108,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   useEffect(() => {
     if (highlightedIndex >= 0 && listRef.current) {
-      const activeEl = listRef.current.children.item(highlightedIndex) as
-        | HTMLElement
-        | null;
-      if (activeEl?.scrollIntoView) {
-        activeEl.scrollIntoView({ block: "nearest" });
-      }
+      scrollItemIntoView(listRef.current.children.item(highlightedIndex));
     }
   }, [highlightedIndex]);
 
@@ -157,21 +166,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       if (filteredLanguages.length === 0) return;
       const nextIndex = (index + 1) % filteredLanguages.length;
       setHighlightedIndex(nextIndex);
-      const nextEl = listRef.current?.children.item(nextIndex) as
-        | HTMLElement
-        | null
-        | undefined;
-      nextEl?.focus();
+      focusItem(listRef.current?.children.item(nextIndex));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       if (filteredLanguages.length === 0) return;
       const prevIndex = index <= 0 ? filteredLanguages.length - 1 : index - 1;
       setHighlightedIndex(prevIndex);
-      const prevEl = listRef.current?.children.item(prevIndex) as
-        | HTMLElement
-        | null
-        | undefined;
-      prevEl?.focus();
+      focusItem(listRef.current?.children.item(prevIndex));
     } else if (event.key === "Escape") {
       event.preventDefault();
       setIsOpen(false);

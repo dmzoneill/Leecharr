@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { languages } from "../i18n/languages";
-import { itemAt } from "./LanguageSelector";
+import { focusItem, itemAt, scrollItemIntoView } from "./LanguageSelector";
 import en from "../i18n/locales/en";
 import de from "../i18n/locales/de";
 import es from "../i18n/locales/es";
@@ -234,5 +234,37 @@ void describe("itemAt", () => {
     assert.strictEqual(itemAt(items, 0.5), undefined);
     assert.strictEqual(itemAt(items, 2), undefined);
     assert.strictEqual(itemAt([], 0), undefined);
+  });
+});
+
+void describe("focusItem / scrollItemIntoView", () => {
+  class FakeElement {
+    focused = 0;
+    scrolled: unknown[] = [];
+    focus() {
+      this.focused++;
+    }
+    scrollIntoView(options: unknown) {
+      this.scrolled.push(options);
+    }
+  }
+  const globals = globalThis as unknown as { HTMLElement?: unknown };
+  const original = globals.HTMLElement;
+
+  void it("focuses and scrolls HTML elements and ignores missing items", () => {
+    globals.HTMLElement = FakeElement;
+    try {
+      const el = new FakeElement();
+      focusItem(el as unknown as Element);
+      scrollItemIntoView(el as unknown as Element);
+      assert.strictEqual(el.focused, 1);
+      assert.deepStrictEqual(el.scrolled, [{ block: "nearest" }]);
+      focusItem(null);
+      focusItem(undefined);
+      scrollItemIntoView(null);
+      scrollItemIntoView({} as Element);
+    } finally {
+      globals.HTMLElement = original;
+    }
   });
 });
