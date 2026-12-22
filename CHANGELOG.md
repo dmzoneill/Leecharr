@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.40](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.40) - 2026-12-22
+
+### 🐛 Bug Fixes
+- fix(frontend): sanitize logout error message before logging (S5145) (#1982)
+
 ## [v3.0.39](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.39) - 2026-12-22
 
 ### 🐛 Bug Fixes
