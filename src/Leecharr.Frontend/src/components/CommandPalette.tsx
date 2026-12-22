@@ -52,18 +52,8 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const doNavigate = useCallback(
-    (path: string): void => {
-      if (onNavigate) {
-        onNavigate(path);
-        return;
-      }
-      // react-router's navigate may return a Promise; its result is not needed.
-      const navigateTo: (to: string) => unknown = navigate;
-      void navigateTo(path);
-    },
-    [onNavigate, navigate],
-  );
+  // navigate may return a Promise; callers deliberately ignore the result.
+  const doNavigate: (path: string) => unknown = onNavigate ?? navigate;
   const queryClient = useQueryClient();
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
@@ -144,13 +134,6 @@ export function CommandPalette({
   }, [torrents, showToast, queryClient]);
 
   const allCommands = useMemo<CommandItem[]>(() => {
-    const closeAndNavigate =
-      (path: string) =>
-      (): void => {
-        onClose();
-        doNavigate(path);
-      };
-
     const items: CommandItem[] = [];
 
     // --- 1. Quick Actions ---
@@ -301,7 +284,10 @@ export function CommandPalette({
         subtitle: "Transfer overview, bandwidth speeds, and swarm telemetry",
         icon: "📊",
         keywords: ["dashboard", "home", "stats", "overview", "main"],
-        action: closeAndNavigate("/"),
+        action: () => {
+          onClose();
+          void doNavigate("/");
+        },
       },
       {
         id: "nav-torrents",
@@ -317,7 +303,10 @@ export function CommandPalette({
           "queue",
           "table",
         ],
-        action: closeAndNavigate("/torrents"),
+        action: () => {
+          onClose();
+          void doNavigate("/torrents");
+        },
       },
       {
         id: "nav-activity-history",
@@ -326,7 +315,10 @@ export function CommandPalette({
         subtitle: "Historical completed transfers and audit logs",
         icon: "📜",
         keywords: ["history", "activity", "downloads", "audit", "completed"],
-        action: closeAndNavigate("/activity/history"),
+        action: () => {
+          onClose();
+          void doNavigate("/activity/history");
+        },
       },
       {
         id: "nav-activity-metrics",
@@ -342,7 +334,10 @@ export function CommandPalette({
           "live",
           "telemetry",
         ],
-        action: closeAndNavigate("/activity/metrics"),
+        action: () => {
+          onClose();
+          void doNavigate("/activity/metrics");
+        },
       },
       {
         id: "nav-indexers",
@@ -351,7 +346,10 @@ export function CommandPalette({
         subtitle: "Prowlarr & Torznab indexer discovery",
         icon: "🔍",
         keywords: ["indexers", "search", "prowlarr", "torznab", "feeds"],
-        action: closeAndNavigate("/indexers"),
+        action: () => {
+          onClose();
+          void doNavigate("/indexers");
+        },
       },
       {
         id: "nav-peermap",
@@ -368,7 +366,10 @@ export function CommandPalette({
           "countries",
           "ip",
         ],
-        action: closeAndNavigate("/peermap"),
+        action: () => {
+          onClose();
+          void doNavigate("/peermap");
+        },
       },
       {
         id: "nav-schedule",
@@ -384,7 +385,10 @@ export function CommandPalette({
           "rate limit",
           "throttle",
         ],
-        action: closeAndNavigate("/schedule"),
+        action: () => {
+          onClose();
+          void doNavigate("/schedule");
+        },
       },
       {
         id: "nav-statistics",
@@ -393,7 +397,10 @@ export function CommandPalette({
         subtitle: "Long-term transfer metrics, ratio, and storage stats",
         icon: "📊",
         keywords: ["statistics", "stats", "ratio", "storage", "analytics"],
-        action: closeAndNavigate("/statistics"),
+        action: () => {
+          onClose();
+          void doNavigate("/statistics");
+        },
       },
       {
         id: "nav-trackerboost",
@@ -409,7 +416,10 @@ export function CommandPalette({
           "optimization",
           "pool",
         ],
-        action: closeAndNavigate("/trackerboost"),
+        action: () => {
+          onClose();
+          void doNavigate("/trackerboost");
+        },
       },
       {
         id: "nav-terminal",
@@ -418,7 +428,10 @@ export function CommandPalette({
         subtitle: "Interactive download shell & file inspector",
         icon: "💻",
         keywords: ["terminal", "cli", "shell", "bash", "command line", "pty"],
-        action: closeAndNavigate("/terminal"),
+        action: () => {
+          onClose();
+          void doNavigate("/terminal");
+        },
       },
       {
         id: "nav-files",
@@ -434,7 +447,10 @@ export function CommandPalette({
           "download dir",
           "filesystem",
         ],
-        action: closeAndNavigate("/files"),
+        action: () => {
+          onClose();
+          void doNavigate("/files");
+        },
       },
       {
         id: "nav-automation",
@@ -452,7 +468,10 @@ export function CommandPalette({
           "webhooks",
           "marketplace",
         ],
-        action: closeAndNavigate("/automation"),
+        action: () => {
+          onClose();
+          void doNavigate("/automation");
+        },
       },
       {
         id: "nav-system-status",
@@ -461,7 +480,10 @@ export function CommandPalette({
         subtitle: "Host runtime, health checks, and engine diagnostics",
         icon: "🖥️",
         keywords: ["system", "status", "health", "uptime", "version", "engine"],
-        action: closeAndNavigate("/system/status"),
+        action: () => {
+          onClose();
+          void doNavigate("/system/status");
+        },
       },
       {
         id: "nav-system-resources",
@@ -478,7 +500,10 @@ export function CommandPalette({
           "telemetry",
           "threads",
         ],
-        action: closeAndNavigate("/system/resources"),
+        action: () => {
+          onClose();
+          void doNavigate("/system/resources");
+        },
       },
       {
         id: "nav-system-backup",
@@ -487,7 +512,10 @@ export function CommandPalette({
         subtitle: "Database backups and configuration restore",
         icon: "💾",
         keywords: ["backup", "restore", "database", "export", "import"],
-        action: closeAndNavigate("/system/backup"),
+        action: () => {
+          onClose();
+          void doNavigate("/system/backup");
+        },
       },
       {
         id: "nav-system-logs",
@@ -503,7 +531,10 @@ export function CommandPalette({
           "exceptions",
           "errors",
         ],
-        action: closeAndNavigate("/system/logs"),
+        action: () => {
+          onClose();
+          void doNavigate("/system/logs");
+        },
       },
       {
         id: "nav-system-api",
@@ -520,7 +551,10 @@ export function CommandPalette({
           "endpoints",
           "reference",
         ],
-        action: closeAndNavigate("/system/api"),
+        action: () => {
+          onClose();
+          void doNavigate("/system/api");
+        },
       },
       {
         id: "nav-dev-database",
@@ -536,7 +570,10 @@ export function CommandPalette({
           "vacuum",
           "query",
         ],
-        action: closeAndNavigate("/developer/database"),
+        action: () => {
+          onClose();
+          void doNavigate("/developer/database");
+        },
       },
       {
         id: "nav-dev-commands",
@@ -545,7 +582,10 @@ export function CommandPalette({
         subtitle: "Trigger and inspect backend pipeline commands",
         icon: "⚡",
         keywords: ["developer", "commands", "pipeline", "queue", "tasks"],
-        action: closeAndNavigate("/developer/commands"),
+        action: () => {
+          onClose();
+          void doNavigate("/developer/commands");
+        },
       },
       {
         id: "nav-dev-events",
@@ -560,7 +600,10 @@ export function CommandPalette({
           "eventaggregator",
           "stream",
         ],
-        action: closeAndNavigate("/developer/events"),
+        action: () => {
+          onClose();
+          void doNavigate("/developer/events");
+        },
       },
       {
         id: "nav-dev-webhooks",
@@ -569,7 +612,10 @@ export function CommandPalette({
         subtitle: "Simulate and dispatch synthetic inbound webhooks",
         icon: "🪝",
         keywords: ["developer", "webhooks", "arr", "payload", "simulate"],
-        action: closeAndNavigate("/developer/webhooks"),
+        action: () => {
+          onClose();
+          void doNavigate("/developer/webhooks");
+        },
       },
       {
         id: "nav-dev-testing",
@@ -578,7 +624,10 @@ export function CommandPalette({
         subtitle: "Execute internal diagnostic smoke tests",
         icon: "🧪",
         keywords: ["developer", "testing", "smoke", "diagnostics", "tests"],
-        action: closeAndNavigate("/developer/testing"),
+        action: () => {
+          onClose();
+          void doNavigate("/developer/testing");
+        },
       },
     );
 
@@ -593,7 +642,10 @@ export function CommandPalette({
           icon: page.icon,
           badge: page.badge ? t(page.badge) : undefined,
           keywords: ["settings", "config", page.id, ...page.keywords],
-          action: closeAndNavigate(`/settings/${page.id}`),
+          action: () => {
+            onClose();
+            void doNavigate(`/settings/${page.id}`);
+          },
         });
       }
     }
@@ -617,7 +669,7 @@ export function CommandPalette({
         action: () => {
           onClose();
           setSelectedTorrentId(tor.id);
-          doNavigate("/torrents");
+          void doNavigate("/torrents");
         },
       });
     }
