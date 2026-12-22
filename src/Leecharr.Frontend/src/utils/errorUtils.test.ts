@@ -12,7 +12,10 @@ void describe("sanitizeLogMessage", () => {
   });
 
   void it("preserves ordinary single-line messages", () => {
-    assert.strictEqual(sanitizeLogMessage("Network timeout"), "Network timeout");
+    assert.strictEqual(
+      sanitizeLogMessage("Network timeout"),
+      "Network timeout",
+    );
   });
 
   void it("sanitizes extracted error messages", () => {
