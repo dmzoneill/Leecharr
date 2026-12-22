@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.38](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.38) - 2026-12-22
+
+### 🐛 Bug Fixes
+- fix(codacy): resolve object-injection findings in BandwidthCard (#1979)
+
 ## [v3.0.37](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.37) - 2026-12-22
 
 ### 🐛 Bug Fixes
