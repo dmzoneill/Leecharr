@@ -16,15 +16,15 @@ export function itemAt<T>(items: readonly T[], index: number): T | undefined {
 }
 
 /** Scrolls a list option into view when the browser supports it. */
-export function scrollItemIntoView(item: Element | null | undefined): void {
-  if (item instanceof HTMLElement && typeof item.scrollIntoView === "function") {
-    item.scrollIntoView({ block: "nearest" });
-  }
+export function scrollItemIntoView(
+  item: Partial<Pick<Element, "scrollIntoView">> | null | undefined,
+): void {
+  item?.scrollIntoView?.({ block: "nearest" });
 }
 
 /** Moves keyboard focus to a list option, if there is one. */
-export function focusItem(item: Element | null | undefined): void {
-  if (item instanceof HTMLElement) {
+export function focusItem(item: object | null | undefined): void {
+  if (item && "focus" in item && typeof item.focus === "function") {
     item.focus();
   }
 }

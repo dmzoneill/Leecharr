@@ -233,38 +233,33 @@ void describe("itemAt", () => {
     assert.strictEqual(itemAt(items, -1), undefined);
     assert.strictEqual(itemAt(items, 0.5), undefined);
     assert.strictEqual(itemAt(items, 2), undefined);
-    assert.strictEqual(itemAt([], 0), undefined);
+    assert.strictEqual(itemAt<string>([], 0), undefined);
   });
 });
 
 void describe("focusItem / scrollItemIntoView", () => {
-  class FakeElement {
-    focused = 0;
-    scrolled: unknown[] = [];
-    focus() {
-      this.focused++;
-    }
-    scrollIntoView(options: unknown) {
-      this.scrolled.push(options);
-    }
-  }
-  const globals = globalThis as unknown as { HTMLElement?: unknown };
-  const original = globals.HTMLElement;
+  void it("focuses and scrolls list options that support it", () => {
+    const calls: string[] = [];
+    const option = {
+      focus: () => {
+        calls.push("focus");
+      },
+      scrollIntoView: (options?: boolean | ScrollIntoViewOptions) => {
+        calls.push(JSON.stringify(options));
+      },
+    };
+    focusItem(option);
+    scrollItemIntoView(option);
+    assert.deepStrictEqual(calls, ["focus", '{"block":"nearest"}']);
+  });
 
-  void it("focuses and scrolls HTML elements and ignores missing items", () => {
-    globals.HTMLElement = FakeElement;
-    try {
-      const el = new FakeElement();
-      focusItem(el as unknown as Element);
-      scrollItemIntoView(el as unknown as Element);
-      assert.strictEqual(el.focused, 1);
-      assert.deepStrictEqual(el.scrolled, [{ block: "nearest" }]);
+  void it("ignores missing options and options without the method", () => {
+    assert.doesNotThrow(() => {
       focusItem(null);
       focusItem(undefined);
+      focusItem({});
       scrollItemIntoView(null);
-      scrollItemIntoView({} as Element);
-    } finally {
-      globals.HTMLElement = original;
-    }
+      scrollItemIntoView({});
+    });
   });
 });
