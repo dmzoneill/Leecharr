@@ -6,6 +6,7 @@ import {
   UL_STEPS,
   valueToStepIndex,
   formatSpeedLimit,
+  stepValueAt,
 } from "./BandwidthCard";
 
 void describe("BandwidthCard step configuration & formatters (#1026)", () => {
@@ -194,5 +195,32 @@ void describe("BandwidthCard slider commit and pointer interaction semantics (#1
     onBlur({ target: mockTarget });
     assert.strictEqual(isDragging, false);
     assert.strictEqual(committedValue, 3000);
+  });
+});
+
+void describe("stepValueAt", () => {
+  void it("maps a slider position string or number to its step value", () => {
+    assert.strictEqual(stepValueAt(DL_STEPS, "0"), 0);
+    assert.strictEqual(stepValueAt(UL_STEPS, 2), UL_STEPS.slice(2, 3)[0]);
+    assert.strictEqual(
+      stepValueAt(UL_STEPS, String(UL_STEPS.length - 1)),
+      50000,
+    );
+  });
+
+  void it("returns undefined for invalid or out-of-range positions", () => {
+    assert.strictEqual(stepValueAt(DL_STEPS, "abc"), undefined);
+    assert.strictEqual(stepValueAt(DL_STEPS, "-1"), undefined);
+    assert.strictEqual(stepValueAt(DL_STEPS, "1.5"), undefined);
+    assert.strictEqual(stepValueAt(DL_STEPS, DL_STEPS.length), undefined);
+  });
+});
+
+void describe("valueToStepIndex nearest match", () => {
+  void it("picks the closest step and the first one on ties", () => {
+    assert.strictEqual(valueToStepIndex(0, [0, 10, 20]), 0);
+    assert.strictEqual(valueToStepIndex(14, [0, 10, 20]), 1);
+    assert.strictEqual(valueToStepIndex(15, [0, 10, 20]), 1);
+    assert.strictEqual(valueToStepIndex(999, [0, 10, 20]), 2);
   });
 });
