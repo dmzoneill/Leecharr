@@ -110,7 +110,7 @@ import AriaLiveAnnouncer from "./components/AriaLiveAnnouncer";
 import "./App.css";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { useTranslation } from "./i18n";
-import { getErrorMessage } from "./utils/errorUtils";
+import { getErrorMessage, sanitizeLogMessage } from "./utils/errorUtils";
 import {
   trackPageView,
   trackTorrentAction,
@@ -354,7 +354,7 @@ export function App() {
       updateCurrentUser(null);
       void navigate("/login");
     } catch (err: unknown) {
-      console.error("Logout failed", getErrorMessage(err));
+      console.error("Logout failed", sanitizeLogMessage(getErrorMessage(err)));
     }
   };
 

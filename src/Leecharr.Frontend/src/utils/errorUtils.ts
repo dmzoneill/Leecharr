@@ -18,3 +18,7 @@ export function getErrorMessage(
   }
   return fallback;
 }
+
+export function sanitizeLogMessage(message: string): string {
+  return message.replace(/[\r\n\t]+/g, " ").trim();
+}
