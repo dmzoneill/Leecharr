@@ -16,37 +16,12 @@ export function AddTorrentPage({ onSuccess }: AddTorrentPageProps) {
         minHeight: 0,
       }}
     >
-      <div
-        className="page-header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "1.5rem",
-          flexWrap: "wrap",
-          gap: "1rem",
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontSize: "1.75rem",
-              fontWeight: 700,
-              margin: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
+      <div className="page-header">
+        <div className="page-header-group">
+          <h1 className="page-heading">
             <span>➕</span> {t("addTorrent.title", "Add Torrent")}
           </h1>
-          <p
-            style={{
-              color: "var(--text-muted, #888)",
-              margin: "0.25rem 0 0 0",
-              fontSize: "0.9rem",
-            }}
-          >
+          <p className="page-subtitle">
             {t(
               "addTorrent.subtitle",
               "Upload torrent files or download via magnet link",
