@@ -354,7 +354,7 @@ export function App() {
       updateCurrentUser(null);
       void navigate("/login");
     } catch (err: unknown) {
-      console.error("Logout failed", getErrorMessage(err));
+      console.error("Logout failed", getErrorMessage(err).replace(/[\r\n\t]+/g, " ").trim());
     }
   };
 
