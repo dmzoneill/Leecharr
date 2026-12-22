@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.42](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.42) - 2026-12-22
+
+### 🐛 Bug Fixes
+- fix(codacy): drop unnecessary conditions in StatusBar test (#1985)
+- fix(codacy): drop impossible nullish guards in pieceMapUtils (#1984)
+
 ## [v3.0.41](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.41) - 2026-12-22
 
 ### 🐛 Bug Fixes
