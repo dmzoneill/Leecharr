@@ -35,6 +35,7 @@ public class LocalNfoMetadataProvider : IMediaMetadataProvider
         SupportsMovies = true,
         SupportsTvSeries = true,
         SupportsMusic = true,
+        SupportsBooks = true,
         SupportsPosters = true,
         SupportsFanart = true,
         SupportsCast = true,
@@ -65,11 +66,15 @@ public class LocalNfoMetadataProvider : IMediaMetadataProvider
 
         var cleanTitle = CleanTitle(title);
         var parsedYear = year.HasValue && year.Value > 0 ? year.Value : ExtractYear(title);
-        var isTv = ((category ?? string.Empty).Contains("tv", StringComparison.OrdinalIgnoreCase) ||
+        var requestedArrType = MediaTypeClassifier.GuessArrType(category, title);
+        var isBook = string.Equals(requestedArrType, "Readarr", StringComparison.OrdinalIgnoreCase);
+        var isTv = !isBook && (string.Equals(requestedArrType, "Sonarr", StringComparison.OrdinalIgnoreCase) ||
+                    (string.Equals(requestedArrType, MediaTypeClassifier.Unknown, StringComparison.OrdinalIgnoreCase) &&
+                    ((category ?? string.Empty).Contains("tv", StringComparison.OrdinalIgnoreCase) ||
                     (category ?? string.Empty).Contains("show", StringComparison.OrdinalIgnoreCase) ||
                     (category ?? string.Empty).Contains("series", StringComparison.OrdinalIgnoreCase) ||
                     (category ?? string.Empty).Contains("sonarr", StringComparison.OrdinalIgnoreCase) ||
-                    (!string.IsNullOrEmpty(title) && Regex.IsMatch(title, @"(?i)\b(S\d{1,2}E\d{1,3}|\d{1,2}x\d{1,3}|Season[.\s_-]*(?!19\d\d|20\d\d)\d+|Episode[.\s_-]*\d+|E\d{2,3})\b", RegexOptions.None, TimeSpan.FromSeconds(2))))
+                    (!string.IsNullOrEmpty(title) && Regex.IsMatch(title, @"(?i)\b(S\d{1,2}E\d{1,3}|\d{1,2}x\d{1,3}|Season[.\s_-]*(?!19\d\d|20\d\d)\d+|Episode[.\s_-]*\d+|E\d{2,3})\b", RegexOptions.None, TimeSpan.FromSeconds(2))))))
                     && !(category ?? string.Empty).Contains("movie", StringComparison.OrdinalIgnoreCase)
                     && !(category ?? string.Empty).Contains("radarr", StringComparison.OrdinalIgnoreCase);
         var isMovie = !isTv;
@@ -78,7 +83,7 @@ public class LocalNfoMetadataProvider : IMediaMetadataProvider
         {
             Title = cleanTitle,
             Year = parsedYear,
-            MediaType = isMovie ? "Movie" : "TV",
+            MediaType = isBook ? MediaTypeClassifier.Book : isMovie ? MediaTypeClassifier.Movie : MediaTypeClassifier.Tv,
             Overview = string.Empty,
         };
 
@@ -446,13 +451,15 @@ public class LocalNfoMetadataProvider : IMediaMetadataProvider
 
                 ApplyNfoIdentifiers(root, meta);
 
-                if (string.Equals(root.Name.LocalName, "tvshow", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(meta.MediaType, MediaTypeClassifier.Book, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(root.Name.LocalName, "tvshow", StringComparison.OrdinalIgnoreCase))
                 {
-                    meta.MediaType = "TV";
+                    meta.MediaType = MediaTypeClassifier.Tv;
                 }
-                else if (string.Equals(root.Name.LocalName, "movie", StringComparison.OrdinalIgnoreCase))
+                else if (!string.Equals(meta.MediaType, MediaTypeClassifier.Book, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(root.Name.LocalName, "movie", StringComparison.OrdinalIgnoreCase))
                 {
-                    meta.MediaType = "Movie";
+                    meta.MediaType = MediaTypeClassifier.Movie;
                 }
 
                 var actorElems = root.Descendants("actor");

@@ -98,6 +98,18 @@ public class TmdbMetadataProvider : IMediaMetadataProvider
         var cleanTitle = CleanTitle(title);
         var explicitYear = year.HasValue && year.Value > 0 ? year.Value : 0;
         var parsedYear = explicitYear > 0 ? explicitYear : ExtractYear(title);
+        var requestedArrType = MediaTypeClassifier.GuessArrType(category, title);
+        if (string.Equals(requestedArrType, "Readarr", StringComparison.OrdinalIgnoreCase))
+        {
+            return new MediaMetadata
+            {
+                Title = cleanTitle,
+                Year = parsedYear,
+                MediaType = MediaTypeClassifier.Book,
+                Overview = string.Empty,
+                Rating = 0.0,
+            };
+        }
 
         var isTv = ((category ?? string.Empty).Contains("tv", StringComparison.OrdinalIgnoreCase) ||
                     (category ?? string.Empty).Contains("show", StringComparison.OrdinalIgnoreCase) ||
@@ -133,7 +145,7 @@ public class TmdbMetadataProvider : IMediaMetadataProvider
         {
             Title = cleanTitle,
             Year = parsedYear,
-            MediaType = isMovie ? "Movie" : "TV",
+            MediaType = isMovie ? MediaTypeClassifier.Movie : MediaTypeClassifier.Tv,
             Overview = string.Empty,
             Rating = 0.0,
         };

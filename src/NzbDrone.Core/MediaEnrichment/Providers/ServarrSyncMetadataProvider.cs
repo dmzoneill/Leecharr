@@ -33,6 +33,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         SupportsMovies = true,
         SupportsTvSeries = true,
         SupportsMusic = true,
+        SupportsBooks = true,
         SupportsPosters = true,
         SupportsFanart = true,
         SupportsCast = true,
@@ -143,16 +144,25 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         }
 
         var cleanTitle = CleanTitle(title);
-        var cat = (category ?? string.Empty).ToLowerInvariant();
-        var isTv = cat.Contains("tv") || cat.Contains("sonarr") || cat.Contains("show") || cat.Contains("series") ||
-            (!string.IsNullOrEmpty(title) && Regex.IsMatch(title, @"(?i)\b(S\d{1,2}E\d{1,3}|\d{1,2}x\d{1,3}|Season[.\s_-]*(?!19\d\d|20\d\d)\d+|Episode[.\s_-]*\d+|E\d{2,3})\b", RegexOptions.None, TimeSpan.FromSeconds(2)));
-        var isMusic = cat.Contains("music") || cat.Contains("lidarr") || cat.Contains("album") || cat.Contains("audio") || cat.Contains("flac");
-        var preferredType = isMusic ? "Lidarr" : isTv ? "Sonarr" : "Radarr";
+        var preferredType = MediaTypeClassifier.GuessArrType(category, title);
+
+        if (!MediaTypeClassifier.HasArrCategory(category))
+        {
+            return new MediaMetadata
+            {
+                Title = !string.IsNullOrWhiteSpace(cleanTitle) ? cleanTitle : title,
+                Year = year ?? 0,
+                MediaType = MediaTypeClassifier.GetMediaType(preferredType),
+                Overview = string.Empty,
+                Rating = 0.0,
+            };
+        }
 
         var connections = this.arrRepository?.GetEnabled().ToList() ?? new List<ArrConnectionDefinition>();
 
         // Sort to check preferred Arr type first
         var sortedConns = connections
+            .Where(c => MediaTypeClassifier.IsCompatible(preferredType, c.ArrType))
             .OrderByDescending(c => string.Equals(c.ArrType, preferredType, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
@@ -189,7 +199,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         {
             Title = !string.IsNullOrWhiteSpace(cleanTitle) ? cleanTitle : title,
             Year = year ?? 0,
-            MediaType = preferredType == "Radarr" ? "Movie" : preferredType == "Lidarr" ? "Music" : "TV",
+            MediaType = MediaTypeClassifier.GetMediaType(preferredType),
             Overview = string.Empty,
             Rating = 0.0,
         };
@@ -208,6 +218,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
 
         var baseUrl = conn.Url.TrimEnd('/');
         var isMusic = string.Equals(conn.ArrType, "Lidarr", StringComparison.OrdinalIgnoreCase);
+        var isReadarr = string.Equals(conn.ArrType, "Readarr", StringComparison.OrdinalIgnoreCase);
 
         // 1. Query /queue (match history page size; include unlinked grabs so downloadId/hash rows are visible)
         var queueEndpoint = BuildQueueEndpoint(baseUrl, conn);
@@ -218,7 +229,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         }
 
         // 2. Query /history
-        var historyEndpoint = isMusic ? $"{baseUrl}/api/v1/history?page=1&pageSize=100" : $"{baseUrl}/api/v3/history?page=1&pageSize=100";
+        var historyEndpoint = isMusic || isReadarr ? $"{baseUrl}/api/v1/history?page=1&pageSize=100" : $"{baseUrl}/api/v3/history?page=1&pageSize=100";
         var historyMatch = await this.QueryAndMatchEndpointAsync(conn, historyEndpoint, infoHash, rawTitle, cleanTitle);
         if (historyMatch != null)
         {
@@ -231,12 +242,17 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
     private static string BuildQueueEndpoint(string baseUrl, ArrConnectionDefinition conn)
     {
         var isMusic = string.Equals(conn.ArrType, "Lidarr", StringComparison.OrdinalIgnoreCase);
+        var isReadarr = string.Equals(conn.ArrType, "Readarr", StringComparison.OrdinalIgnoreCase);
         var isMovie = string.Equals(conn.ArrType, "Radarr", StringComparison.OrdinalIgnoreCase);
-        var path = isMusic ? "api/v1/queue" : "api/v3/queue";
+        var path = isMusic || isReadarr ? "api/v1/queue" : "api/v3/queue";
         var query = "page=1&pageSize=100";
         if (isMovie)
         {
             query += "&includeUnknownMovieItems=true";
+        }
+        else if (isReadarr)
+        {
+            query += "&includeUnknownBookItems=true";
         }
         else if (!isMusic)
         {
@@ -450,6 +466,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         var baseUrl = conn.Url.TrimEnd('/');
         var isMovie = string.Equals(conn.ArrType, "Radarr", StringComparison.OrdinalIgnoreCase);
         var isMusic = string.Equals(conn.ArrType, "Lidarr", StringComparison.OrdinalIgnoreCase);
+        var isReadarr = string.Equals(conn.ArrType, "Readarr", StringComparison.OrdinalIgnoreCase);
 
         if (isMovie)
         {
@@ -481,6 +498,18 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
             if (record.TryGetProperty("albumId", out var albId) && albId.ValueKind == JsonValueKind.Number && albId.TryGetInt32(out var albumId) && albumId > 0)
             {
                 return await this.FetchEntityByIdAsync(conn, $"{baseUrl}/api/v1/album/{albumId}", el => ParseLidarrMetadata(conn, default, el));
+            }
+        }
+        else if (isReadarr)
+        {
+            if (record.TryGetProperty("book", out var book) && book.ValueKind == JsonValueKind.Object)
+            {
+                return ParseBookMetadata(conn, book);
+            }
+
+            if (record.TryGetProperty("bookId", out var bId) && bId.ValueKind == JsonValueKind.Number && bId.TryGetInt32(out var bookId) && bookId > 0)
+            {
+                return await this.FetchEntityByIdAsync(conn, $"{baseUrl}/api/v1/book/{bookId}", el => ParseBookMetadata(conn, el));
             }
         }
         else
@@ -750,6 +779,85 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         return meta;
     }
 
+    private static MediaMetadata ParseBookMetadata(ArrConnectionDefinition conn, JsonElement book)
+    {
+        var baseUrl = conn.Url.TrimEnd('/');
+        var meta = new MediaMetadata
+        {
+            Title = GetString(book, "title"),
+            Overview = GetString(book, "overview"),
+            MediaType = MediaTypeClassifier.Book,
+        };
+
+        if (book.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var idValue))
+        {
+            meta.ArrMediaId = idValue;
+        }
+
+        if (book.TryGetProperty("year", out var year) && year.ValueKind == JsonValueKind.Number && year.TryGetInt32(out var yearValue))
+        {
+            meta.Year = yearValue;
+        }
+        else if (book.TryGetProperty("releaseDate", out var releaseDate) && releaseDate.ValueKind == JsonValueKind.String)
+        {
+            meta.Year = ExtractYear(releaseDate.GetString());
+        }
+
+        meta.ImdbId = GetString(book, "imdbId");
+        meta.TvdbId = GetString(book, "tvdbId");
+        meta.TmdbId = GetString(book, "tmdbId");
+
+        var author = book.TryGetProperty("author", out var authorElement) && authorElement.ValueKind == JsonValueKind.Object
+            ? authorElement
+            : default;
+        var authorName = GetString(author, "authorName");
+        if (string.IsNullOrWhiteSpace(authorName))
+        {
+            authorName = GetString(author, "name");
+        }
+
+        if (!string.IsNullOrWhiteSpace(authorName))
+        {
+            meta.ArtistName = authorName;
+            meta.ExtraData["author"] = authorName;
+        }
+
+        foreach (var property in new[] { "isbn", "isbn13", "isbn10", "foreignBookId" })
+        {
+            var value = GetString(book, property);
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                meta.ExtraData[property] = value;
+            }
+        }
+
+        if (book.TryGetProperty("genres", out var genres) && genres.ValueKind == JsonValueKind.Array)
+        {
+            meta.Genres = string.Join(", ", genres.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()));
+        }
+
+        if (book.TryGetProperty("ratings", out var ratings) && ServarrRatingsJsonParser.TryGetRating(ratings, out var rating))
+        {
+            meta.Rating = rating;
+        }
+
+        if (book.TryGetProperty("images", out var images) && images.ValueKind == JsonValueKind.Array)
+        {
+            PopulateImages(conn, baseUrl, images, meta);
+        }
+
+        return meta;
+    }
+
+    private static string GetString(JsonElement element, string property)
+    {
+        return element.ValueKind == JsonValueKind.Object &&
+            element.TryGetProperty(property, out var value) &&
+            value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+    }
+
     private async Task<MediaMetadata> LookupFromArrAsync(ArrConnectionDefinition conn, string title, int year = 0)
     {
         if (string.IsNullOrWhiteSpace(conn.Url))
@@ -760,9 +868,11 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         var baseUrl = conn.Url.TrimEnd('/');
         var isMovie = string.Equals(conn.ArrType, "Radarr", StringComparison.OrdinalIgnoreCase);
         var isMusic = string.Equals(conn.ArrType, "Lidarr", StringComparison.OrdinalIgnoreCase);
+        var isReadarr = string.Equals(conn.ArrType, "Readarr", StringComparison.OrdinalIgnoreCase);
 
         var endpoint = isMovie ? $"{baseUrl}/api/v3/movie/lookup?term={Uri.EscapeDataString(title)}" :
             isMusic ? $"{baseUrl}/api/v1/search?term={Uri.EscapeDataString(title)}" :
+            isReadarr ? $"{baseUrl}/api/v1/book/lookup?term={Uri.EscapeDataString(title)}" :
             $"{baseUrl}/api/v3/series/lookup?term={Uri.EscapeDataString(title)}";
 
         using var req = new HttpRequestMessage(HttpMethod.Get, endpoint);
@@ -797,6 +907,29 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
             var itemTitle = item.TryGetProperty("title", out var tProp) && tProp.ValueKind == JsonValueKind.String
                 ? tProp.GetString()
                 : string.Empty;
+            var candidateTitles = new List<string> { itemTitle };
+            if (isMusic)
+            {
+                AddNestedString(candidateTitles, item, "album", "title");
+                AddNestedString(candidateTitles, item, "album", "albumName");
+                AddNestedString(candidateTitles, item, "artist", "artistName");
+                AddNestedString(candidateTitles, item, "artist", "name");
+            }
+
+            if (isReadarr)
+            {
+                var authorTitles = new List<string>();
+                AddNestedString(authorTitles, item, "author", "authorName");
+                AddNestedString(authorTitles, item, "author", "name");
+                candidateTitles.AddRange(authorTitles);
+                foreach (var authorTitle in authorTitles)
+                {
+                    if (!string.IsNullOrWhiteSpace(itemTitle))
+                    {
+                        candidateTitles.Add($"{authorTitle} {itemTitle}");
+                    }
+                }
+            }
 
             var itemYear = item.TryGetProperty("year", out var yProp) && yProp.ValueKind == JsonValueKind.Number
                 ? yProp.GetInt32()
@@ -804,15 +937,24 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
 
             var score = 0;
 
-            if (!string.IsNullOrWhiteSpace(itemTitle) && !string.IsNullOrWhiteSpace(title))
+            if (!string.IsNullOrWhiteSpace(title))
             {
-                if (string.Equals(itemTitle, title, StringComparison.OrdinalIgnoreCase))
+                foreach (var candidateTitle in candidateTitles.Where(t => !string.IsNullOrWhiteSpace(t)))
                 {
-                    score += 100;
-                }
-                else if (string.Equals(CleanTitle(itemTitle), CleanTitle(title), StringComparison.OrdinalIgnoreCase))
-                {
-                    score += 80;
+                    if (string.Equals(candidateTitle, title, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score = Math.Max(score, 100);
+                    }
+                    else if (string.Equals(CleanTitle(candidateTitle), CleanTitle(title), StringComparison.OrdinalIgnoreCase))
+                    {
+                        score = Math.Max(score, 80);
+                    }
+                    else if ((isMusic || isReadarr) &&
+                        (CleanTitle(title).Contains(CleanTitle(candidateTitle), StringComparison.OrdinalIgnoreCase) ||
+                         CleanTitle(candidateTitle).Contains(CleanTitle(title), StringComparison.OrdinalIgnoreCase)))
+                    {
+                        score = Math.Max(score, 80);
+                    }
                 }
             }
 
@@ -865,6 +1007,11 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
             return lidarrMeta;
         }
 
+        if (isReadarr)
+        {
+            return ParseBookMetadata(conn, chosen);
+        }
+
         var meta = new MediaMetadata
         {
             Title = chosen.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : title,
@@ -912,6 +1059,15 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         meta.Cast = ExtractCast(chosen);
 
         return meta;
+    }
+
+    private static void AddNestedString(List<string> values, JsonElement item, string parentProperty, string property)
+    {
+        if (item.TryGetProperty(parentProperty, out var parent) && parent.ValueKind == JsonValueKind.Object &&
+            parent.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String)
+        {
+            values.Add(value.GetString());
+        }
     }
 
     private static List<string> ExtractCast(JsonElement element)

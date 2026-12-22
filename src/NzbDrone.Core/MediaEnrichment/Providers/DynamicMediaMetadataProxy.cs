@@ -175,101 +175,46 @@ public class DynamicMediaMetadataProxy : IMediaMetadataService, IMediaMetadataMa
     public async Task<MediaMetadata> FetchMetadataAsync(string title, string category = null, int? year = null, string infoHash = null, string mediaFilePath = null, Action<MediaMetadata> onPartial = null)
     {
         var provider = Volatile.Read(ref this.activeProvider);
+        var requestedMediaType = MediaTypeClassifier.GetMediaType(MediaTypeClassifier.GuessArrType(category, title));
+        var hasArrCategory = MediaTypeClassifier.HasArrCategory(category);
         if (provider != null)
         {
             MediaMetadata result = null;
-            try
-            {
-                result = await provider.FetchMetadataAsync(title, category, year, infoHash, mediaFilePath);
-                this.NotifyArtwork(result, onPartial);
-                if (result != null &&
-                    !string.IsNullOrEmpty(result.PosterUrl) &&
-                    !string.IsNullOrEmpty(result.Overview))
-                {
-                    return result;
-                }
-            }
-            catch (Exception ex)
-            {
-                this.logger.Warn(ex, "Active metadata provider {0} failed for {1}", provider.ProviderId, title);
-            }
+            var providersToTry = hasArrCategory
+                ? new[] { provider }.Concat(this.availableProviders.Where(p => p != provider))
+                : this.availableProviders.Where(p => string.Equals(p.ProviderId, "LocalNFO", StringComparison.OrdinalIgnoreCase));
 
-            foreach (var fallback in this.availableProviders.Where(p => p != provider))
+            foreach (var candidateProvider in providersToTry)
             {
                 try
                 {
-                    var fallbackResult = await fallback.FetchMetadataAsync(title, category, year, infoHash, mediaFilePath);
-                    if (HasEnrichedMetadata(fallbackResult))
+                    var candidateResult = await candidateProvider.FetchMetadataAsync(title, category, year, infoHash, mediaFilePath);
+                    if (!IsCompatibleMediaType(candidateResult, requestedMediaType))
                     {
-                        if (result == null || IsEmptyPlaceholder(result))
-                        {
-                            if (result != null)
-                            {
-                                if (string.IsNullOrEmpty(fallbackResult.Title) && !string.IsNullOrEmpty(result.Title))
-                                {
-                                    fallbackResult.Title = result.Title;
-                                }
+                        this.logger.Debug("Ignoring incompatible metadata from provider {0} for {1}: requested {2}, received {3}", candidateProvider.ProviderId, title, requestedMediaType, candidateResult?.MediaType);
+                        continue;
+                    }
 
-                                if (fallbackResult.Year <= 0 && result.Year > 0)
-                                {
-                                    fallbackResult.Year = result.Year;
-                                }
+                    this.NotifyArtwork(candidateResult, onPartial);
+                    if (candidateResult != null &&
+                        !string.IsNullOrEmpty(candidateResult.PosterUrl) &&
+                        !string.IsNullOrEmpty(candidateResult.Overview))
+                    {
+                        return candidateResult;
+                    }
 
-                                if (string.IsNullOrEmpty(fallbackResult.MediaType) && !string.IsNullOrEmpty(result.MediaType))
-                                {
-                                    fallbackResult.MediaType = result.MediaType;
-                                }
-                            }
-
-                            result = fallbackResult;
-                        }
-                        else
-                        {
-                            result.PosterUrl ??= fallbackResult.PosterUrl;
-                            result.BackdropUrl ??= fallbackResult.BackdropUrl;
-                            result.BannerUrl ??= fallbackResult.BannerUrl;
-                            if (string.IsNullOrEmpty(result.Overview))
-                            {
-                                result.Overview = fallbackResult.Overview;
-                            }
-
-                            if (result.Rating <= 0)
-                            {
-                                result.Rating = fallbackResult.Rating;
-                            }
-
-                            if (string.IsNullOrEmpty(result.Genres))
-                            {
-                                result.Genres = fallbackResult.Genres;
-                            }
-
-                            result.ImdbId ??= fallbackResult.ImdbId;
-                            result.TmdbId ??= fallbackResult.TmdbId;
-                            result.TvdbId ??= fallbackResult.TvdbId;
-                            result.MusicBrainzId ??= fallbackResult.MusicBrainzId;
-                            result.ArtistName ??= fallbackResult.ArtistName;
-                            result.AlbumTitle ??= fallbackResult.AlbumTitle;
-                            if (result.ArrMediaId <= 0 && fallbackResult.ArrMediaId > 0)
-                            {
-                                result.ArrMediaId = fallbackResult.ArrMediaId;
-                            }
-
-                            if ((result.Cast == null || result.Cast.Count == 0) && fallbackResult.Cast != null && fallbackResult.Cast.Count > 0)
-                            {
-                                result.Cast = fallbackResult.Cast;
-                            }
-                        }
-
-                        this.NotifyArtwork(result, onPartial);
-                        if (!string.IsNullOrEmpty(result.PosterUrl) && !string.IsNullOrEmpty(result.Overview))
-                        {
-                            return result;
-                        }
+                    if (result == null || IsEmptyPlaceholder(result))
+                    {
+                        result = candidateResult;
+                    }
+                    else if (candidateResult != null && HasEnrichedMetadata(candidateResult))
+                    {
+                        MergeMetadata(result, candidateResult);
                     }
                 }
                 catch (Exception ex)
                 {
-                    this.logger.Debug(ex, "Fallback provider {0} failed for {1}", fallback.ProviderId, title);
+                    this.logger.Debug(ex, "Metadata provider {0} failed for {1}", candidateProvider.ProviderId, title);
                 }
             }
 
@@ -323,6 +268,39 @@ public class DynamicMediaMetadataProxy : IMediaMetadataService, IMediaMetadataMa
     internal static bool IsEmptyPlaceholder(MediaMetadata m)
     {
         return m == null || !HasEnrichedMetadata(m);
+    }
+
+    private static bool IsCompatibleMediaType(MediaMetadata metadata, string requestedMediaType)
+    {
+        return metadata == null ||
+            string.Equals(requestedMediaType, MediaTypeClassifier.Unknown, StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(metadata.MediaType) ||
+            string.Equals(metadata.MediaType, requestedMediaType, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void MergeMetadata(MediaMetadata result, MediaMetadata source)
+    {
+        result.PosterUrl ??= source.PosterUrl;
+        result.BackdropUrl ??= source.BackdropUrl;
+        result.BannerUrl ??= source.BannerUrl;
+        result.Overview = string.IsNullOrEmpty(result.Overview) ? source.Overview : result.Overview;
+        result.Rating = result.Rating > 0 ? result.Rating : source.Rating;
+        result.Genres = string.IsNullOrEmpty(result.Genres) ? source.Genres : result.Genres;
+        result.ImdbId ??= source.ImdbId;
+        result.TmdbId ??= source.TmdbId;
+        result.TvdbId ??= source.TvdbId;
+        result.MusicBrainzId ??= source.MusicBrainzId;
+        result.ArtistName ??= source.ArtistName;
+        result.AlbumTitle ??= source.AlbumTitle;
+        if (result.ArrMediaId <= 0 && source.ArrMediaId > 0)
+        {
+            result.ArrMediaId = source.ArrMediaId;
+        }
+
+        if ((result.Cast == null || result.Cast.Count == 0) && source.Cast != null && source.Cast.Count > 0)
+        {
+            result.Cast = source.Cast;
+        }
     }
 
     public void Handle(ConfigSavedEvent message)

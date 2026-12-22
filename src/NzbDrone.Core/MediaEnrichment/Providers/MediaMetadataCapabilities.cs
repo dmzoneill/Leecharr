@@ -10,6 +10,8 @@ public class MediaMetadataCapabilities
 
     public bool SupportsMusic { get; set; }
 
+    public bool SupportsBooks { get; set; }
+
     public bool SupportsPosters { get; set; }
 
     public bool SupportsFanart { get; set; }

@@ -123,6 +123,12 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
 
         var existing = torrent.Id > 0 ? this.repository.GetByTorrentId(torrent.Id) : null;
         var metadata = existing ?? new TorrentMediaMetadata { TorrentId = torrent.Id };
+        var requestedArrType = GuessArrType(torrent.Category, torrent.Name);
+        if (metadata != null && !string.Equals(requestedArrType, MediaTypeClassifier.Unknown, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(metadata.ArrType, requestedArrType, StringComparison.OrdinalIgnoreCase))
+        {
+            ClearCrossMediaMetadata(metadata, requestedArrType);
+        }
 
         // 1. Inspect container metadata if local file is available
         if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
@@ -277,9 +283,14 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
                         metadata.TvdbId = dynamicMeta.TvdbId;
                     }
 
-                    if (!string.IsNullOrEmpty(dynamicMeta.MediaType))
+                    var expectedArrType = MediaTypeClassifier.GuessArrType(torrent.Category, torrent.Name);
+                    if (!string.Equals(expectedArrType, MediaTypeClassifier.Unknown, StringComparison.OrdinalIgnoreCase))
                     {
-                        metadata.ArrType = dynamicMeta.MediaType;
+                        metadata.ArrType = expectedArrType;
+                    }
+                    else if (string.IsNullOrWhiteSpace(metadata.ArrType) && !string.IsNullOrEmpty(dynamicMeta.MediaType))
+                    {
+                        metadata.ArrType = MediaTypeClassifier.GetArrTypeFromMediaType(dynamicMeta.MediaType);
                     }
 
                     if (dynamicMeta.ArrMediaId > 0)
@@ -642,6 +653,14 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
                     continue;
                 }
 
+                var requestedArrType = GuessArrType(torrent.Category, torrent.Name);
+                if (!string.Equals(requestedArrType, MediaTypeClassifier.Unknown, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(metadata.ArrType, requestedArrType, StringComparison.OrdinalIgnoreCase))
+                {
+                    needsEnrich.Add(torrent);
+                    continue;
+                }
+
                 this.RestoreCachedArtworkPaths(metadata);
                 if (HasLocalFile(metadata.PosterLocalPath))
                 {
@@ -788,7 +807,7 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
 
         if (!string.IsNullOrWhiteSpace(metadata.TvdbId))
         {
-            return "tvdb:" + metadata.TvdbId.Trim();
+            return "tvdb:" + (metadata.ArrType?.Trim() ?? MediaTypeClassifier.Unknown) + ":" + metadata.TvdbId.Trim();
         }
 
         if (metadata.ArrMediaId > 0 && !string.IsNullOrWhiteSpace(metadata.ArrType))
@@ -1171,28 +1190,31 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
 
     private static string GuessArrType(string category, string name)
     {
-        var cat = (category ?? string.Empty).ToLowerInvariant();
-        if (cat.Contains("book") || cat.Contains("readarr") || cat.Contains("ebook") || cat.Contains("audiobook"))
-        {
-            return "Readarr";
-        }
+        return MediaTypeClassifier.GuessArrType(category, name);
+    }
 
-        if (cat.Contains("movie") || cat.Contains("radarr") || cat.Contains("film") || cat.Contains("cinema"))
-        {
-            return "Radarr";
-        }
-
-        if (cat.Contains("tv") || cat.Contains("sonarr") || cat.Contains("show") || cat.Contains("season") || cat.Contains("series") || cat.Contains("episode") || cat.Contains("anime"))
-        {
-            return "Sonarr";
-        }
-
-        if (cat.Contains("music") || cat.Contains("lidarr") || cat.Contains("album") || cat.Contains("flac") || cat.Contains("audio"))
-        {
-            return "Lidarr";
-        }
-
-        return "Unknown";
+    private static void ClearCrossMediaMetadata(TorrentMediaMetadata metadata, string requestedArrType)
+    {
+        metadata.ArrType = requestedArrType;
+        metadata.ArrMediaId = 0;
+        metadata.Title = string.Empty;
+        metadata.Year = 0;
+        metadata.Overview = null;
+        metadata.PosterUrl = null;
+        metadata.PosterLocalPath = null;
+        metadata.BackdropUrl = null;
+        metadata.BackdropLocalPath = null;
+        metadata.BannerUrl = null;
+        metadata.BannerLocalPath = null;
+        metadata.Genres = null;
+        metadata.Rating = 0;
+        metadata.ImdbId = null;
+        metadata.TmdbId = null;
+        metadata.TvdbId = null;
+        metadata.MusicBrainzId = null;
+        metadata.ArtistName = null;
+        metadata.AlbumTitle = null;
+        metadata.Cast = null;
     }
 
     private static void DeleteLocalFile(string path)

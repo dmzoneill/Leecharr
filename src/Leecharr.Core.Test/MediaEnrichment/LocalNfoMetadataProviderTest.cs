@@ -51,6 +51,20 @@ public class LocalNfoMetadataProviderTest
         metadata.MediaType.Should().Be(expectedMediaType);
     }
 
+    [TestCase("books", "Frank.Herbert-Dune.epub")]
+    [TestCase("readarr-ebooks", "Stephen.King-The.Shining.mobi")]
+    [TestCase("", "J.R.R.Tolkien-The.Hobbit.m4b")]
+    public async Task FetchMetadataAsync_WhenBookReleaseIsProvided_ClassifiesAsBook(
+        string category, string releaseName)
+    {
+        var metadata = await this.provider.FetchMetadataAsync(releaseName, category);
+
+        metadata.Should().NotBeNull();
+        metadata!.MediaType.Should().Be("Book");
+        metadata.Title.Should().NotContain("Movie");
+        metadata.Title.Should().NotContain("TV");
+    }
+
     [TestCase("Galaxy.S10.Review", "Galaxy S10 Review", "Movie")]
     [TestCase("Product.S8.1080p", "Product S8", "Movie")]
     public async Task FetchMetadataAsync_BareSeasonTokenWithoutEpisode_ClassifiedAsMovie(

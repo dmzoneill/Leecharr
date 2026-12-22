@@ -302,6 +302,63 @@ public class ServarrSyncMetadataProviderTest
     }
 
     [Test]
+    public async Task FetchMetadataAsync_WhenTargetingReadarr_UsesBookLookupAndParsesBook()
+    {
+        string requestedUri = null!;
+        var handler = new MockHttpMessageHandler(req =>
+        {
+            requestedUri = req.RequestUri!.ToString();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(@"[
+                    {
+                        ""title"": ""Dune"",
+                        ""year"": 1965,
+                        ""overview"": ""A science fiction novel."",
+                        ""id"": 42,
+                        ""author"": { ""authorName"": ""Frank Herbert"" },
+                        ""isbn13"": ""9780441172719"",
+                        ""images"": [ { ""coverType"": ""cover"", ""remoteUrl"": ""https://example.com/dune.jpg"" } ]
+                    }
+                ]", Encoding.UTF8, "application/json"),
+            };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var provider = new ServarrSyncMetadataProvider(this.arrRepository, httpClient);
+        var readarr = new ArrConnectionDefinition
+        {
+            Id = 1,
+            Name = "Readarr",
+            ArrType = "Readarr",
+            Url = "http://127.0.0.1:8787",
+            ApiKey = "readarr-key",
+            Enable = true,
+        };
+        var radarr = new ArrConnectionDefinition
+        {
+            Id = 2,
+            Name = "Radarr",
+            ArrType = "Radarr",
+            Url = "http://127.0.0.1:7878",
+            ApiKey = "radarr-key",
+            Enable = true,
+        };
+        this.arrRepository.GetEnabled().Returns(new List<ArrConnectionDefinition> { radarr, readarr });
+
+        var result = await provider.FetchMetadataAsync("Frank.Herbert-Dune.epub", "books");
+
+        result.Should().NotBeNull();
+        result!.MediaType.Should().Be("Book");
+        result.Title.Should().Be("Dune");
+        result.Year.Should().Be(1965);
+        result.ArrMediaId.Should().Be(42);
+        result.ArtistName.Should().Be("Frank Herbert");
+        result.PosterUrl.Should().Be("https://example.com/dune.jpg");
+        requestedUri.Should().Contain("/api/v1/book/lookup?term=");
+    }
+
+    [Test]
     public async Task FetchMetadataAsync_WhenNoEnabledConnections_ReturnsFallbackPlaceholder()
     {
         this.arrRepository.GetEnabled().Returns(new List<ArrConnectionDefinition>());
