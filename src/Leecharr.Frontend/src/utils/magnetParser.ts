@@ -21,7 +21,7 @@ export function validateTorrentFile(file: {
   name: string;
   size: number;
 }): TorrentFileValidationResult {
-  if (!file || !file.name || !file.name.toLowerCase().endsWith(".torrent")) {
+  if (!file.name.toLowerCase().endsWith(".torrent")) {
     return { valid: false, error: "File must have a .torrent extension" };
   }
   if (file.size <= 0) {

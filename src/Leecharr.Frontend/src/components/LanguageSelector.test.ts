@@ -113,9 +113,8 @@ void describe("LanguageSelector & i18n languageTitle", () => {
     const defaultTitle = `Language: ${active.name} (${active.nativeName})`;
     const brokenTitle = "Language Title"; // simulates broken un-interpolated value
     const titleTooltip =
-      brokenTitle &&
-      (brokenTitle.includes(active.name) ||
-        brokenTitle.includes(active.nativeName))
+      brokenTitle.includes(active.name) ||
+      brokenTitle.includes(active.nativeName)
         ? brokenTitle
         : defaultTitle;
 
