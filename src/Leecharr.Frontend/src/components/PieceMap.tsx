@@ -7,7 +7,10 @@ import React, {
 } from "react";
 import { useTranslation } from "../i18n";
 import { formatBytes } from "../utils/formatters";
-import { useTorrentStore } from "../stores/useTorrentStore";
+import {
+  useTorrentStore,
+  type PieceMapData,
+} from "../stores/useTorrentStore";
 import { useTorrentFiles } from "../api/hooks";
 import type { TorrentFileInfo } from "../api/types";
 import {
@@ -168,13 +171,19 @@ export function PieceMap({
   const activeFileIndex =
     hoveredFileIndex !== null ? hoveredFileIndex : selectedFileIndex;
   const activeFileBoundary =
-    activeFileIndex !== null && fileBoundaries[activeFileIndex]
-      ? fileBoundaries[activeFileIndex]
+    activeFileIndex !== null
+      ? (fileBoundaries.find((_boundary, idx) => idx === activeFileIndex) ??
+        null)
       : null;
 
   // Subscribe to live SignalR piece map bitmap updates with version counter
-  const livePieceData = useTorrentStore((state) =>
-    torrentId ? state.pieceMaps[torrentId] : undefined,
+  const livePieceData = useTorrentStore(
+    (state): PieceMapData | undefined =>
+      torrentId
+        ? (Object.getOwnPropertyDescriptor(state.pieceMaps, torrentId)?.value as
+            | PieceMapData
+            | undefined)
+        : undefined,
   );
   const liveBitfield = livePieceData?.bitfield;
   const liveVersion = livePieceData?.version ?? 0;
@@ -284,8 +293,7 @@ export function PieceMap({
 
     if (currentBlocks.length > 0) {
       const numBlocks = currentBlocks.length;
-      for (let i = 0; i < numBlocks; i++) {
-        const b = currentBlocks[i];
+      for (const [i, b] of currentBlocks.entries()) {
         const x0 = (i / numBlocks) * availWidth;
         const x1 = ((i + 1) / numBlocks) * availWidth;
         const blockW = Math.max(0.5, x1 - x0);
@@ -440,8 +448,10 @@ export function PieceMap({
     const startIdx = startRow * cols;
     const endIdx = Math.min(currentBlocks.length - 1, (endRow + 1) * cols - 1);
 
-    for (let i = startIdx; i <= endIdx; i++) {
-      const b = currentBlocks[i];
+    for (const [offset, b] of currentBlocks
+      .slice(startIdx, endIdx + 1)
+      .entries()) {
+      const i = startIdx + offset;
       if (!b) continue;
       const col = i % cols;
       const row = Math.floor(i / cols);
@@ -669,8 +679,8 @@ export function PieceMap({
   };
 
   const hoveredBlock =
-    hoveredIndex !== null && displayBlocks[hoveredIndex]
-      ? displayBlocks[hoveredIndex]
+    hoveredIndex !== null
+      ? (displayBlocks.find((_block, idx) => idx === hoveredIndex) ?? null)
       : null;
 
   const hoveredFiles = hoveredBlock ? getFilesForBlock(hoveredBlock) : [];
