@@ -354,7 +354,7 @@ export function MediaPlayerModal({
           ];
           const currentIdx = options.indexOf(activeSubtitleTrackId);
           const nextIdx = (currentIdx + 1) % options.length;
-          const nextVal = options[nextIdx];
+          const [nextVal] = options.slice(nextIdx, nextIdx + 1);
           handleSubtitleChange(String(nextVal));
         }
         return;
@@ -365,9 +365,10 @@ export function MediaPlayerModal({
         e.preventDefault();
         const currentRate = media.playbackRate;
         let nextRate = SPEED_STEPS[0];
-        for (let i = SPEED_STEPS.length - 1; i >= 0; i--) {
-          if (SPEED_STEPS[i] < currentRate - 0.05) {
-            nextRate = SPEED_STEPS[i];
+        // Walk the steps from fastest to slowest, as the old reverse loop did.
+        for (const step of [...SPEED_STEPS].reverse()) {
+          if (step < currentRate - 0.05) {
+            nextRate = step;
             break;
           }
         }
@@ -378,9 +379,9 @@ export function MediaPlayerModal({
         e.preventDefault();
         const currentRate = media.playbackRate;
         let nextRate = SPEED_STEPS[SPEED_STEPS.length - 1];
-        for (let i = 0; i < SPEED_STEPS.length; i++) {
-          if (SPEED_STEPS[i] > currentRate + 0.05) {
-            nextRate = SPEED_STEPS[i];
+        for (const step of SPEED_STEPS) {
+          if (step > currentRate + 0.05) {
+            nextRate = step;
             break;
           }
         }
@@ -437,7 +438,10 @@ export function MediaPlayerModal({
     >
       <style>{`
         .media-player-dialog video::cue {
-          font-size: ${fontSizes[subtitleSize]};
+          font-size: ${
+            Object.entries(fontSizes).find(([size]) => size === subtitleSize)?.[1] ??
+            fontSizes.medium
+          };
           background-color: rgba(0, 0, 0, 0.75);
           color: #ffffff;
           line-height: 1.3;
