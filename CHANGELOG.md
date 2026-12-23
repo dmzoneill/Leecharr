@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.44](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.44) - 2026-12-23
+
+### 🐛 Bug Fixes
+- fix(codacy): resolve object-injection findings in PieceMap (#1990)
+- fix(codacy): resolve object-injection and dynamic-delete findings in useTorrentStore (#1989)
+
 ## [v3.0.43](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.43) - 2026-12-22
 
 ### 🐛 Bug Fixes
