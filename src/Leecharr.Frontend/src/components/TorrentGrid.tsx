@@ -16,13 +16,13 @@ import {
 } from "../utils/torrentListSelection";
 import { useTorrentStore, applyTelemetry } from "../stores/useTorrentStore";
 import { useTranslation } from "../i18n";
+import { useAnnounceFeedback } from "../hooks/useAnnounceFeedback";
 import TorrentContextMenu from "./TorrentContextMenu";
 import {
   useStartSeeding,
   useStopSeeding,
   useDeleteTorrent,
   useUpdateTorrent,
-  useAnnounceTorrent,
   useRecheckTorrent,
   useMoveTorrentQueue,
   useMoveTorrentQueueBatch,
@@ -556,10 +556,10 @@ export const TorrentGrid: React.FC<TorrentGridProps> = ({
   const stopSeeding = useStopSeeding();
   const deleteTorrent = useDeleteTorrent();
   const updateTorrent = useUpdateTorrent();
-  const announceTorrent = useAnnounceTorrent();
   const recheckTorrent = useRecheckTorrent();
   const moveTorrentQueue = useMoveTorrentQueue();
   const moveTorrentQueueBatch = useMoveTorrentQueueBatch();
+  const { announceOne, announceMany } = useAnnounceFeedback(torrents);
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const closeContextMenu = useCallback(() => { setContextMenu(null); }, []);
@@ -817,7 +817,7 @@ export const TorrentGrid: React.FC<TorrentGridProps> = ({
           onStart={(id) => { if (onResume) { onResume(id); } else { startSeeding.mutate(id); } }}
           onStop={(id) => { if (onPause) { onPause(id); } else { stopSeeding.mutate(id); } }}
           onUpdate={(tor) => { updateTorrent.mutate(tor); }}
-          onAnnounce={(id) => { announceTorrent.mutate(id); }}
+          onAnnounce={announceOne}
           onRecheck={(id) => { recheckTorrent.mutate(id); }}
           onDelete={(payload) => { if (onDelete) { onDelete(payload); } else { deleteTorrent.mutate(payload); } }
           }
@@ -828,8 +828,7 @@ export const TorrentGrid: React.FC<TorrentGridProps> = ({
           onBatchStop={(ids) => { ids.forEach((id) => { if (onPause) { onPause(id); } else { stopSeeding.mutate(id); } },
             ); }
           }
-          onBatchAnnounce={(ids) => { ids.forEach((id) => { announceTorrent.mutate(id); }); }
-          }
+          onBatchAnnounce={announceMany}
           onBatchRecheck={(ids) => { ids.forEach((id) => { recheckTorrent.mutate(id); }); }
           }
           onBatchDelete={(payload) => {

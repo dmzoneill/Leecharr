@@ -342,8 +342,11 @@ export function useAnnounceTorrent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => apiClient.post(`/torrent/${id}/announce`),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       void queryClient.invalidateQueries({ queryKey: ["torrents"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["torrents", id, "peers"],
+      });
     },
   });
 }

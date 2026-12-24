@@ -12,7 +12,6 @@ import {
   useStopSeeding,
   useDeleteTorrent,
   useUpdateTorrent,
-  useAnnounceTorrent,
   useRecheckTorrent,
   useMoveTorrentQueue,
   useMoveTorrentQueueBatch,
@@ -36,6 +35,7 @@ import type { Torrent, DownloadHistoryEntry, ArrConnection } from "../api/types"
 import { filterTorrents } from "../utils/filterUtils";
 import { computeTorrentListClickSelection } from "../utils/torrentListSelection";
 import { useTranslation } from "../i18n";
+import { useAnnounceFeedback } from "../hooks/useAnnounceFeedback";
 import {
   type ColumnKey,
   type ColumnDef,
@@ -1177,10 +1177,10 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
   const stopSeeding = useStopSeeding();
   const deleteTorrent = useDeleteTorrent();
   const updateTorrent = useUpdateTorrent();
-  const announceTorrent = useAnnounceTorrent();
   const recheckTorrent = useRecheckTorrent();
   const moveTorrentQueue = useMoveTorrentQueue();
   const moveTorrentQueueBatch = useMoveTorrentQueueBatch();
+  const { announceOne, announceMany } = useAnnounceFeedback(propTorrents || []);
 
   const [internalSortState, setInternalSortState] = useState<{
     sortKey: ColumnKey | null;
@@ -1886,7 +1886,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
               : [];
         if (targetIds.length > 0) {
           e.preventDefault();
-          targetIds.forEach((id) => { announceTorrent.mutate(id); });
+          announceMany(targetIds);
           return;
         }
       }
@@ -2020,7 +2020,8 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
     moveTorrentQueue,
     moveTorrentQueueBatch,
     recheckTorrent,
-    announceTorrent,
+    announceOne,
+    announceMany,
   ]);
 
   const virtualRows = rowVirtualizer.getVirtualItems();
@@ -2318,7 +2319,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
           onStart={(id) => { if (onResume) { onResume(id); } else { startSeeding.mutate(id); } }}
           onStop={(id) => { if (onPause) { onPause(id); } else { stopSeeding.mutate(id); } }}
           onUpdate={(tor) => { updateTorrent.mutate(tor); }}
-          onAnnounce={(id) => { announceTorrent.mutate(id); }}
+          onAnnounce={announceOne}
           onRecheck={(id) => { recheckTorrent.mutate(id); }}
           onDelete={(payload) => { if (onDelete) { onDelete(payload); } else { deleteTorrent.mutate(payload); } }
           }
@@ -2329,8 +2330,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
           onBatchStop={(ids) => { ids.forEach((id) => { if (onPause) { onPause(id); } else { stopSeeding.mutate(id); } },
             ); }
           }
-          onBatchAnnounce={(ids) => { ids.forEach((id) => { announceTorrent.mutate(id); }); }
-          }
+          onBatchAnnounce={announceMany}
           onBatchRecheck={(ids) => { ids.forEach((id) => { recheckTorrent.mutate(id); }); }
           }
           onBatchDelete={(payload) => {
