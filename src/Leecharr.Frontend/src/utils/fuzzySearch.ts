@@ -32,7 +32,7 @@ export function parseSearchQuery(rawQuery: string): ParsedQuery {
   }
 
   const prefixMatch = trimmed.match(
-    /^(tor(?:rents?)?|nav(?:igation)?|act(?:ions?)?|set(?:tings?)?):\s*(\S.*)?$/i,
+    /^(tor(?:rents?)?|nav(?:igation)?|act(?:ions?)?|set(?:tings?)?):\s*(.*)$/i,
   );
   if (prefixMatch) {
     const prefix = prefixMatch[1].toLowerCase();

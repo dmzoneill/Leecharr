@@ -212,4 +212,82 @@ void describe("fuzzySearch: filterAndRankItems", () => {
     assert.equal(results.length, sampleItems.length);
     assert.equal(results[0].id, sampleItems[0].id);
   });
+
+  void it("should return the category with an empty query for a prefix with nothing after it", () => {
+    const emptyPrefixes: [string, string][] = [
+      ["tor:", "Torrents"],
+      ["torrent:", "Torrents"],
+      ["torrents:", "Torrents"],
+      ["nav:", "Navigation"],
+      ["navigation:", "Navigation"],
+      ["act:", "Actions"],
+      ["action:", "Actions"],
+      ["actions:", "Actions"],
+      ["set:", "Settings"],
+      ["setting:", "Settings"],
+      ["settings:", "Settings"],
+    ];
+    for (const [prefix, category] of emptyPrefixes) {
+      assert.deepEqual(
+        parseSearchQuery(prefix),
+        { category, query: "" },
+        prefix,
+      );
+      assert.deepEqual(
+        parseSearchQuery(prefix + "   "),
+        { category, query: "" },
+        prefix + "   ",
+      );
+      assert.deepEqual(
+        parseSearchQuery(prefix.toUpperCase()),
+        { category, query: "" },
+        prefix.toUpperCase(),
+      );
+      assert.deepEqual(
+        parseSearchQuery("  " + prefix.toUpperCase() + " \t"),
+        { category, query: "" },
+        "  " + prefix.toUpperCase() + " \t",
+      );
+    }
+  });
+
+  void it("should still parse the text after every prefix spelling", () => {
+    assert.deepEqual(parseSearchQuery("torrent: ubuntu"), {
+      category: "Torrents",
+      query: "ubuntu",
+    });
+    assert.deepEqual(parseSearchQuery("NAVIGATION: dashboard"), {
+      category: "Navigation",
+      query: "dashboard",
+    });
+    assert.deepEqual(parseSearchQuery("action:   probe"), {
+      category: "Actions",
+      query: "probe",
+    });
+    assert.deepEqual(parseSearchQuery("actions: probe"), {
+      category: "Actions",
+      query: "probe",
+    });
+    assert.deepEqual(parseSearchQuery("setting: bittorrent"), {
+      category: "Settings",
+      query: "bittorrent",
+    });
+    assert.deepEqual(parseSearchQuery("SETTINGS: bittorrent  "), {
+      category: "Settings",
+      query: "bittorrent",
+    });
+  });
+
+  void it("should list every item of a category for a prefix with nothing after it", () => {
+    const torrents = filterAndRankItems(sampleItems, "tor:");
+    assert.deepEqual(
+      torrents.map((r) => r.id),
+      ["tor-fedora", "tor-ubuntu"],
+    );
+    const navigation = filterAndRankItems(sampleItems, "NAV:  ");
+    assert.deepEqual(
+      navigation.map((r) => r.id),
+      ["nav-dash", "nav-tb"],
+    );
+  });
 });
