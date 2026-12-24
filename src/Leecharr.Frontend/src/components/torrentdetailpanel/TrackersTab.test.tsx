@@ -93,8 +93,7 @@ class MiniNode extends MiniEventTarget {
     const index = parent.childNodes.indexOf(this);
     const siblingIndex = index + offset;
     return siblingIndex >= 0
-      ? (parent.childNodes.slice(siblingIndex, siblingIndex + 1).shift() ??
-          null)
+      ? (parent.childNodes.slice(siblingIndex, siblingIndex + 1).shift() ?? null)
       : null;
   }
 
@@ -209,7 +208,11 @@ class MiniComment extends MiniNode {
   set textContent(_value: string) {}
 }
 
-export class MiniDomElement extends MiniNode {
+export class MiniDomElement extends MiniNode {}
+
+// React checks `instanceof` against these constructors.
+class MiniHtmlElement extends MiniDomElement {}
+class MiniDomElementCtor extends MiniDomElement {}
   attributes = new Map<string, string>();
   style: Record<string, string> = {};
   namespaceURI = "http://www.w3.org/1999/xhtml";
@@ -324,10 +327,7 @@ export class MiniDomElement extends MiniNode {
     const out: MiniDomElement[] = [];
     const walk = (node: MiniNode) => {
       for (const child of node.childNodes) {
-        if (
-          child.nodeType === 1 &&
-          matches(child as MiniDomElement, selector)
-        ) {
+        if (child.nodeType === 1 && matches(child as MiniDomElement, selector)) {
           out.push(child as MiniDomElement);
         }
         walk(child);
@@ -501,8 +501,8 @@ export function installMiniDom() {
   Object.assign(win, timers, {
     document: doc,
     Node: MiniNode,
-    Element: MiniDomElement,
-    HTMLElement: MiniDomElement,
+    Element: MiniDomElementCtor,
+    HTMLElement: MiniHtmlElement,
     HTMLIFrameElement: class {},
     SVGElement: class {},
     Event: MiniEvent,
@@ -535,8 +535,8 @@ export function installMiniDom() {
     window: win,
     document: doc,
     navigator: win.navigator,
-    HTMLElement: MiniDomElement,
-    Element: MiniDomElement,
+    HTMLElement: MiniHtmlElement,
+    Element: MiniDomElementCtor,
     Node: MiniNode,
     getComputedStyle: win.getComputedStyle,
     requestAnimationFrame: win.requestAnimationFrame,
