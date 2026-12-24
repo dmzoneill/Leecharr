@@ -77,11 +77,12 @@ class MiniNode extends MiniEventTarget {
   }
 
   get firstChild(): MiniNode | null {
-    return this.childNodes.find(() => true) ?? null;
+    return this.childNodes.length > 0 ? this.childNodes[0] : null;
   }
 
   get lastChild(): MiniNode | null {
-    return this.childNodes.slice(-1).find(() => true) ?? null;
+    const last = this.childNodes.length - 1;
+    return last >= 0 ? this.childNodes[last] : null;
   }
 
   sibling(offset: number): MiniNode | null {
@@ -90,7 +91,10 @@ class MiniNode extends MiniEventTarget {
       return null;
     }
     const index = parent.childNodes.indexOf(this);
-    return parent.childNodes.find((_, i) => i === index + offset) ?? null;
+    const siblingIndex = index + offset;
+    return siblingIndex >= 0 && siblingIndex < parent.childNodes.length
+      ? parent.childNodes[siblingIndex]
+      : null;
   }
 
   get nextSibling(): MiniNode | null {
@@ -330,7 +334,8 @@ export class MiniElement extends MiniNode {
   }
 
   querySelector(selector: string) {
-    return this.querySelectorAll(selector).find(() => true) ?? null;
+    const found = this.querySelectorAll(selector);
+    return found.length > 0 ? found[0] : null;
   }
 
   dispatchEvent(event: MiniEvent) {
@@ -541,11 +546,11 @@ export function installMiniDom() {
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   for (const [key, value] of Object.entries(globals)) {
-    try {
-      g[key] = value;
-    } catch {
-      Object.defineProperty(g, key, { value, configurable: true });
-    }
+    Object.defineProperty(g, key, {
+      value,
+      configurable: true,
+      writable: true,
+    });
   }
   return { doc, win };
 }
