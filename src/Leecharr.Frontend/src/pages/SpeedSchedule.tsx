@@ -553,7 +553,7 @@ function WeeklyCalendar({
 
   const getScheduleForSlot = useCallback((dayIdx: number, hour: number) => {
     const currentSchedules = schedulesRef.current;
-    const day = DAY_FLAGS[dayIdx];
+    const day = DAY_FLAGS.slice(dayIdx, dayIdx + 1)[0];
     const matching = currentSchedules.filter((s) =>
       isScheduleInSlot(s, hour, day.value),
     );
@@ -600,7 +600,9 @@ function WeeklyCalendar({
     // Either a drag across cells or a single click on an empty cell
     let dayMask = 0;
     for (let i = minD; i <= maxD; i++) {
-      dayMask |= DAY_FLAGS[i].value;
+      for (const day of DAY_FLAGS.slice(i, i + 1)) {
+        dayMask |= day.value;
+      }
     }
     const startTime = `${String(minH).padStart(2, "0")}:00`;
     const endTime =
@@ -715,7 +717,7 @@ function WeeklyCalendar({
   const selectedOverlappingSchedules = selectedRange
     ? schedules.filter((s) => {
         for (let d = selectedRange.minDay; d <= selectedRange.maxDay; d++) {
-          const day = DAY_FLAGS[d];
+          const day = DAY_FLAGS.slice(d, d + 1)[0];
           for (let h = selectedRange.minHour; h <= selectedRange.maxHour; h++) {
             if (isScheduleInSlot(s, h, day.value)) {
               return true;
