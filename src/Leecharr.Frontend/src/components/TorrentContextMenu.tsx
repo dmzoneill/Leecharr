@@ -72,6 +72,28 @@ export function updateTorrentCategory(
   };
 }
 
+export function getEffectiveTorrents(
+  torrent: Torrent | null,
+  selectedTorrents?: Torrent[],
+): Torrent[] {
+  if (selectedTorrents && selectedTorrents.length > 1) {
+    return selectedTorrents;
+  }
+  return torrent ? [torrent] : [];
+}
+
+export function getQueueControlState(
+  queueOrderMode: string | undefined,
+  manualOrderTooltip: string,
+  enabledTitle: string,
+): { disabled: boolean; title: string } {
+  const manual = (queueOrderMode || "Automatic").toLowerCase() === "manual";
+  return {
+    disabled: !manual,
+    title: manual ? enabledTitle : manualOrderTooltip,
+  };
+}
+
 const getAdjustedPosition = (x: number, y: number) => {
   const menuWidth = 200;
   const menuHeight = 450;
@@ -131,11 +153,13 @@ export function TorrentContextMenu({
   const { data: history } = useDownloadHistory();
   const { data: arrConnections } = useArrConnections();
   const { data: btConfig } = useBitTorrentConfig();
-  const manualQueueOrder =
-    (btConfig?.queueOrderMode || "Automatic").toLowerCase() === "manual";
-  const queueMoveTitle = manualQueueOrder
-    ? undefined
-    : t("torrents.contextMenu.manualOrderRequired");
+  const queueControlState = getQueueControlState(
+    btConfig?.queueOrderMode,
+    t("torrents.contextMenu.manualOrderRequired"),
+    "",
+  );
+  const manualQueueOrder = !queueControlState.disabled;
+  const queueMoveTitle = manualQueueOrder ? undefined : queueControlState.title;
 
   const { left, top, flipSubmenu } = getAdjustedPosition(x, y);
 
@@ -164,12 +188,10 @@ export function TorrentContextMenu({
   }
 
   // Determine effective torrents: if multiple are selected, use them; otherwise fallback to single right-clicked torrent
-  const effectiveTorrents = useMemo(() => {
-    if (selectedTorrents && selectedTorrents.length > 1) {
-      return selectedTorrents;
-    }
-    return torrent ? [torrent] : [];
-  }, [selectedTorrents, torrent]);
+  const effectiveTorrents = useMemo(
+    () => getEffectiveTorrents(torrent, selectedTorrents),
+    [selectedTorrents, torrent],
+  );
 
   const isMulti = effectiveTorrents.length > 1;
   const count = effectiveTorrents.length;

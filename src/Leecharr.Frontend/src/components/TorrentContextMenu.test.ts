@@ -4,6 +4,8 @@ import {
   updateTorrentCategory,
   getPackageExportUrl,
   buildMagnetLink,
+  getEffectiveTorrents,
+  getQueueControlState,
 } from "./TorrentContextMenu";
 import { copyToClipboard } from "../utils/clipboard";
 import type { Torrent } from "../api/types";
@@ -57,6 +59,50 @@ function createMockTorrent(overrides: Partial<Torrent> = {}): Torrent {
 }
 
 void describe("TorrentContextMenu (#1008)", () => {
+  void describe("multi-selection and queue controls", () => {
+    void it("uses all selected torrents for batch context-menu actions", () => {
+      const clicked = createMockTorrent({ id: 1 });
+      const selected = [
+        clicked,
+        createMockTorrent({ id: 2 }),
+        createMockTorrent({ id: 3 }),
+      ];
+
+      assert.deepStrictEqual(
+        getEffectiveTorrents(clicked, selected).map((torrent) => torrent.id),
+        [1, 2, 3],
+      );
+    });
+
+    void it("falls back to the clicked torrent for a single selection", () => {
+      const clicked = createMockTorrent({ id: 7 });
+      const selected = [createMockTorrent({ id: 8 })];
+
+      assert.deepStrictEqual(
+        getEffectiveTorrents(clicked, selected).map((torrent) => torrent.id),
+        [7],
+      );
+    });
+
+    void it("disables queue controls and exposes the manual-order tooltip", () => {
+      assert.deepStrictEqual(
+        getQueueControlState("Automatic", "Enable manual ordering", "Move Up"),
+        { disabled: true, title: "Enable manual ordering" },
+      );
+      assert.deepStrictEqual(
+        getQueueControlState(undefined, "Enable manual ordering", "Move Up"),
+        { disabled: true, title: "Enable manual ordering" },
+      );
+    });
+
+    void it("enables queue controls for manual ordering", () => {
+      assert.deepStrictEqual(
+        getQueueControlState("MANUAL", "Enable manual ordering", "Move Up"),
+        { disabled: false, title: "Move Up" },
+      );
+    });
+  });
+
   void describe("updateTorrentCategory", () => {
     void it("updates category while preserving existing label / tags", () => {
       const torrent = createMockTorrent({
