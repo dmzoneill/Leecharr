@@ -1,0 +1,661 @@
+import Module from "node:module";
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+
+// TerminalView and other imports pull in CSS files, which the test runner
+// cannot load. Treat them as empty modules.
+(
+  Module as unknown as {
+    _extensions: Record<string, (m: { exports: unknown }) => void>;
+  }
+)._extensions[".css"] = (m) => {
+  m.exports = {};
+};
+
+type Listener = (event: MiniEvent) => void;
+
+class MiniEventTarget {
+  listeners: Record<string, Listener[]> = {};
+
+  addEventListener(type: string, listener: Listener) {
+    (this.listeners[type] ||= []).push(listener);
+  }
+
+  removeEventListener(type: string, listener: Listener) {
+    this.listeners[type] = (this.listeners[type] || []).filter(
+      (l) => l !== listener,
+    );
+  }
+}
+
+export class MiniEvent {
+  bubbles: boolean;
+  cancelable: boolean;
+  defaultPrevented = false;
+  target: unknown = null;
+  currentTarget: unknown = null;
+  key = "";
+  timeStamp = Date.now();
+
+  constructor(
+    public type: string,
+    init: { bubbles?: boolean; cancelable?: boolean; key?: string } = {},
+  ) {
+    this.bubbles = Boolean(init.bubbles);
+    this.cancelable = Boolean(init.cancelable);
+    if (init.key !== undefined) this.key = init.key;
+  }
+
+  preventDefault() {
+    this.defaultPrevented = true;
+  }
+
+  stopPropagation() {
+    this.bubbles = false;
+  }
+}
+
+class MiniNode extends MiniEventTarget {
+  nodeType = 1;
+  childNodes: MiniNode[] = [];
+  parentNode: MiniNode | null = null;
+  ownerDocument: MiniDocument | null = null;
+
+  constructor(public nodeName: string) {
+    super();
+  }
+
+  get firstChild() {
+    return this.childNodes[0] ?? null;
+  }
+
+  get lastChild() {
+    return this.childNodes[this.childNodes.length - 1] ?? null;
+  }
+
+  get nextSibling(): MiniNode | null {
+    const parent = this.parentNode;
+    if (!parent) return null;
+    return parent.childNodes[parent.childNodes.indexOf(this) + 1] ?? null;
+  }
+
+  get previousSibling(): MiniNode | null {
+    const parent = this.parentNode;
+    if (!parent) return null;
+    return parent.childNodes[parent.childNodes.indexOf(this) - 1] ?? null;
+  }
+
+  appendChild(child: MiniNode) {
+    return this.insertBefore(child, null);
+  }
+
+  insertBefore(child: MiniNode, ref: MiniNode | null) {
+    if (child.nodeType === 11) {
+      for (const kid of [...child.childNodes]) this.insertBefore(kid, ref);
+      return child;
+    }
+    if (child.parentNode) child.parentNode.removeChild(child);
+    const index = ref ? this.childNodes.indexOf(ref) : -1;
+    if (index < 0) this.childNodes.push(child);
+    else this.childNodes.splice(index, 0, child);
+    child.parentNode = this;
+    return child;
+  }
+
+  removeChild(child: MiniNode) {
+    const index = this.childNodes.indexOf(child);
+    if (index >= 0) this.childNodes.splice(index, 1);
+    child.parentNode = null;
+    return child;
+  }
+
+  replaceChildren(...kids: MiniNode[]) {
+    for (const child of [...this.childNodes]) this.removeChild(child);
+    for (const kid of kids) this.appendChild(kid);
+  }
+
+  remove() {
+    if (this.parentNode) this.parentNode.removeChild(this);
+  }
+
+  get textContent(): string {
+    return this.childNodes.map((c) => c.textContent).join("");
+  }
+
+  set textContent(value: string) {
+    this.childNodes = [];
+    if (value !== "") {
+      this.appendChild(
+        (this.ownerDocument as MiniDocument).createTextNode(value),
+      );
+    }
+  }
+
+  contains(node: MiniNode | null): boolean {
+    let current = node;
+    while (current) {
+      if (current === this) return true;
+      current = current.parentNode;
+    }
+    return false;
+  }
+}
+
+class MiniText extends MiniNode {
+  nodeType = 3;
+
+  constructor(public nodeValue: string) {
+    super("#text");
+  }
+
+  get textContent() {
+    return this.nodeValue;
+  }
+
+  set textContent(value: string) {
+    this.nodeValue = value;
+  }
+}
+
+class MiniComment extends MiniNode {
+  nodeType = 8;
+
+  constructor() {
+    super("#comment");
+  }
+
+  get textContent() {
+    return "";
+  }
+
+  set textContent(_value: string) {}
+}
+
+export class MiniElement extends MiniNode {
+  attributes: Record<string, string> = {};
+  style: Record<string, string> = {};
+  namespaceURI = "http://www.w3.org/1999/xhtml";
+  tagName: string;
+  value = "";
+  scrollTop = 0;
+  scrollLeft = 0;
+
+  constructor(tag: string) {
+    super(tag.toUpperCase());
+    this.tagName = tag.toUpperCase();
+  }
+
+  setAttribute(name: string, value: unknown) {
+    this.attributes[name] = String(value);
+  }
+
+  removeAttribute(name: string) {
+    delete this.attributes[name];
+  }
+
+  getAttribute(name: string) {
+    return name in this.attributes ? this.attributes[name] : null;
+  }
+
+  hasAttribute(name: string) {
+    return name in this.attributes;
+  }
+
+  get children() {
+    return this.childNodes.filter((c) => c.nodeType === 1);
+  }
+
+  get options() {
+    return this.querySelectorAll("option");
+  }
+
+  get offsetHeight() {
+    return 600;
+  }
+
+  get offsetWidth() {
+    return 800;
+  }
+
+  get clientHeight() {
+    return 600;
+  }
+
+  get clientWidth() {
+    return 800;
+  }
+
+  get scrollHeight() {
+    return 600;
+  }
+
+  get scrollWidth() {
+    return 800;
+  }
+
+  focus() {
+    (this.ownerDocument as MiniDocument).activeElement = this;
+  }
+
+  blur() {}
+
+  scrollTo() {}
+
+  scrollIntoView() {}
+
+  getBoundingClientRect() {
+    return {
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+    };
+  }
+
+  get classList() {
+    return {
+      contains: (name: string) =>
+        (this.attributes.class || "").split(/\s+/).includes(name),
+    };
+  }
+
+  querySelectorAll(selector: string): MiniElement[] {
+    const out: MiniElement[] = [];
+    const walk = (node: MiniNode) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 1 && matches(child as MiniElement, selector)) {
+          out.push(child as MiniElement);
+        }
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+
+  querySelector(selector: string) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  dispatchEvent(event: MiniEvent) {
+    event.target = event.target ?? this;
+    const path: MiniNode[] = [];
+    let current: MiniNode | null = this.parentNode;
+    path.push(this);
+    while (current) {
+      path.push(current);
+      current = current.parentNode;
+    }
+    for (const node of path) {
+      event.currentTarget = node;
+      for (const listener of [...(node.listeners[event.type] || [])]) {
+        listener.call(node, event);
+      }
+      if (!event.bubbles) break;
+    }
+    return !event.defaultPrevented;
+  }
+
+  click() {
+    this.dispatchEvent(new MiniEvent("click", { bubbles: true }));
+  }
+}
+
+function matches(element: MiniElement, selector: string): boolean {
+  return selector
+    .split(",")
+    .map((s) => s.trim())
+    .some((part) => {
+      const parsed = part.match(/^([a-z0-9]*)((?:\.[\w-]+|\[[^\]]+\])*)$/i);
+      if (!parsed) return false;
+      if (parsed[1] && element.tagName !== parsed[1].toUpperCase())
+        return false;
+      const rest = parsed[2];
+      const classes = [...rest.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+      if (!classes.every((c) => element.classList.contains(c))) return false;
+      const attrs = [
+        ...rest.matchAll(/\[([^\]=]+)(?:=["']?([^\]"']*)["']?)?\]/g),
+      ];
+      return attrs.every((a) =>
+        a[2] === undefined
+          ? element.hasAttribute(a[1])
+          : element.getAttribute(a[1]) === a[2],
+      );
+    });
+}
+
+class MiniDocument extends MiniEventTarget {
+  nodeType = 9;
+  activeElement: MiniElement | null = null;
+  documentElement: MiniElement;
+  head: MiniElement;
+  body: MiniElement;
+  defaultView: unknown;
+
+  constructor() {
+    super();
+    this.documentElement = this.createElement("html");
+    this.head = this.createElement("head");
+    this.body = this.createElement("body");
+    this.documentElement.appendChild(this.head);
+    this.documentElement.appendChild(this.body);
+  }
+
+  createElement(tag: string) {
+    const element = new MiniElement(tag);
+    element.ownerDocument = this;
+    return element;
+  }
+
+  createElementNS(_ns: string, tag: string) {
+    return this.createElement(tag);
+  }
+
+  createTextNode(value: string) {
+    const text = new MiniText(value);
+    text.ownerDocument = this;
+    return text;
+  }
+
+  createComment(_value: string) {
+    const comment = new MiniComment();
+    comment.ownerDocument = this;
+    return comment;
+  }
+
+  createDocumentFragment() {
+    const fragment = new MiniNode("#document-fragment");
+    fragment.nodeType = 11;
+    fragment.ownerDocument = this;
+    return fragment;
+  }
+
+  getElementById(id: string) {
+    return (
+      this.documentElement
+        .querySelectorAll("*")
+        .find((e) => e.getAttribute("id") === id) ?? null
+    );
+  }
+}
+
+export function installMiniDom() {
+  const doc = new MiniDocument();
+  const win = new MiniEventTarget() as MiniEventTarget &
+    Record<string, unknown>;
+  doc.defaultView = win;
+  const timers = { setTimeout, clearTimeout, setInterval, clearInterval };
+  Object.assign(win, timers, {
+    document: doc,
+    Node: MiniNode,
+    Element: MiniElement,
+    HTMLElement: MiniElement,
+    HTMLIFrameElement: class {},
+    SVGElement: class {},
+    Event: MiniEvent,
+    MouseEvent: MiniEvent,
+    KeyboardEvent: MiniEvent,
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    navigator: { userAgent: "mini-dom" },
+    location: { href: "http://localhost/", search: "", pathname: "/" },
+    requestAnimationFrame: (cb: (t: number) => void) =>
+      setTimeout(() => cb(Date.now()), 0),
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
+    matchMedia: () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+    }),
+    innerWidth: 1200,
+    innerHeight: 900,
+    devicePixelRatio: 1,
+  });
+
+  const g = globalThis as Record<string, unknown>;
+  const globals: Record<string, unknown> = {
+    window: win,
+    document: doc,
+    navigator: win.navigator,
+    HTMLElement: MiniElement,
+    Element: MiniElement,
+    Node: MiniNode,
+    getComputedStyle: win.getComputedStyle,
+    requestAnimationFrame: win.requestAnimationFrame,
+    cancelAnimationFrame: win.cancelAnimationFrame,
+    matchMedia: win.matchMedia,
+    ResizeObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+    IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    try {
+      g[key] = value;
+    } catch {
+      Object.defineProperty(g, key, { value, configurable: true });
+    }
+  }
+  return { doc, win };
+}
+
+import React from "react";
+(globalThis as unknown as { React: typeof React }).React = React;
+import * as RQ from "@tanstack/react-query";
+import { ToastProvider } from "../../context/ToastContext";
+
+type FilesTabComponent = typeof import("./FilesTab").FilesTab;
+let FilesTab: FilesTabComponent;
+
+const files = [
+  {
+    id: 1,
+    torrentId: 7,
+    path: "Season 1/Episode 1.mkv",
+    size: 100,
+    pieceOffset: 0,
+    pieceCount: 1,
+    priority: 3,
+  },
+  {
+    id: 2,
+    torrentId: 7,
+    path: "Season 1/Episode 2.mkv",
+    size: 100,
+    pieceOffset: 1,
+    pieceCount: 1,
+    priority: 3,
+  },
+  {
+    id: 3,
+    torrentId: 7,
+    path: "Season 2/Episode 3.mkv",
+    size: 100,
+    pieceOffset: 2,
+    pieceCount: 1,
+    priority: 3,
+  },
+  {
+    id: 4,
+    torrentId: 7,
+    path: "Season 2/Extras/Bonus.mkv",
+    size: 100,
+    pieceOffset: 3,
+    pieceCount: 1,
+    priority: 3,
+  },
+  {
+    id: 5,
+    torrentId: 7,
+    path: "readme.txt",
+    size: 10,
+    pieceOffset: 4,
+    pieceCount: 1,
+    priority: 3,
+  },
+];
+
+const reportedErrors: string[] = [];
+
+async function tick(ms = 50) {
+  await React.act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+}
+
+async function renderFilesTab(doc: ReturnType<typeof installMiniDom>["doc"]) {
+  const { createRoot } = await import("react-dom/client");
+  const container = doc.createElement("div");
+  doc.body.appendChild(container);
+  const queryClient = new RQ.QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const root = createRoot(container as unknown as Element);
+  await React.act(async () => {
+    root.render(
+      <RQ.QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <FilesTab torrentId={7} />
+        </ToastProvider>
+      </RQ.QueryClientProvider>,
+    );
+  });
+  await tick(200);
+  return { container, root, queryClient };
+}
+
+function rows(container: MiniElement) {
+  return container.querySelectorAll("tr.torrent-table-row");
+}
+
+function focusedRow(container: MiniElement) {
+  return rows(container).findIndex(
+    (row) => row.style.outline && !row.style.outline.startsWith("none"),
+  );
+}
+
+function buttonByText(container: MiniElement, text: string) {
+  const button = container
+    .querySelectorAll("button")
+    .find((b) => b.textContent.trim() === text);
+  assert.ok(button, `button "${text}" should exist`);
+  return button;
+}
+
+async function pressKey(container: MiniElement, key: string) {
+  const table = container.querySelector('div[role="button"][tabindex="0"]');
+  assert.ok(table, "file table should exist");
+  const win = window as unknown as {
+    KeyboardEvent: new (type: string, init: object) => MiniEvent;
+  };
+  await React.act(async () => {
+    table.dispatchEvent(
+      new win.KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await tick();
+}
+
+void describe("FilesTab keyboard focus after the file list shrinks", () => {
+  let doc: ReturnType<typeof installMiniDom>["doc"];
+  const originalFetch = globalThis.fetch;
+  const originalReportError = (globalThis as { reportError?: unknown })
+    .reportError;
+
+  before(async () => {
+    ({ FilesTab } = await import("./FilesTab"));
+    ({ doc } = installMiniDom());
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const body = url.includes("/files") ? files : [];
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+    // React reports errors thrown inside event handlers through reportError.
+    (globalThis as { reportError?: (e: Error) => void }).reportError = (e) => {
+      reportedErrors.push(e.message);
+    };
+  });
+
+  after(() => {
+    globalThis.fetch = originalFetch;
+    (globalThis as { reportError?: unknown }).reportError = originalReportError;
+  });
+
+  async function focusLateRowThenCollapse() {
+    reportedErrors.length = 0;
+    const rendered = await renderFilesTab(doc);
+    const { container } = rendered;
+    assert.equal(rows(container).length, 8);
+    await React.act(async () => {
+      rows(container)[6].click();
+    });
+    await tick();
+    assert.equal(focusedRow(container), 6);
+    await React.act(async () => {
+      buttonByText(container, "Collapse All").click();
+    });
+    await tick();
+    assert.equal(rows(container).length, 3);
+    return rendered;
+  }
+
+  async function cleanup(rendered: Awaited<ReturnType<typeof renderFilesTab>>) {
+    await React.act(async () => {
+      rendered.root.unmount();
+    });
+    rendered.queryClient.clear();
+    rendered.container.remove();
+  }
+
+  void it("moves keyboard focus to the last visible row when folders collapse", async () => {
+    const rendered = await focusLateRowThenCollapse();
+    assert.equal(focusedRow(rendered.container), 2);
+    await cleanup(rendered);
+  });
+
+  for (const key of ["ArrowRight", "ArrowLeft"]) {
+    void it(`handles ${key} without an error after the focused row disappears`, async () => {
+      const rendered = await focusLateRowThenCollapse();
+      await pressKey(rendered.container, key);
+      assert.deepEqual(reportedErrors, []);
+      assert.equal(rows(rendered.container).length, 3);
+      assert.equal(focusedRow(rendered.container), 2);
+      await cleanup(rendered);
+    });
+  }
+
+  void it("still expands and collapses folders with the arrow keys", async () => {
+    reportedErrors.length = 0;
+    const rendered = await renderFilesTab(doc);
+    const { container } = rendered;
+    await React.act(async () => {
+      buttonByText(container, "Collapse All").click();
+    });
+    await tick();
+    assert.equal(rows(container).length, 3);
+    await pressKey(container, "ArrowRight");
+    assert.equal(rows(container).length, 5);
+    await pressKey(container, "ArrowDown");
+    await pressKey(container, "ArrowDown");
+    assert.equal(focusedRow(container), 2);
+    await pressKey(container, "ArrowLeft");
+    assert.equal(focusedRow(container), 0);
+    assert.deepEqual(reportedErrors, []);
+    await cleanup(rendered);
+  });
+
+});
