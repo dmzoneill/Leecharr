@@ -322,7 +322,7 @@ const en: I18nTranslations = {
       "up": "Up",
       "down": "Down",
       "bottom": "Bottom",
-      "manualOrderRequired": "Switch Queue ordering to Manual in Settings to keep this order",
+      "manualOrderRequired": "Automatic sorting is enabled. Switch Queue ordering to Manual in Settings to move torrents",
       "setCategory": "Set Category",
       "disableSequential": "Disable Sequential",
       "enableSequential": "Enable Sequential",
