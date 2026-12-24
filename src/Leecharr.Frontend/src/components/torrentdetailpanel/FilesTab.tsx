@@ -639,8 +639,7 @@ export function FilesTab({
       if (flatRows.length === 0) return;
 
       // The focus index can still be past the end until the effect above runs.
-      const currentNode: TreeNode | undefined =
-        focusedIndex < flatRows.length ? flatRows[focusedIndex] : undefined;
+      const currentNode = flatRows.find((_, index) => index === focusedIndex);
 
       // Up / Down navigation
       if (e.key === "ArrowDown") {

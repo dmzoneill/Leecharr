@@ -2,8 +2,8 @@ import Module from "node:module";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 
-// TerminalView and other imports pull in CSS files, which the test runner
-// cannot load. Treat them as empty modules.
+// Component imports pull in CSS files, which the test runner cannot load.
+// Treat them as empty modules.
 (
   Module as unknown as {
     _extensions: Record<string, (m: { exports: unknown }) => void>;
@@ -15,16 +15,25 @@ import assert from "node:assert/strict";
 type Listener = (event: MiniEvent) => void;
 
 class MiniEventTarget {
-  listeners: Record<string, Listener[]> = {};
+  listeners = new Map<string, Listener[]>();
 
   addEventListener(type: string, listener: Listener) {
-    (this.listeners[type] ||= []).push(listener);
+    const existing = this.listeners.get(type);
+    if (existing) {
+      existing.push(listener);
+    } else {
+      this.listeners.set(type, [listener]);
+    }
   }
 
   removeEventListener(type: string, listener: Listener) {
-    this.listeners[type] = (this.listeners[type] || []).filter(
-      (l) => l !== listener,
-    );
+    const existing = this.listeners.get(type);
+    if (existing) {
+      this.listeners.set(
+        type,
+        existing.filter((l) => l !== listener),
+      );
+    }
   }
 }
 
@@ -43,7 +52,9 @@ export class MiniEvent {
   ) {
     this.bubbles = Boolean(init.bubbles);
     this.cancelable = Boolean(init.cancelable);
-    if (init.key !== undefined) this.key = init.key;
+    if (init.key !== undefined) {
+      this.key = init.key;
+    }
   }
 
   preventDefault() {
@@ -65,24 +76,29 @@ class MiniNode extends MiniEventTarget {
     super();
   }
 
-  get firstChild() {
-    return this.childNodes[0] ?? null;
+  get firstChild(): MiniNode | null {
+    return this.childNodes.find(() => true) ?? null;
   }
 
-  get lastChild() {
-    return this.childNodes[this.childNodes.length - 1] ?? null;
+  get lastChild(): MiniNode | null {
+    return this.childNodes.slice(-1).find(() => true) ?? null;
+  }
+
+  sibling(offset: number): MiniNode | null {
+    const parent = this.parentNode;
+    if (!parent) {
+      return null;
+    }
+    const index = parent.childNodes.indexOf(this);
+    return parent.childNodes.find((_, i) => i === index + offset) ?? null;
   }
 
   get nextSibling(): MiniNode | null {
-    const parent = this.parentNode;
-    if (!parent) return null;
-    return parent.childNodes[parent.childNodes.indexOf(this) + 1] ?? null;
+    return this.sibling(1);
   }
 
   get previousSibling(): MiniNode | null {
-    const parent = this.parentNode;
-    if (!parent) return null;
-    return parent.childNodes[parent.childNodes.indexOf(this) - 1] ?? null;
+    return this.sibling(-1);
   }
 
   appendChild(child: MiniNode) {
@@ -91,31 +107,46 @@ class MiniNode extends MiniEventTarget {
 
   insertBefore(child: MiniNode, ref: MiniNode | null) {
     if (child.nodeType === 11) {
-      for (const kid of [...child.childNodes]) this.insertBefore(kid, ref);
+      for (const kid of [...child.childNodes]) {
+        this.insertBefore(kid, ref);
+      }
       return child;
     }
-    if (child.parentNode) child.parentNode.removeChild(child);
+    if (child.parentNode) {
+      child.parentNode.removeChild(child);
+    }
     const index = ref ? this.childNodes.indexOf(ref) : -1;
-    if (index < 0) this.childNodes.push(child);
-    else this.childNodes.splice(index, 0, child);
+    if (index < 0) {
+      this.childNodes.push(child);
+    } else {
+      this.childNodes.splice(index, 0, child);
+    }
     child.parentNode = this;
     return child;
   }
 
   removeChild(child: MiniNode) {
     const index = this.childNodes.indexOf(child);
-    if (index >= 0) this.childNodes.splice(index, 1);
+    if (index >= 0) {
+      this.childNodes.splice(index, 1);
+    }
     child.parentNode = null;
     return child;
   }
 
   replaceChildren(...kids: MiniNode[]) {
-    for (const child of [...this.childNodes]) this.removeChild(child);
-    for (const kid of kids) this.appendChild(kid);
+    for (const child of [...this.childNodes]) {
+      this.removeChild(child);
+    }
+    for (const kid of kids) {
+      this.appendChild(kid);
+    }
   }
 
   remove() {
-    if (this.parentNode) this.parentNode.removeChild(this);
+    if (this.parentNode) {
+      this.parentNode.removeChild(this);
+    }
   }
 
   get textContent(): string {
@@ -134,7 +165,9 @@ class MiniNode extends MiniEventTarget {
   contains(node: MiniNode | null): boolean {
     let current = node;
     while (current) {
-      if (current === this) return true;
+      if (current === this) {
+        return true;
+      }
       current = current.parentNode;
     }
     return false;
@@ -172,7 +205,7 @@ class MiniComment extends MiniNode {
 }
 
 export class MiniElement extends MiniNode {
-  attributes: Record<string, string> = {};
+  attributes = new Map<string, string>();
   style: Record<string, string> = {};
   namespaceURI = "http://www.w3.org/1999/xhtml";
   tagName: string;
@@ -186,19 +219,19 @@ export class MiniElement extends MiniNode {
   }
 
   setAttribute(name: string, value: unknown) {
-    this.attributes[name] = String(value);
+    this.attributes.set(name, String(value));
   }
 
   removeAttribute(name: string) {
-    delete this.attributes[name];
+    this.attributes.delete(name);
   }
 
   getAttribute(name: string) {
-    return name in this.attributes ? this.attributes[name] : null;
+    return this.attributes.get(name) ?? null;
   }
 
   hasAttribute(name: string) {
-    return name in this.attributes;
+    return this.attributes.has(name);
   }
 
   get children() {
@@ -257,9 +290,28 @@ export class MiniElement extends MiniNode {
   }
 
   get classList() {
+    const list = () =>
+      (this.attributes.get("class") ?? "").split(" ").filter(Boolean);
+    const write = (names: string[]) => {
+      this.attributes.set("class", names.join(" "));
+    };
     return {
-      contains: (name: string) =>
-        (this.attributes.class || "").split(/\s+/).includes(name),
+      contains: (name: string) => list().includes(name),
+      add: (...names: string[]) => {
+        write([...new Set([...list(), ...names])]);
+      },
+      remove: (...names: string[]) => {
+        write(list().filter((n) => !names.includes(n)));
+      },
+      toggle: (name: string) => {
+        const names = list();
+        if (names.includes(name)) {
+          write(names.filter((n) => n !== name));
+          return false;
+        }
+        write([...names, name]);
+        return true;
+      },
     };
   }
 
@@ -278,24 +330,25 @@ export class MiniElement extends MiniNode {
   }
 
   querySelector(selector: string) {
-    return this.querySelectorAll(selector)[0] ?? null;
+    return this.querySelectorAll(selector).find(() => true) ?? null;
   }
 
   dispatchEvent(event: MiniEvent) {
     event.target = event.target ?? this;
-    const path: MiniNode[] = [];
+    const path: MiniNode[] = [this];
     let current: MiniNode | null = this.parentNode;
-    path.push(this);
     while (current) {
       path.push(current);
       current = current.parentNode;
     }
     for (const node of path) {
       event.currentTarget = node;
-      for (const listener of [...(node.listeners[event.type] || [])]) {
+      for (const listener of [...(node.listeners.get(event.type) ?? [])]) {
         listener.call(node, event);
       }
-      if (!event.bubbles) break;
+      if (!event.bubbles) {
+        break;
+      }
     }
     return !event.defaultPrevented;
   }
@@ -305,27 +358,74 @@ export class MiniElement extends MiniNode {
   }
 }
 
+// Supports the simple selectors the tests use: "*", a tag name, class names
+// (".name") and attribute selectors ('[name="value"]'), combined without spaces.
+function parseSelector(part: string) {
+  const classes: string[] = [];
+  const attrs: { name: string; value: string | null }[] = [];
+  let tag = "";
+  let i = 0;
+  while (i < part.length) {
+    const ch = part.charAt(i);
+    if (ch === ".") {
+      const end = nextMarker(part, i + 1);
+      classes.push(part.slice(i + 1, end));
+      i = end;
+    } else if (ch === "[") {
+      const end = part.indexOf("]", i);
+      const body = part.slice(i + 1, end < 0 ? part.length : end);
+      const eq = body.indexOf("=");
+      if (eq < 0) {
+        attrs.push({ name: body.trim(), value: null });
+      } else {
+        const raw = body.slice(eq + 1).trim();
+        const quoted =
+          raw.length >= 2 &&
+          (raw.startsWith('"') || raw.startsWith("'")) &&
+          raw.charAt(raw.length - 1) === raw.charAt(0);
+        attrs.push({
+          name: body.slice(0, eq).trim(),
+          value: quoted ? raw.slice(1, -1) : raw,
+        });
+      }
+      i = end < 0 ? part.length : end + 1;
+    } else {
+      const end = nextMarker(part, i);
+      tag = part.slice(i, end);
+      i = end;
+    }
+  }
+  return { tag, classes, attrs };
+}
+
+function nextMarker(part: string, from: number) {
+  let i = from;
+  while (i < part.length && part.charAt(i) !== "." && part.charAt(i) !== "[") {
+    i++;
+  }
+  return i;
+}
+
+function matchesPart(element: MiniElement, part: string): boolean {
+  const { tag, classes, attrs } = parseSelector(part);
+  if (tag && tag !== "*" && element.tagName !== tag.toUpperCase()) {
+    return false;
+  }
+  if (!classes.every((c) => element.classList.contains(c))) {
+    return false;
+  }
+  return attrs.every((a) =>
+    a.value === null
+      ? element.hasAttribute(a.name)
+      : element.getAttribute(a.name) === a.value,
+  );
+}
+
 function matches(element: MiniElement, selector: string): boolean {
   return selector
     .split(",")
     .map((s) => s.trim())
-    .some((part) => {
-      const parsed = part.match(/^([a-z0-9]*)((?:\.[\w-]+|\[[^\]]+\])*)$/i);
-      if (!parsed) return false;
-      if (parsed[1] && element.tagName !== parsed[1].toUpperCase())
-        return false;
-      const rest = parsed[2];
-      const classes = [...rest.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
-      if (!classes.every((c) => element.classList.contains(c))) return false;
-      const attrs = [
-        ...rest.matchAll(/\[([^\]=]+)(?:=["']?([^\]"']*)["']?)?\]/g),
-      ];
-      return attrs.every((a) =>
-        a[2] === undefined
-          ? element.hasAttribute(a[1])
-          : element.getAttribute(a[1]) === a[2],
-      );
-    });
+    .some((part) => matchesPart(element, part));
 }
 
 class MiniDocument extends MiniEventTarget {
@@ -403,8 +503,12 @@ export function installMiniDom() {
     navigator: { userAgent: "mini-dom" },
     location: { href: "http://localhost/", search: "", pathname: "/" },
     requestAnimationFrame: (cb: (t: number) => void) =>
-      setTimeout(() => cb(Date.now()), 0),
-    cancelAnimationFrame: (id: number) => clearTimeout(id),
+      setTimeout(() => {
+        cb(Date.now());
+      }, 0),
+    cancelAnimationFrame: (id: number) => {
+      clearTimeout(id);
+    },
     matchMedia: () => ({
       matches: false,
       addEventListener() {},
@@ -657,5 +761,4 @@ void describe("FilesTab keyboard focus after the file list shrinks", () => {
     assert.deepEqual(reportedErrors, []);
     await cleanup(rendered);
   });
-
 });
