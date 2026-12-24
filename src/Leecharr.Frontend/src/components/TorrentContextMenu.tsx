@@ -260,6 +260,8 @@ export function TorrentContextMenu({
   };
 
   const handleMoveQueueAll = (position: "top" | "up" | "down" | "bottom") => {
+    if (!manualQueueOrder) return;
+
     if (isMulti && onBatchMoveQueue) {
       onBatchMoveQueue({ ids: effectiveTorrents.map((t) => t.id), position });
     } else {
@@ -745,28 +747,44 @@ export function TorrentContextMenu({
                   <button
                     type="button"
                     className="context-menu-item"
+                    disabled={!manualQueueOrder}
                     onClick={() => { handleMoveQueueAll("top"); }}
+                    title={queueMoveTitle ?? t("torrents.contextMenu.top", {
+                      defaultValue: "Move to Top",
+                    })}
                   >
                     {t("torrents.contextMenu.top")}
                   </button>
                   <button
                     type="button"
                     className="context-menu-item"
+                    disabled={!manualQueueOrder}
                     onClick={() => { handleMoveQueueAll("up"); }}
+                    title={queueMoveTitle ?? t("torrents.contextMenu.up", {
+                      defaultValue: "Move Up",
+                    })}
                   >
                     {t("torrents.contextMenu.up")}
                   </button>
                   <button
                     type="button"
                     className="context-menu-item"
+                    disabled={!manualQueueOrder}
                     onClick={() => { handleMoveQueueAll("down"); }}
+                    title={queueMoveTitle ?? t("torrents.contextMenu.down", {
+                      defaultValue: "Move Down",
+                    })}
                   >
                     {t("torrents.contextMenu.down")}
                   </button>
                   <button
                     type="button"
                     className="context-menu-item"
+                    disabled={!manualQueueOrder}
                     onClick={() => { handleMoveQueueAll("bottom"); }}
+                    title={queueMoveTitle ?? t("torrents.contextMenu.bottom", {
+                      defaultValue: "Move to Bottom",
+                    })}
                   >
                     {t("torrents.contextMenu.bottom")}
                   </button>
