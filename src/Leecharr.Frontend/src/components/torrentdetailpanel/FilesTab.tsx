@@ -605,6 +605,14 @@ export function FilesTab({
   }, [tree, expandedPaths, filterQuery]);
 
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
+
+  // Filtering or collapsing folders can shrink the visible rows while the
+  // keyboard focus still points past the end, so pull it back to the last row.
+  useEffect(() => {
+    if (focusedIndex >= flatRows.length) {
+      setFocusedIndex(Math.max(0, flatRows.length - 1));
+    }
+  }, [focusedIndex, flatRows.length]);
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
   const rowVirtualizer = useVirtualizer({
@@ -630,7 +638,8 @@ export function FilesTab({
 
       if (flatRows.length === 0) return;
 
-      const currentNode = flatRows[focusedIndex];
+      // The focus index can still be past the end until the effect above runs.
+      const currentNode = flatRows.find((_, index) => index === focusedIndex);
 
       // Up / Down navigation
       if (e.key === "ArrowDown") {
@@ -657,7 +666,7 @@ export function FilesTab({
 
       // Right arrow: expand folder if collapsed
       if (e.key === "ArrowRight") {
-        if (currentNode.isFolder) {
+        if (currentNode?.isFolder) {
           e.preventDefault();
           e.stopPropagation();
           if (!expandedPaths.has(currentNode.fullPath)) {
@@ -677,7 +686,10 @@ export function FilesTab({
 
       // Left arrow: collapse folder if expanded, or move to parent
       if (e.key === "ArrowLeft") {
-        if (currentNode.isFolder && expandedPaths.has(currentNode.fullPath)) {
+        if (
+          currentNode?.isFolder &&
+          expandedPaths.has(currentNode.fullPath)
+        ) {
           e.preventDefault();
           e.stopPropagation();
           setExpandedPaths((prev) => {
