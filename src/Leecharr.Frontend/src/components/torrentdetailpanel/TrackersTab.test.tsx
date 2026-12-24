@@ -93,7 +93,8 @@ class MiniNode extends MiniEventTarget {
     const index = parent.childNodes.indexOf(this);
     const siblingIndex = index + offset;
     return siblingIndex >= 0
-      ? (parent.childNodes.slice(siblingIndex, siblingIndex + 1).shift() ?? null)
+      ? (parent.childNodes.slice(siblingIndex, siblingIndex + 1).shift() ??
+          null)
       : null;
   }
 
@@ -208,11 +209,7 @@ class MiniComment extends MiniNode {
   set textContent(_value: string) {}
 }
 
-export class MiniDomElement extends MiniNode {}
-
-// React checks `instanceof` against these constructors.
-class MiniHtmlElement extends MiniDomElement {}
-class MiniDomElementCtor extends MiniDomElement {}
+export class MiniDomElement extends MiniNode {
   attributes = new Map<string, string>();
   style: Record<string, string> = {};
   namespaceURI = "http://www.w3.org/1999/xhtml";
@@ -327,7 +324,10 @@ class MiniDomElementCtor extends MiniDomElement {}
     const out: MiniDomElement[] = [];
     const walk = (node: MiniNode) => {
       for (const child of node.childNodes) {
-        if (child.nodeType === 1 && matches(child as MiniDomElement, selector)) {
+        if (
+          child.nodeType === 1 &&
+          matches(child as MiniDomElement, selector)
+        ) {
           out.push(child as MiniDomElement);
         }
         walk(child);
@@ -366,6 +366,10 @@ class MiniDomElementCtor extends MiniDomElement {}
     this.dispatchEvent(new MiniEvent("click", { bubbles: true }));
   }
 }
+
+// React checks `instanceof` against these constructors.
+class MiniHtmlElement extends MiniDomElement {}
+class MiniDomElementCtor extends MiniDomElement {}
 
 // Supports the simple selectors the tests use: "*", a tag name, class names
 // (".name") and attribute selectors ('[name="value"]'), combined without spaces.
