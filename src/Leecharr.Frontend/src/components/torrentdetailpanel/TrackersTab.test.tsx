@@ -77,12 +77,12 @@ class MiniNode extends MiniEventTarget {
   }
 
   get firstChild(): MiniNode | null {
-    return this.childNodes.length > 0 ? this.childNodes[0] : null;
+    return this.childNodes.slice(0, 1).shift() ?? null;
   }
 
   get lastChild(): MiniNode | null {
     const last = this.childNodes.length - 1;
-    return last >= 0 ? this.childNodes[last] : null;
+    return last >= 0 ? (this.childNodes.slice(last).shift() ?? null) : null;
   }
 
   sibling(offset: number): MiniNode | null {
@@ -92,8 +92,9 @@ class MiniNode extends MiniEventTarget {
     }
     const index = parent.childNodes.indexOf(this);
     const siblingIndex = index + offset;
-    return siblingIndex >= 0 && siblingIndex < parent.childNodes.length
-      ? parent.childNodes[siblingIndex]
+    return siblingIndex >= 0
+      ? (parent.childNodes.slice(siblingIndex, siblingIndex + 1).shift() ??
+          null)
       : null;
   }
 
@@ -208,7 +209,7 @@ class MiniComment extends MiniNode {
   set textContent(_value: string) {}
 }
 
-export class MiniElement extends MiniNode {
+export class MiniDomElement extends MiniNode {
   attributes = new Map<string, string>();
   style: Record<string, string> = {};
   namespaceURI = "http://www.w3.org/1999/xhtml";
@@ -319,12 +320,15 @@ export class MiniElement extends MiniNode {
     };
   }
 
-  querySelectorAll(selector: string): MiniElement[] {
-    const out: MiniElement[] = [];
+  querySelectorAll(selector: string): MiniDomElement[] {
+    const out: MiniDomElement[] = [];
     const walk = (node: MiniNode) => {
       for (const child of node.childNodes) {
-        if (child.nodeType === 1 && matches(child as MiniElement, selector)) {
-          out.push(child as MiniElement);
+        if (
+          child.nodeType === 1 &&
+          matches(child as MiniDomElement, selector)
+        ) {
+          out.push(child as MiniDomElement);
         }
         walk(child);
       }
@@ -335,7 +339,7 @@ export class MiniElement extends MiniNode {
 
   querySelector(selector: string) {
     const found = this.querySelectorAll(selector);
-    return found.length > 0 ? found[0] : null;
+    return found.slice(0, 1).shift() ?? null;
   }
 
   dispatchEvent(event: MiniEvent) {
@@ -411,7 +415,7 @@ function nextMarker(part: string, from: number) {
   return i;
 }
 
-function matchesPart(element: MiniElement, part: string): boolean {
+function matchesPart(element: MiniDomElement, part: string): boolean {
   const { tag, classes, attrs } = parseSelector(part);
   if (tag && tag !== "*" && element.tagName !== tag.toUpperCase()) {
     return false;
@@ -426,7 +430,7 @@ function matchesPart(element: MiniElement, part: string): boolean {
   );
 }
 
-function matches(element: MiniElement, selector: string): boolean {
+function matches(element: MiniDomElement, selector: string): boolean {
   return selector
     .split(",")
     .map((s) => s.trim())
@@ -435,10 +439,10 @@ function matches(element: MiniElement, selector: string): boolean {
 
 class MiniDocument extends MiniEventTarget {
   nodeType = 9;
-  activeElement: MiniElement | null = null;
-  documentElement: MiniElement;
-  head: MiniElement;
-  body: MiniElement;
+  activeElement: MiniDomElement | null = null;
+  documentElement: MiniDomElement;
+  head: MiniDomElement;
+  body: MiniDomElement;
   defaultView: unknown;
 
   constructor() {
@@ -451,7 +455,7 @@ class MiniDocument extends MiniEventTarget {
   }
 
   createElement(tag: string) {
-    const element = new MiniElement(tag);
+    const element = new MiniDomElement(tag);
     element.ownerDocument = this;
     return element;
   }
@@ -497,8 +501,8 @@ export function installMiniDom() {
   Object.assign(win, timers, {
     document: doc,
     Node: MiniNode,
-    Element: MiniElement,
-    HTMLElement: MiniElement,
+    Element: MiniDomElement,
+    HTMLElement: MiniDomElement,
     HTMLIFrameElement: class {},
     SVGElement: class {},
     Event: MiniEvent,
@@ -531,8 +535,8 @@ export function installMiniDom() {
     window: win,
     document: doc,
     navigator: win.navigator,
-    HTMLElement: MiniElement,
-    Element: MiniElement,
+    HTMLElement: MiniDomElement,
+    Element: MiniDomElement,
     Node: MiniNode,
     getComputedStyle: win.getComputedStyle,
     requestAnimationFrame: win.requestAnimationFrame,
@@ -573,11 +577,11 @@ async function tick(ms = 50) {
   });
 }
 
-function buttons(container: MiniElement) {
+function buttons(container: MiniDomElement) {
   return container.querySelectorAll("button");
 }
 
-async function click(element: MiniElement) {
+async function click(element: MiniDomElement) {
   await React.act(async () => {
     element.click();
   });
