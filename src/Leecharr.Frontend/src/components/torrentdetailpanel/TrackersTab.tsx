@@ -303,12 +303,14 @@ export function TrackersTab({
           addedCount++;
         } catch (err: unknown) {
           const errObj = err as {
-            response?: { data?: { message?: string } | string };
+            response?: { data?: { message?: string } | string | null };
             message?: string;
           };
+          // An HTTP error with an empty body leaves response.data as null.
+          const errorData = errObj?.response?.data;
           const rawMsg =
-            (typeof errObj?.response?.data === "object"
-              ? errObj.response.data.message
+            (typeof errorData === "object" && errorData !== null
+              ? errorData.message
               : null) ||
             (typeof errObj?.response?.data === "string" && errObj.response.data.trim()
               ? errObj.response.data.trim()
