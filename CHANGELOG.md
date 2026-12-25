@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.48](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.48) - 2026-12-25
+
+### 🔧 Maintenance & Improvements
+- Treat JSON null hash, name and state from download clients as missing (#1996)
+
 ## [v3.0.47](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.47) - 2026-12-25
 
 ### 🐛 Bug Fixes
