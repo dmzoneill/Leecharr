@@ -383,9 +383,9 @@ export default function DownloadClientTorrents() {
           infoHashes: hashes,
           clientId: cId,
         });
-        totalAdded += res.added ?? 0;
-        totalSkipped += res.skipped ?? 0;
-        totalFailed += res.failed ?? 0;
+        totalAdded += res.added;
+        totalSkipped += res.skipped;
+        totalFailed += res.failed;
         if (res.items) {
           failedItems.push(
             ...res.items.filter((i: BatchImportItemResult) => !i.success),
@@ -870,7 +870,7 @@ export default function DownloadClientTorrents() {
                     h.infoHash.toLowerCase() ===
                       item.infoHash.toLowerCase()) ||
                   (item.title &&
-                    h.title?.toLowerCase() === item.title?.toLowerCase()),
+                    h.title.toLowerCase() === item.title.toLowerCase()),
               );
               const meta = match?.metadata;
               const displayTitle = meta?.title || item.title;
@@ -1399,10 +1399,10 @@ export default function DownloadClientTorrents() {
                     const match = history?.find(
                       (h) =>
                         (item.infoHash &&
-                          h.infoHash?.toLowerCase() ===
-                            item.infoHash?.toLowerCase()) ||
+                          h.infoHash.toLowerCase() ===
+                            item.infoHash.toLowerCase()) ||
                         (item.title &&
-                          h.title?.toLowerCase() === item.title?.toLowerCase()),
+                          h.title.toLowerCase() === item.title.toLowerCase()),
                     );
                     const meta = match?.metadata;
                     const displayTitle = meta?.title || item.title;
@@ -1515,12 +1515,12 @@ export default function DownloadClientTorrents() {
                           >
                             <span
                               className={`badge ${
-                                item.status?.toLowerCase() === "seeding"
+                                item.status.toLowerCase() === "seeding"
                                   ? "badge-success"
-                                  : item.status?.toLowerCase() === "downloading"
+                                  : item.status.toLowerCase() === "downloading"
                                     ? "badge-primary"
-                                    : item.status?.toLowerCase() === "paused" ||
-                                        item.status?.toLowerCase() === "stopped"
+                                    : item.status.toLowerCase() === "paused" ||
+                                        item.status.toLowerCase() === "stopped"
                                       ? "badge-warning"
                                       : "badge-secondary"
                               }`}
@@ -1795,8 +1795,8 @@ export default function DownloadClientTorrents() {
                               </button>
                             )}
 
-                            {item.status?.toLowerCase() === "paused" ||
-                            item.status?.toLowerCase() === "stopped" ? (
+                            {item.status.toLowerCase() === "paused" ||
+                            item.status.toLowerCase() === "stopped" ? (
                               <button type="button" className="btn btn-outline"
                                 style={{
                                   fontSize: "0.78rem",
