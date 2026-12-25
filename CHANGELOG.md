@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.49](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.49) - 2026-12-25
+
+### 🐛 Bug Fixes
+- fix(codacy): drop unnecessary optional chains and nullish fallbacks in DownloadClientTorrents (#1988)
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sinks in SpeedGraph and PeersTab (#1998)
+
 ## [v3.0.48](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.48) - 2026-12-25
 
 ### 🔧 Maintenance & Improvements
