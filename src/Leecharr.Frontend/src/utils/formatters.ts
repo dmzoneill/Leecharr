@@ -16,7 +16,13 @@ export function formatBytes(bytes: number | null | undefined): string {
     Math.min(units.length - 1, Math.floor(Math.log(absBytes) / Math.log(1024))),
   );
   const val = absBytes / Math.pow(1024, i);
-  return `${isNegative ? "-" : ""}${val.toFixed(i > 0 ? 1 : 0)} ${units[i]}`;
+  let unit = units[0];
+  for (const [index, name] of units.entries()) {
+    if (index === i) {
+      unit = name;
+    }
+  }
+  return `${isNegative ? "-" : ""}${val.toFixed(i > 0 ? 1 : 0)} ${unit}`;
 }
 
 export function formatSpeed(bytesPerSecond: number | null | undefined): string {

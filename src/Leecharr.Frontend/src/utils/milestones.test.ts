@@ -78,6 +78,22 @@ void describe("formatters: formatRatio and formatBytes", () => {
     assert.equal(formatBytes(Infinity), "0 B");
     assert.equal(formatBytes(NaN), "0 B");
   });
+
+  void it("formatBytes should pick the unit for each magnitude", () => {
+    const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+    units.forEach((unit, index) => {
+      const value = 3 * Math.pow(1024, index);
+      const expected = index > 0 ? "3.0" : "3";
+      assert.equal(formatBytes(value), `${expected} ${unit}`);
+      assert.equal(formatBytes(-value), `-${expected} ${unit}`);
+    });
+    assert.equal(formatBytes(1023), "1023 B");
+    assert.equal(formatBytes(1024), "1.0 KB");
+    // Beyond PB the last unit is kept
+    assert.equal(formatBytes(5 * Math.pow(1024, 6)), "5120.0 PB");
+    assert.equal(formatBytes(null), "0 B");
+    assert.equal(formatBytes(undefined), "0 B");
+  });
 });
 
 void describe("milestones: getTorrentBadges", () => {
