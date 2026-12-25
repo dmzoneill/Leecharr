@@ -775,3 +775,272 @@ void describe("FilesTab keyboard focus after the file list shrinks", () => {
     await cleanup(rendered);
   });
 });
+
+type MiniEl = MiniDomElement;
+
+async function renderWithProviders(
+  doc: ReturnType<typeof installMiniDom>["doc"],
+  node: React.ReactNode,
+  seed: (qc: RQ.QueryClient) => void,
+) {
+  const { createRoot } = await import("react-dom/client");
+  const container = doc.createElement("div");
+  doc.body.appendChild(container);
+  const queryClient = new RQ.QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  seed(queryClient);
+  const root = createRoot(container as unknown as Element);
+  await React.act(async () => {
+    root.render(
+      <RQ.QueryClientProvider client={queryClient}>
+        <ToastProvider>{node}</ToastProvider>
+      </RQ.QueryClientProvider>,
+    );
+  });
+  await tick(250);
+  return { container, root, queryClient };
+}
+
+async function unmountRendered(
+  rendered: Awaited<ReturnType<typeof renderWithProviders>>,
+) {
+  await React.act(async () => {
+    rendered.root.unmount();
+  });
+  rendered.queryClient.clear();
+  rendered.container.remove();
+}
+
+let peerRows: unknown[] = [];
+
+void describe("PeersTab flag tooltip", () => {
+  let doc: ReturnType<typeof installMiniDom>["doc"];
+  const originalFetch = globalThis.fetch;
+
+  before(async () => {
+    ({ doc } = installMiniDom());
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const body = url.includes("/peers") ? peerRows : [];
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+  });
+
+  after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const peer = (id: number, flags: string) => ({
+    id,
+    ip: `10.0.0.${id}`,
+    port: 6881,
+    client: "Leecharr",
+    uploadSpeed: 0,
+    downloadSpeed: 0,
+    uploaded: 0,
+    downloaded: 0,
+    progress: 0.5,
+    flags,
+  });
+
+  async function tooltipFor(flags: string) {
+    const { PeersTab } = await import("./PeersTab");
+    const rendered = await renderWithProviders(
+      doc,
+      <PeersTab torrentId={7} />,
+      (qc) => {
+        peerRows = [peer(1, flags)];
+        qc.setQueryData(["torrents", 7, "peers"], peerRows);
+      },
+    );
+    const rootEl = rendered.container as unknown as MiniEl;
+    const titles = rootEl
+      .querySelectorAll("span")
+      .filter((el) => el.hasAttribute("title") && el.style.cursor === "help")
+      .map((el) => el.getAttribute("title"));
+    await unmountRendered(rendered);
+    return titles;
+  }
+
+  void it("describes known peer flags", async () => {
+    assert.deepEqual(await tooltipFor("DU"), [
+      "D: Downloading (Currently downloading from peer (interested and unchoked))\nU: Uploading (Currently uploading to peer (peer interested and unchoked))",
+    ]);
+  });
+
+  void it("drops unknown characters and keeps the known ones", async () => {
+    assert.deepEqual(await tooltipFor("D?Z"), [
+      "D: Downloading (Currently downloading from peer (interested and unchoked))",
+    ]);
+  });
+
+  void it("falls back to the raw flags when no character is known", async () => {
+    assert.deepEqual(await tooltipFor("?Z"), ["Flags: ?Z"]);
+  });
+
+  void it("looks up each character of an inherited object name separately", async () => {
+    // flags.split("") yields single characters, so the lookup key is never
+    // the whole word "constructor". Known letters keep their own descriptions.
+    assert.deepEqual(await tooltipFor("constructor"), [
+      [
+        "c: Peer Choking (Peer is currently choking client)",
+        "o: Optimistic (Optimistic unchoke slot active)",
+        "s: Snubbed (Peer is snubbed (no data received in > 60s))",
+        "u: Upload Choked (Peer interested in client, but client is choking peer)",
+        "c: Peer Choking (Peer is currently choking client)",
+        "o: Optimistic (Optimistic unchoke slot active)",
+      ].join("\n"),
+    ]);
+  });
+
+  void it("reports no active flags for blank flags", async () => {
+    const { PeersTab } = await import("./PeersTab");
+    const rendered = await renderWithProviders(
+      doc,
+      <PeersTab torrentId={7} />,
+      (qc) => {
+        peerRows = [peer(1, "")];
+        qc.setQueryData(["torrents", 7, "peers"], peerRows);
+      },
+    );
+    const text = (rendered.container as unknown as MiniEl).textContent;
+    assert.ok(text.includes("-"));
+    await unmountRendered(rendered);
+  });
+});
+
+void describe("SpeedGraph sampled lines", () => {
+  let doc: ReturnType<typeof installMiniDom>["doc"];
+  const originalFetch = globalThis.fetch;
+  let history: unknown[] = [];
+
+  before(async () => {
+    ({ doc } = installMiniDom());
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const body = url.includes("/seeding/history") ? history : [];
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+  });
+
+  after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  async function renderGraph(points: unknown[]) {
+    history = points;
+    const { SpeedGraph } = await import("../SpeedGraph");
+    const rendered = await renderWithProviders(doc, <SpeedGraph />, () => {});
+    const rootEl = rendered.container as unknown as MiniEl;
+    const lines = rootEl.querySelectorAll("polyline").map((el) => ({
+      stroke: el.getAttribute("stroke"),
+      points: el.getAttribute("points"),
+    }));
+    const areas = rootEl
+      .querySelectorAll("path")
+      .map((el) => el.getAttribute("d"));
+    await unmountRendered(rendered);
+    return { lines, areas };
+  }
+
+  function historyAroundNow() {
+    const now = Date.now();
+    const points = [];
+    for (let i = 60; i >= 0; i--) {
+      points.push({
+        timestamp: new Date(now - i * 1000).toISOString(),
+        uploadSpeed: (60 - i) * 1000,
+        downloadSpeed: (60 - i) * 2000,
+      });
+    }
+    return points;
+  }
+
+  function ys(points: string | null) {
+    return (points ?? "").split(" ").map((pair) => pair.split(",")[1]);
+  }
+
+  void it("draws upload and download lines from recent history", async () => {
+    const { lines, areas } = await renderGraph(historyAroundNow());
+    assert.equal(lines.length, 2);
+    assert.deepEqual(ys(lines[0].points).slice(0, 4), [
+      "154.0",
+      "153.3",
+      "152.6",
+      "151.9",
+    ]);
+    assert.equal(ys(lines[0].points).slice(-1)[0], "111.4");
+    assert.deepEqual(ys(lines[1].points).slice(0, 4), [
+      "154.0",
+      "152.6",
+      "151.2",
+      "149.7",
+    ]);
+    assert.equal(ys(lines[1].points).slice(-1)[0], "68.8");
+    assert.equal(areas.length, 2);
+    assert.ok(areas[0]?.startsWith("M 75.0 154.0"));
+    assert.ok(areas[0]?.endsWith("776.0 154.0 Z"));
+  });
+
+  void it("picks the nearest history point when samples are sparse", async () => {
+    const now = Date.now();
+    const { lines } = await renderGraph([
+      {
+        timestamp: new Date(now - 50000).toISOString(),
+        uploadSpeed: 1000,
+        downloadSpeed: 4000,
+      },
+      {
+        timestamp: new Date(now - 20000).toISOString(),
+        uploadSpeed: 8000,
+        downloadSpeed: 2000,
+      },
+      {
+        timestamp: new Date(now - 1000).toISOString(),
+        uploadSpeed: 3000,
+        downloadSpeed: 9000,
+      },
+    ]);
+    assert.equal(lines.length, 2);
+    assert.deepEqual(
+      [...new Set(ys(lines[0].points))],
+      ["146.9", "97.2", "132.7"],
+    );
+    assert.deepEqual(
+      [...new Set(ys(lines[1].points))],
+      ["125.6", "139.8", "90.1"],
+    );
+  });
+
+  void it("treats a missing speed on a history point as zero", async () => {
+    const now = Date.now();
+    const points = [];
+    for (let i = 60; i >= 0; i--) {
+      points.push({
+        timestamp: new Date(now - i * 1000).toISOString(),
+        uploadSpeed: i % 2 === 0 ? 5000 : undefined,
+        downloadSpeed: 1000,
+      });
+    }
+    const { lines } = await renderGraph(points);
+    assert.equal(lines.length, 2);
+    assert.deepEqual(ys(lines[0].points).slice(0, 8), [
+      "83.0",
+      "154.0",
+      "83.0",
+      "154.0",
+      "83.0",
+      "154.0",
+      "83.0",
+      "154.0",
+    ]);
+    assert.deepEqual([...new Set(ys(lines[1].points))], ["139.8"]);
+  });
+});

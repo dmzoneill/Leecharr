@@ -209,11 +209,11 @@ export function SpeedGraph({ defaultTimeframe = "60s" }: SpeedGraphProps) {
       let closest = relevant[0];
       let minDiff = Math.abs(relevant[0].time - targetTime);
 
-      for (let j = 1; j < relevant.length; j++) {
-        const diff = Math.abs(relevant[j].time - targetTime);
+      for (const candidate of relevant.slice(1)) {
+        const diff = Math.abs(candidate.time - targetTime);
         if (diff < minDiff) {
           minDiff = diff;
-          closest = relevant[j];
+          closest = candidate;
         }
       }
       sampled.push({
@@ -264,7 +264,10 @@ export function SpeedGraph({ defaultTimeframe = "60s" }: SpeedGraphProps) {
         const x =
           PADDING.left +
           ((offset + i) / Math.max(1, effectiveMaxPoints - 1)) * chartWidth;
-        const val = Number(point[key]) || 0;
+        const val =
+          Number(
+            key === "uploadSpeed" ? point.uploadSpeed : point.downloadSpeed,
+          ) || 0;
         const y = PADDING.top + chartHeight - (val / niceMax) * chartHeight;
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
@@ -291,7 +294,10 @@ export function SpeedGraph({ defaultTimeframe = "60s" }: SpeedGraphProps) {
         const x =
           PADDING.left +
           ((offset + i) / Math.max(1, effectiveMaxPoints - 1)) * chartWidth;
-        const val = Number(point[key]) || 0;
+        const val =
+          Number(
+            key === "uploadSpeed" ? point.uploadSpeed : point.downloadSpeed,
+          ) || 0;
         const y = PADDING.top + chartHeight - (val / niceMax) * chartHeight;
         return `L ${x.toFixed(1)} ${y.toFixed(1)}`;
       })

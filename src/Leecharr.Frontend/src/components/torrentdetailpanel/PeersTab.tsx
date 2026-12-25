@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "../../i18n";
 import { usePeers, useDisconnectPeer, useBanPeer } from "../../api/hooks";
 import { formatBytes, formatSpeed } from "../../utils/formatters";
+import { ownValue } from "../../utils/recordUtils";
 import { PanelLoading, PanelEmpty } from "./shared";
 import CountryFlag from "../CountryFlag";
 import PeerClientBadge from "../PeerClientBadge";
@@ -73,12 +74,10 @@ const PEER_FLAG_MAP: Record<string, { label: string; desc: string }> = {
 
 function formatPeerFlagsTooltip(flags?: string): string {
   if (!flags || !flags.trim()) return "No active flags";
-  const lines = flags
-    .split("")
-    .filter((ch) => PEER_FLAG_MAP[ch])
-    .map(
-      (ch) => `${ch}: ${PEER_FLAG_MAP[ch].label} (${PEER_FLAG_MAP[ch].desc})`,
-    );
+  const lines = flags.split("").flatMap((ch) => {
+    const flag = ownValue(PEER_FLAG_MAP, ch);
+    return flag ? [`${ch}: ${flag.label} (${flag.desc})`] : [];
+  });
   return lines.length > 0 ? lines.join("\n") : `Flags: ${flags}`;
 }
 
