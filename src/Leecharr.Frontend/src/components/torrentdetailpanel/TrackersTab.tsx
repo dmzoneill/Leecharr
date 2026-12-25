@@ -143,6 +143,16 @@ function getAttachedTrackerIndicator(
   };
 }
 
+// A proxy or gateway error page arrives as an HTML body; show a readable
+// message instead of the raw markup.
+function readableErrorText(text: string): string | null {
+  const start = text.toLowerCase();
+  if (start.startsWith("<!doctype html") || start.startsWith("<html")) {
+    return null;
+  }
+  return text;
+}
+
 export function TrackersTab({
   torrent,
   torrentId,
@@ -313,9 +323,9 @@ export function TrackersTab({
               ? errorData.message
               : null) ||
             (typeof errObj?.response?.data === "string" && errObj.response.data.trim()
-              ? errObj.response.data.trim()
+              ? readableErrorText(errObj.response.data.trim())
               : null) ||
-            errObj.message ||
+            (errObj.message ? readableErrorText(errObj.message) : null) ||
             t("torrents.detail.failedToAddTracker", "Failed to add tracker");
           errors.push(selectedUrls.size > 1 ? `${rawMsg} (${url})` : rawMsg);
         }
