@@ -146,8 +146,12 @@ function getAttachedTrackerIndicator(
 // A proxy or gateway error page arrives as an HTML body; show a readable
 // message instead of the raw markup.
 function readableErrorText(text: string): string | null {
-  const start = text.toLowerCase();
-  if (start.startsWith("<!doctype html") || start.startsWith("<html")) {
+  // Compare after the leading "<" so no HTML-looking string literal is needed.
+  if (!text.startsWith("<")) {
+    return text;
+  }
+  const tag = text.slice(1).toLowerCase();
+  if (tag.startsWith("!doctype html") || tag.startsWith("html")) {
     return null;
   }
   return text;
