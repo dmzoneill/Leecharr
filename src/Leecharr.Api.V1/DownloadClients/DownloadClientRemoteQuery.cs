@@ -110,11 +110,11 @@ public static class DownloadClientRemoteQuery
                         var idx = 1;
                         foreach (var el in doc.RootElement.EnumerateArray())
                         {
-                            var hash = el.TryGetProperty("hash", out var h) ? h.GetString() : string.Empty;
-                            var name = el.TryGetProperty("name", out var n) ? n.GetString() : string.Empty;
+                            var hash = el.TryGetProperty("hash", out var h) ? h.GetString() ?? string.Empty : string.Empty;
+                            var name = el.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
                             var size = el.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
                             var prog = el.TryGetProperty("progress", out var p) && p.TryGetDouble(out var pr) ? pr : 0.0;
-                            var state = el.TryGetProperty("state", out var st) ? st.GetString() : "unknown";
+                            var state = el.TryGetProperty("state", out var st) ? st.GetString() ?? "unknown" : "unknown";
                             var save = el.TryGetProperty("save_path", out var sp) ? sp.GetString() : string.Empty;
                             var cat = el.TryGetProperty("category", out var c) ? c.GetString() : string.Empty;
                             var tags = el.TryGetProperty("tags", out var tg) ? tg.GetString() : string.Empty;
@@ -156,8 +156,8 @@ public static class DownloadClientRemoteQuery
                         var idx = 1;
                         foreach (var el in torrents.EnumerateArray())
                         {
-                            var hash = el.TryGetProperty("hashString", out var h) ? h.GetString() : string.Empty;
-                            var name = el.TryGetProperty("name", out var n) ? n.GetString() : string.Empty;
+                            var hash = el.TryGetProperty("hashString", out var h) ? h.GetString() ?? string.Empty : string.Empty;
+                            var name = el.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
                             var size = el.TryGetProperty("totalSize", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
                             var prog = el.TryGetProperty("percentDone", out var p) && p.TryGetDouble(out var pr) ? pr : 0.0;
                             var save = el.TryGetProperty("downloadDir", out var sp) ? sp.GetString() : string.Empty;
@@ -247,10 +247,10 @@ public static class DownloadClientRemoteQuery
                         {
                             var hash = prop.Name;
                             var el = prop.Value;
-                            var name = el.TryGetProperty("name", out var n) ? n.GetString() : string.Empty;
+                            var name = el.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
                             var size = el.TryGetProperty("total_size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
                             var prog = el.TryGetProperty("progress", out var p) && p.TryGetDouble(out var pr) ? pr / 100.0 : 0.0;
-                            var state = el.TryGetProperty("state", out var st) ? st.GetString() : "unknown";
+                            var state = el.TryGetProperty("state", out var st) ? st.GetString() ?? "unknown" : "unknown";
                             var save = el.TryGetProperty("save_path", out var sp) ? sp.GetString() : string.Empty;
                             var cat = el.TryGetProperty("label", out var c) ? c.GetString() : string.Empty;
 
