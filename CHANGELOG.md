@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.53](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.53) - 2026-12-25
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in DeveloperDiagnostics byte-unit lookup (#2002)
+
 ## [v3.0.52](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.52) - 2026-12-25
 
 ### 🔧 Maintenance & Improvements
