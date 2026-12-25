@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.47](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.47) - 2026-12-25
+
+### 🐛 Bug Fixes
+- Fix unhandled error when adding a tracker fails with an empty error body (#1995)
+
 ## [v3.0.46](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.46) - 2026-12-25
 
 ### 🐛 Bug Fixes
