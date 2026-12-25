@@ -68,7 +68,13 @@ function formatFileSize(bytes: number): string {
   const units = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   const value = bytes / Math.pow(1024, i);
-  return `${value.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+  let unit: string | undefined;
+  for (const [index, name] of units.entries()) {
+    if (index === i) {
+      unit = name;
+    }
+  }
+  return `${value.toFixed(i === 0 ? 0 : 1)} ${unit}`;
 }
 
 function formatRelativeTime(iso: string): string {
