@@ -578,6 +578,8 @@ let postMode:
   | "json"
   | "text"
   | "html"
+  | "htmllead"
+  | "htmlcomment"
   | "angle"
   | "nulljson"
   | "network" = "empty";
@@ -630,6 +632,20 @@ void describe("TrackersTab add tracker failure message", () => {
         }
         if (postMode === "html") {
           return new Response(htmlPage, {
+            status: 502,
+            statusText: "Bad Gateway",
+            headers: { "content-type": "text/html" },
+          });
+        }
+        if (postMode === "htmllead") {
+          return new Response("\n  " + htmlPage, {
+            status: 502,
+            statusText: "Bad Gateway",
+            headers: { "content-type": "text/html" },
+          });
+        }
+        if (postMode === "htmlcomment") {
+          return new Response("<!-- error page -->\n" + htmlPage, {
             status: 502,
             statusText: "Bad Gateway",
             headers: { "content-type": "text/html" },
@@ -749,6 +765,32 @@ void describe("TrackersTab add tracker failure message", () => {
     const rendered = await addSelectedTracker("json");
     assert.equal(posts.length, 1);
     assert.deepEqual(reportedErrors, []);
+    await cleanup(rendered);
+  });
+
+  void it("shows a readable message when the HTML error page starts with whitespace", async () => {
+    const rendered = await addSelectedTracker("htmllead");
+    assert.equal(posts.length, 1);
+    const messages = errorToasts(rendered.container);
+    assert.equal(messages.length, 1, "error toasts: " + JSON.stringify(messages));
+    assert.ok(
+      !messages[0].includes("<"),
+      "raw HTML shown: " + JSON.stringify(messages[0]),
+    );
+    assert.equal(messages[0], "Failed To Add Tracker");
+    await cleanup(rendered);
+  });
+
+  void it("shows a readable message when an HTML comment comes before the HTML page", async () => {
+    const rendered = await addSelectedTracker("htmlcomment");
+    assert.equal(posts.length, 1);
+    const messages = errorToasts(rendered.container);
+    assert.equal(messages.length, 1, "error toasts: " + JSON.stringify(messages));
+    assert.ok(
+      !messages[0].includes("<"),
+      "raw HTML shown: " + JSON.stringify(messages[0]),
+    );
+    assert.equal(messages[0], "Failed To Add Tracker");
     await cleanup(rendered);
   });
 

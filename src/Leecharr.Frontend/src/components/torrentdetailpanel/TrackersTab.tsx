@@ -146,13 +146,23 @@ function getAttachedTrackerIndicator(
 // A proxy or gateway error page arrives as an HTML body; show a readable
 // message instead of the raw markup.
 function readableErrorText(text: string): string | null {
-  // Compare after the leading "<" so no HTML-looking string literal is needed.
-  if (!text.startsWith("<")) {
-    return text;
-  }
-  const tag = text.slice(1).toLowerCase();
-  if (tag.startsWith("!doctype html") || tag.startsWith("html")) {
-    return null;
+  // The API client keeps the body's leading whitespace in the error message,
+  // so trim before checking. Compare after the leading "<" so no
+  // HTML-looking string literal is needed.
+  let rest = text.trim();
+  while (rest.startsWith("<")) {
+    const tag = rest.slice(1).toLowerCase();
+    if (tag.startsWith("!doctype html") || tag.startsWith("html")) {
+      return null;
+    }
+    if (!tag.startsWith("!--")) {
+      return text;
+    }
+    const end = rest.indexOf("-->");
+    if (end === -1) {
+      return text;
+    }
+    rest = rest.slice(end + 3).trim();
   }
   return text;
 }
