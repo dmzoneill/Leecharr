@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.51](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.51) - 2026-12-25
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in SystemLogFiles file size unit lookup (#2000)
+
 ## [v3.0.50](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.50) - 2026-12-25
 
 ### 🔧 Maintenance & Improvements
