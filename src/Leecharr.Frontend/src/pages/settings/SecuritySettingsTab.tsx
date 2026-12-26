@@ -437,7 +437,9 @@ export function SecuritySettingsTab() {
 
   const handleOpenAdd = (templateKey = "authentik") => {
     const template =
-      PROVIDER_TEMPLATES[templateKey] || PROVIDER_TEMPLATES.authentik;
+      Object.entries(PROVIDER_TEMPLATES).find(
+        ([key]) => key === templateKey,
+      )?.[1] || PROVIDER_TEMPLATES.authentik;
     setEditingProvider({
       ...template,
       isEnabled: true,
