@@ -10,6 +10,7 @@ import {
 } from "../../api/hooks";
 import { useToast } from "../../context/ToastContext";
 import { SectionCard, SaveBar } from "./shared";
+import { ownValue } from "../../utils/recordUtils";
 import {
   BotIcon,
   RefreshIcon,
@@ -70,7 +71,11 @@ export function AiTab() {
       "malwareRiskThreshold",
       "autoQuarantineHighRisk",
     ];
-    return keys.some((k) => (config[k] ?? "") !== (formData[k] ?? ""));
+    return keys.some(
+      (k) =>
+        (ownValue({ ...config }, k) ?? "") !==
+        (ownValue({ ...formData }, k) ?? ""),
+    );
   }, [config, formData]);
 
   useEffect(() => {
