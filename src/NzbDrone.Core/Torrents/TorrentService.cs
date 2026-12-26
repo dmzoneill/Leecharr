@@ -817,7 +817,16 @@ public class TorrentService : ITorrentService, IHandle<TorrentDownloadCompletedE
             this.mediaEnrichmentService.CleanupTorrentCache(id);
             this.sessionUploadBaselines.TryRemove(id, out _);
             this.lastSeenSessionUploaded.TryRemove(id, out _);
-            this.torrentRepository.Delete(id);
+            await QueueLock.WaitAsync();
+            try
+            {
+                this.torrentRepository.Delete(id);
+                this.CompactQueuePositionsLocked();
+            }
+            finally
+            {
+                QueueLock.Release();
+            }
         }
         finally
         {
@@ -831,6 +840,35 @@ public class TorrentService : ITorrentService, IHandle<TorrentDownloadCompletedE
                     lockItem.Semaphore.Dispose();
                 }
             }
+        }
+    }
+
+    private void CompactQueuePositionsLocked()
+    {
+        var allTorrents = this.torrentRepository.All()?
+            .OrderBy(t => t.QueuePosition > 0 ? t.QueuePosition : int.MaxValue)
+            .ThenBy(t => t.Id)
+            .ToList();
+
+        if (allTorrents == null || allTorrents.Count == 0)
+        {
+            return;
+        }
+
+        var changed = new List<Torrent>();
+        for (var i = 0; i < allTorrents.Count; i++)
+        {
+            var expectedPosition = i + 1;
+            if (allTorrents[i].QueuePosition != expectedPosition)
+            {
+                allTorrents[i].QueuePosition = expectedPosition;
+                changed.Add(allTorrents[i]);
+            }
+        }
+
+        if (changed.Count > 0)
+        {
+            this.torrentRepository.UpdateMany(changed);
         }
     }
 

@@ -307,6 +307,40 @@ public class TorrentServiceTest
     }
 
     [Test]
+    public async Task DeleteAsync_CompactsQueuePositionsAfterDeletion()
+    {
+        var deleted = new Torrent
+        {
+            Id = 201,
+            Name = "deleted",
+            QueuePosition = 2,
+            SavePath = "/downloads",
+        };
+        var remainingFirst = new Torrent
+        {
+            Id = 202,
+            Name = "first",
+            QueuePosition = 1,
+        };
+        var remainingThird = new Torrent
+        {
+            Id = 203,
+            Name = "third",
+            QueuePosition = 3,
+        };
+
+        this.torrentRepository.Get(201).Returns(deleted);
+        this.torrentRepository.All().Returns(new[] { remainingFirst, remainingThird });
+
+        await this.service.DeleteAsync(201);
+
+        remainingFirst.QueuePosition.Should().Be(1);
+        remainingThird.QueuePosition.Should().Be(2);
+        this.torrentRepository.Received(1).UpdateMany(
+            Arg.Is<IEnumerable<Torrent>>(items => items.Count() == 1 && items.Single().Id == 203));
+    }
+
+    [Test]
     public async Task DeleteAsync_WhenTorrentFolderIsStrictSubPath_DeletesFilesProperly()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "leecharr_delete_test_" + Guid.NewGuid().ToString("N"));
