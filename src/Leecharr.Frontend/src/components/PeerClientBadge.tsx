@@ -67,7 +67,9 @@ export function parsePeerClient(clientStr: string): ClientMeta {
   if (azMatch) {
     const code = azMatch[1];
     const verRaw = azMatch[2];
-    const clientInfo = AZUREUS_CLIENTS[code] || {
+    const clientInfo = Object.entries(AZUREUS_CLIENTS).find(
+      ([clientCode]) => clientCode === code,
+    )?.[1] || {
       name: `Client (${code})`,
       badgeClass: "badge-secondary",
       icon: "👤",
