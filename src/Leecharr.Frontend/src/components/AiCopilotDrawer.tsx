@@ -19,6 +19,7 @@ import {
 } from "../api/hooks";
 import type { AiParsedRelease, AiMalwareRiskAssessment } from "../api/types";
 import { useTranslation } from "../i18n";
+import { ownValue } from "../utils/recordUtils";
 
 interface Message {
   id: string;
@@ -68,8 +69,9 @@ function decodeHtmlEntities(text: string): string {
   };
 
   return text.replace(/&(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);/g, (match) => {
-    if (entityMap[match]) {
-      return entityMap[match];
+    const entity = ownValue(entityMap, match);
+    if (entity) {
+      return entity;
     }
     if (match.startsWith("&#x") || match.startsWith("&#X")) {
       const code = Number.parseInt(match.slice(3, -1), 16);
