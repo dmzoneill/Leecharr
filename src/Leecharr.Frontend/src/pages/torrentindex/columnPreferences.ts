@@ -289,7 +289,10 @@ export const getColumnLabel = (
   key: ColumnKey,
   t: TFunction,
 ): string => {
-  const i18nKey = COLUMN_I18N_KEYS[key] || `torrents.table.${key}`;
+  const i18nKey =
+    Object.entries(COLUMN_I18N_KEYS).find(
+      ([columnKey]) => columnKey === key,
+    )?.[1] || `torrents.table.${key}`;
   const def = ALL_COLUMNS.find((c) => c.key === key);
   return t(i18nKey, { defaultValue: def?.label || key });
 };
