@@ -2,6 +2,7 @@ import { useTranslation } from "../../i18n";
 import { useState, useEffect } from "react";
 import { useSchedulerConfig, useSaveSchedulerConfig } from "../../api/hooks";
 import { SaveBar, SectionCard, NumberInput, Toggle } from "./shared";
+import { ownValue } from "../../utils/recordUtils";
 
 export function ScheduleSettingsTab() {
   const { t } = useTranslation();
@@ -215,7 +216,7 @@ export function ScheduleSettingsTab() {
                 <Toggle
                   key={key}
                   label={label}
-                  checked={form[key]}
+                  checked={ownValue(form, key) === true}
                   onChange={(v) => { update(key, v); }}
                   disabled={!form.schedulerEnabled}
                 />
