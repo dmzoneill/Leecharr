@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.66](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.66) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in TorrentCreationTab byte copy (#2019)
+
 ## [v3.0.65](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.65) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
