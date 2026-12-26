@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.61](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.61) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sinks in Statistics status colour lookups (#2013)
+- Codacy: avoid object injection sink in IndexersTab default URL lookup (#2012)
+
 ## [v3.0.60](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.60) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
