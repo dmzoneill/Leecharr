@@ -34,6 +34,7 @@ import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { trackIndexerAction } from "../../utils/analytics";
+import { ownValue } from "../../utils/recordUtils";
 
 export function normalizeIndexerPayload(
   editing: Partial<IndexerDefinition>,
@@ -1167,7 +1168,7 @@ export function IndexersTab() {
                 setEditing({
                   ...editing,
                   indexerType: v,
-                  url: defaults[v] || editing.url || "",
+                  url: ownValue(defaults, v) || editing.url || "",
                 });
                 setModalTestResult(null);
               }}
