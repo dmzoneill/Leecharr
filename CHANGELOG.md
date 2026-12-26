@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.57](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.57) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sinks in TorrentFilterPanel state lookups (#2007)
+
 ## [v3.0.56](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.56) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
