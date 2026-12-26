@@ -20,11 +20,7 @@ export function createTorrentBlob(
   if (typeof torrentFileBytes === "string") {
     const cleanStr = torrentFileBytes.trim();
     const binary = atob(cleanStr);
-    const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     return new Blob([bytes], { type: "application/x-bittorrent" });
   }
 
