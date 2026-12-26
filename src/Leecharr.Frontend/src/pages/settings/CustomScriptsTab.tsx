@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useBitTorrentConfig, useSaveBitTorrentConfig } from "../../api/hooks";
 import { FolderBrowserModal } from "../../components/FolderBrowserModal";
 import { SaveBar, SectionCard, TextInput } from "./shared";
+import { ownValue } from "../../utils/recordUtils";
 
 type ScriptField =
   | "onDownloadCompleteScript"
@@ -219,7 +220,7 @@ export function CustomScriptsTab() {
         <FolderBrowserModal
           isOpen={Boolean(activeBrowserField)}
           allowFiles={true}
-          initialPath={form[activeBrowserField] || "/scripts"}
+          initialPath={ownValue(form, activeBrowserField) || "/scripts"}
           title={getFieldTitle(activeBrowserField)}
           onSelect={(selectedPath) => {
             update(activeBrowserField, selectedPath);
