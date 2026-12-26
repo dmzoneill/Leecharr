@@ -6,6 +6,7 @@ import {
   SettingsGroupId,
   SettingsPageDefinition,
 } from "./settings/settingsNavData";
+import { ownValue } from "../utils/recordUtils";
 import {
   useSettingsDirty,
   SettingsDirtyContext,
@@ -62,8 +63,9 @@ function SettingsContent() {
 
   // Resolve active group and page from URL with legacy fallback
   const resolved = useMemo(() => {
-    if (LEGACY_SETTINGS_MAP[rawSection]) {
-      return LEGACY_SETTINGS_MAP[rawSection];
+    const legacy = ownValue(LEGACY_SETTINGS_MAP, rawSection);
+    if (legacy) {
+      return legacy;
     }
     for (const group of SETTINGS_GROUPS) {
       if (group.id === rawSection) {
