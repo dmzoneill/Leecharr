@@ -13,6 +13,7 @@ import { useConfirm } from "../../context/ConfirmContext";
 import { useToast } from "../../context/ToastContext";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { trackDownloadClientAction } from "../../utils/analytics";
+import { ownValue } from "../../utils/recordUtils";
 import type {
   DownloadClientDefinition,
   DownloadClientTestResult,
@@ -436,7 +437,7 @@ export function DownloadClientsTab() {
                 setEditing({
                   ...editing,
                   clientType: v,
-                  port: clientDefaults[v].port || editing.port || 8080,
+                  port: ownValue(clientDefaults, v)?.port || editing.port || 8080,
                 });
               }}
               options={[
