@@ -35,7 +35,7 @@ export function calculateTagUsageCounts(
   selectedCategory: string = "All",
   tags?: Tag[] | null,
 ): Record<number, number> {
-  const counts: Record<number, number> = {};
+  const counts = new Map<number, number>();
   if (torrents) {
     for (const t of torrents) {
       if (selectedCategory !== "All") {
@@ -44,7 +44,7 @@ export function calculateTagUsageCounts(
       }
       const ids = t.tagIds ?? (t as unknown as { tags?: number[] }).tags ?? [];
       for (const id of ids) {
-        counts[id] = (counts[id] ?? 0) + 1;
+        counts.set(id, (counts.get(id) ?? 0) + 1);
       }
       // Also support legacy t.label match if tag.label matches, for backward compatibility
       if (t.label && tags) {
@@ -54,13 +54,13 @@ export function calculateTagUsageCounts(
             labels.includes(tag.label.toLowerCase()) &&
             !ids.includes(tag.id)
           ) {
-            counts[tag.id] = (counts[tag.id] ?? 0) + 1;
+            counts.set(tag.id, (counts.get(tag.id) ?? 0) + 1);
           }
         }
       }
     }
   }
-  return counts;
+  return Object.fromEntries(counts);
 }
 
 function Tags() {
