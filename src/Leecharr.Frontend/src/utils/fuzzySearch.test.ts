@@ -91,6 +91,28 @@ void describe("fuzzySearch: parseSearchQuery", () => {
       query: "tracker boost",
     });
   });
+
+  void it("should parse empty category prefixes without crashing", () => {
+    const prefixes: [string, string][] = [
+      ["tor:", "Torrents"],
+      ["torrent:", "Torrents"],
+      ["nav:", "Navigation"],
+      ["act:", "Actions"],
+      ["set:", "Settings"],
+    ];
+
+    for (const [prefix, category] of prefixes) {
+      assert.deepEqual(parseSearchQuery(prefix), { category, query: "" });
+      assert.deepEqual(parseSearchQuery(`${prefix}   `), {
+        category,
+        query: "",
+      });
+      assert.deepEqual(parseSearchQuery(prefix.toUpperCase()), {
+        category,
+        query: "",
+      });
+    }
+  });
 });
 
 void describe("fuzzySearch: scoreItem", () => {
