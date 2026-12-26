@@ -262,3 +262,16 @@ void describe("focusItem / scrollItemIntoView", () => {
     });
   });
 });
+
+void describe("i18nStore setLanguage", () => {
+  void it("loads the matching locale and falls back to English for an unknown code", () => {
+    const store = useI18nStore.getState();
+    store.setLanguage("de");
+    assert.strictEqual(useI18nStore.getState().language, "de");
+    assert.strictEqual(useI18nStore.getState().translations, de);
+
+    store.setLanguage("not-a-language");
+    assert.strictEqual(useI18nStore.getState().language, "en");
+    assert.strictEqual(useI18nStore.getState().translations, en);
+  });
+});
