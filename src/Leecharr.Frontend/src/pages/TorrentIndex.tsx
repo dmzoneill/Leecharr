@@ -328,20 +328,20 @@ export const TorrentIndex: React.FC<TorrentIndexProps> = ({
 
   const { tagGroups, untaggedCount } = useMemo(() => {
     let untagged = 0;
-    const tagCountMap: Record<number, number> = {};
+    const tagCountMap = new Map<number, number>();
     for (const t of torrents) {
       if (!t.tagIds || t.tagIds.length === 0) {
         untagged++;
       } else {
         for (const tid of t.tagIds) {
-          tagCountMap[tid] = (tagCountMap[tid] || 0) + 1;
+          tagCountMap.set(tid, (tagCountMap.get(tid) || 0) + 1);
         }
       }
     }
     const groups = (tags || []).map((tag) => ({
       id: tag.id,
       label: tag.label || `Tag ${tag.id}`,
-      count: tagCountMap[tag.id] || 0,
+      count: tagCountMap.get(tag.id) || 0,
       color: tag.color,
     }));
     return { tagGroups: groups, untaggedCount: untagged };
