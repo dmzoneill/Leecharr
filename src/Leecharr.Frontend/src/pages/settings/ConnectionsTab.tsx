@@ -24,6 +24,7 @@ import {
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { ownValue } from "../../utils/recordUtils";
 
 const STORAGE_KEY_PATH_MAPPINGS = "leecharr_remote_path_mappings";
 
@@ -768,7 +769,7 @@ export function ConnectionsTab() {
                     editing.name && editing.name !== editing.arrType
                       ? editing.name
                       : v,
-                  url: defaults[v] || editing.url || "",
+                  url: ownValue(defaults, v) || editing.url || "",
                   implementation: `${v}Connection`,
                 });
               }}
