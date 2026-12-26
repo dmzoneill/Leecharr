@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.59](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.59) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sinks in Settings legacy map lookups (#2010)
+- Codacy: avoid object injection sinks in i18nStore locale lookups (#2009)
+
 ## [v3.0.58](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.58) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
