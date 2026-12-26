@@ -254,6 +254,17 @@ export const useTorrentStore = create<TorrentStoreState>((set) => ({
     }); },
 }));
 
+export const TELEMETRY_STATUS_STALE_MS = 10000;
+
+export function isTelemetryStale(
+  telemetry?: TorrentTelemetry,
+  maxAgeMs = TELEMETRY_STATUS_STALE_MS,
+): boolean {
+  return Boolean(
+    telemetry?.lastUpdated && Date.now() - telemetry.lastUpdated > maxAgeMs,
+  );
+}
+
 export function applyTelemetry(
   torrent: Torrent,
   telemetry?: TorrentTelemetry,

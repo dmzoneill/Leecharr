@@ -43,7 +43,8 @@ export type ColumnKey =
   | "availability"
   | "eta"
   | "threshold"
-  | "smallTorrentLimit";
+  | "smallTorrentLimit"
+  | "activity";
 
 export type ColumnCategory =
   "basic" | "transfer" | "swarm" | "activity" | "metadata";
@@ -122,6 +123,7 @@ export const COLUMN_I18N_KEYS: Record<string, string> = {
   eta: "torrents.table.eta",
   threshold: "torrents.table.threshold",
   smallTorrentLimit: "torrents.table.smallTorrentLimit",
+  activity: "torrents.table.activity",
   dateAdded: "torrents.table.added",
   lastActive: "torrents.table.lastActive",
   creationDate: "torrents.table.creationDate",
@@ -252,6 +254,7 @@ export const ALL_COLUMNS: ColumnDef[] = [
     sortable: true,
     category: "activity",
   },
+  { key: "activity", label: "Activity", sortable: false, category: "activity" },
 
   // Dates & Details
   { key: "dateAdded", label: "Added", sortable: true, category: "metadata" },
@@ -318,6 +321,7 @@ export const DEFAULT_VISIBLE: ReadonlySet<string> = new Set([
   "progress",
   "uploadSpeed",
   "downloadSpeed",
+  "activity",
   "ratio",
 ]);
 

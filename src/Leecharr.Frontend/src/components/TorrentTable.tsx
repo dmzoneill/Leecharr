@@ -36,6 +36,12 @@ import { filterTorrents } from "../utils/filterUtils";
 import { computeTorrentListClickSelection } from "../utils/torrentListSelection";
 import { useTranslation } from "../i18n";
 import { useAnnounceFeedback } from "../hooks/useAnnounceFeedback";
+import { TorrentBandwidthSparkline } from "./TorrentBandwidthSparkline";
+import {
+  getTorrentPriority,
+  getTorrentPriorityBackground,
+  getTorrentPriorityIndicator,
+} from "../utils/torrentPriority";
 import {
   type ColumnKey,
   type ColumnDef,
@@ -669,6 +675,17 @@ export const TorrentCell: React.FC<TorrentCellProps> = React.memo(
           />
         );
 
+      case "activity":
+        return (
+          <TorrentBandwidthSparkline
+            torrentId={t.id}
+            fallbackUploadSpeed={t.uploadSpeed}
+            fallbackDownloadSpeed={t.downloadSpeed}
+            ariaLabel={`Activity for ${t.name}`}
+            style={{ width: 112, height: 28, marginLeft: "auto" }}
+          />
+        );
+
       case "uploadSpeed":
         return (
           <TorrentSpeedCell
@@ -731,12 +748,20 @@ export const TorrentCell: React.FC<TorrentCellProps> = React.memo(
 
       case "priority":
         return (
-          <span className="badge" style={{ fontSize: "0.7rem" }}>
-            {t.priority === 2
-              ? translate("torrents.contextMenu.highPriority")
-              : t.priority === 0
-                ? translate("torrents.contextMenu.lowPriority")
-                : translate("torrents.contextMenu.normalPriority")}
+          <span
+            aria-label={`Priority: ${getTorrentPriority(t.priority)}`}
+            title={`Priority: ${getTorrentPriority(t.priority)}`}
+            style={{
+              color: t.priority === 2
+                ? "var(--success, #22c55e)"
+                : t.priority === 0
+                  ? "var(--danger, #ef4444)"
+                  : undefined,
+              fontWeight: t.priority === 1 ? 400 : 700,
+              fontSize: "1rem",
+            }}
+          >
+            {getTorrentPriorityIndicator(t.priority)}
           </span>
         );
 
@@ -1029,7 +1054,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
             ? "var(--bg-card-hover, #23284b)"
             : isChecked
               ? "rgba(255, 209, 102, 0.05)"
-              : "transparent",
+              : getTorrentPriorityBackground(t.priority) ?? "transparent",
           borderBottom: "1px solid var(--border-light)",
           fontSize: "0.82rem",
         }}
@@ -1071,6 +1096,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
             key={c.key}
             style={{
               padding: "0.55rem 0.75rem",
+              textAlign: c.key === "activity" ? "right" : undefined,
               whiteSpace: "nowrap",
             }}
           >

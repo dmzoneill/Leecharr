@@ -17,6 +17,12 @@ import {
 import { useTorrentStore, applyTelemetry } from "../stores/useTorrentStore";
 import { useTranslation } from "../i18n";
 import { useAnnounceFeedback } from "../hooks/useAnnounceFeedback";
+import { TorrentBandwidthSparkline } from "./TorrentBandwidthSparkline";
+import {
+  getTorrentPriority,
+  getTorrentPriorityBackground,
+  getTorrentPriorityIndicator,
+} from "../utils/torrentPriority";
 import TorrentContextMenu from "./TorrentContextMenu";
 import {
   useStartSeeding,
@@ -127,7 +133,7 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
             ? "var(--accent-bg-light, rgba(255, 209, 102, 0.1))"
             : isChecked
               ? "rgba(255, 209, 102, 0.05)"
-              : "var(--bg-secondary)",
+              : getTorrentPriorityBackground(mergedTorrent.priority) ?? "var(--bg-secondary)",
           transition: "all 0.15s ease-in-out",
           height: "380px",
           boxSizing: "border-box",
@@ -203,6 +209,22 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
             style={{ width: "100%", height: "100%" }}
           />
 
+          <TorrentBandwidthSparkline
+            torrentId={mergedTorrent.id}
+            fallbackUploadSpeed={mergedTorrent.uploadSpeed}
+            fallbackDownloadSpeed={mergedTorrent.downloadSpeed}
+            ariaLabel={`${mergedTorrent.name} bandwidth activity`}
+            style={{
+              position: "absolute",
+              inset: "72% 0 0",
+              width: "100%",
+              height: "28%",
+              zIndex: 2,
+              pointerEvents: "none",
+              background: "linear-gradient(180deg, rgba(8, 12, 18, 0.08), rgba(8, 12, 18, 0.5))",
+            }}
+          />
+
           {/* Media Badges */}
           <div
             style={{
@@ -270,6 +292,25 @@ export const TorrentGridCard: React.FC<TorrentGridCardProps> = React.memo(
                 {mergedTorrent.audioCodec}
               </span>
             )}
+          </div>
+
+          <div
+            aria-label={`Priority: ${getTorrentPriority(mergedTorrent.priority)}`}
+            title={`Priority: ${getTorrentPriority(mergedTorrent.priority)}`}
+            style={{
+              position: "absolute",
+              top: "8px",
+              left: onToggleSelect ? "38px" : "8px",
+              zIndex: 4,
+              fontSize: "1rem",
+              fontWeight: 700,
+              color: getTorrentPriority(mergedTorrent.priority) === "high"
+                ? "var(--success, #22c55e)"
+                : "var(--danger, #ef4444)",
+              textShadow: "0 1px 3px rgba(0, 0, 0, 0.8)",
+            }}
+          >
+            {getTorrentPriorityIndicator(mergedTorrent.priority)}
           </div>
 
           {/* Status Pill */}
