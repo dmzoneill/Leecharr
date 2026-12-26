@@ -205,8 +205,7 @@ function renderMarkdownContent(
     currentList = null;
   };
 
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
+  for (const [i, rawLine] of lines.entries()) {
 
     if (rawLine.trim().startsWith("```")) {
       flushList();
