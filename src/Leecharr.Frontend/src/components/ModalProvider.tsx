@@ -41,7 +41,8 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     setStack((prev) => {
       const idx = prev.findIndex((m) => m.id === id);
       if (idx === -1) return prev;
-      const removed = prev[idx];
+      const removed = prev.find((m) => m.id === id);
+      if (!removed) return prev;
       const next = prev.filter((m) => m.id !== id);
       stackRef.current = next;
 
