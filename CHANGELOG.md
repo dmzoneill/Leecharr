@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.64](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.64) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in Tags usage counts (#2017)
+- Codacy: avoid object injection sink in Dashboard speed chart lookup (#2016)
+
 ## [v3.0.63](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.63) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
