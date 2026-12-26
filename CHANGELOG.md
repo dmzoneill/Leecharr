@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.65](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.65) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in ModalProvider stack lookup (#2018)
+
 ## [v3.0.64](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.64) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
