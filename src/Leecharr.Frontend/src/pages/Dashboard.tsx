@@ -12,6 +12,7 @@ import { extractTrackerDomain } from "../utils/formatters";
 import { calculateAchievements } from "../utils/milestones";
 import { useTranslation } from "../i18n";
 import HealthAlerts from "../components/HealthAlerts";
+import { ownValue } from "../utils/recordUtils";
 
 interface DashboardProps {
   torrents: Torrent[];
@@ -180,7 +181,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return filteredHistory
       .map((h, i) => {
         const x = (i / (filteredHistory.length - 1)) * chartWidth;
-        const y = chartHeight - (h[key] / maxSpeed) * (chartHeight - 20) - 10;
+        const y =
+          chartHeight -
+          ((ownValue(h, key) ?? 0) / maxSpeed) * (chartHeight - 20) -
+          10;
         return `${i === 0 ? "M" : "L"} ${x} ${y}`;
       })
       .join(" ");
