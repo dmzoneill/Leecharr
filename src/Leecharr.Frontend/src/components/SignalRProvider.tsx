@@ -27,6 +27,7 @@ import {
   createRecentKeyGate,
   uniqueSignalRListenerEvents,
 } from "../utils/signalRListeners";
+import { ownValue } from "../utils/recordUtils";
 
 export {
   subscribeToTorrent,
@@ -368,7 +369,7 @@ export default function SignalRProvider({
     for (const event of uniqueSignalRListenerEvents(
       Object.keys(EVENT_INVALIDATION_MAP),
     )) {
-      const queryKeys = EVENT_INVALIDATION_MAP[event];
+      const queryKeys = ownValue(EVENT_INVALIDATION_MAP, event);
       if (!queryKeys) continue;
       const handler = (data?: unknown) => {
         for (const key of queryKeys) {
