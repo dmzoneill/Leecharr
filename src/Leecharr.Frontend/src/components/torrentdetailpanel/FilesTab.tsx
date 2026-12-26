@@ -250,8 +250,7 @@ function buildTree(files: TorrentFileInfo[]): TreeNode[] {
     let currentMap = rootMap;
     let accumulatedPath = "";
 
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
+    for (const [i, part] of parts.entries()) {
       accumulatedPath = accumulatedPath ? `${accumulatedPath}/${part}` : part;
       const isLast = i === parts.length - 1;
 
