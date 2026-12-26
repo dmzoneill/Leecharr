@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.58](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.58) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in SignalRProvider event lookup (#2008)
+
 ## [v3.0.57](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.57) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
