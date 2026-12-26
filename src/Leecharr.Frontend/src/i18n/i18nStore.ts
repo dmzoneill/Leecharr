@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { I18nTranslations } from "./types";
 import { languages } from "./languages";
 import { localeMap, en } from "./locales";
+import { ownValue } from "../utils/recordUtils";
 
 interface I18nStore {
   language: string;
@@ -70,7 +71,7 @@ export function getInitialLanguage(): string {
 }
 
 const initialLang = getInitialLanguage();
-const initialTranslations = localeMap[initialLang] || en;
+const initialTranslations = ownValue(localeMap, initialLang) || en;
 
 if (typeof document !== "undefined") {
   const langConfig = languages.find((l) => l.code === initialLang);
@@ -85,7 +86,7 @@ export const useI18nStore = create<I18nStore>((set) => ({
   setLanguage: (langCode: string) => {
     const langConfig = languages.find((l) => l.code === langCode);
     const targetLang = langConfig ? langCode : DEFAULT_LANGUAGE;
-    const newTranslations = localeMap[targetLang] || en;
+    const newTranslations = ownValue(localeMap, targetLang) || en;
 
     if (typeof localStorage !== "undefined") {
       try {
