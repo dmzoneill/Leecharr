@@ -9,6 +9,7 @@ import {
 import { ChevronsLeftIcon } from "../../components/icons/AppIcons";
 import { TrackerFavicon } from "../../components/TrackerFavicon";
 import { useTranslation } from "../../i18n";
+import { ownValue } from "../../utils/recordUtils";
 
 const STATE_FILTERS = [
   "All",
@@ -144,10 +145,10 @@ export function TorrentFilterPanel({
               onClick={() => { onSelectState(state); }}
             >
               <span className="filter-panel-label">
-                {STATE_FILTER_ICONS[state]} {getStateLabel(state)}
+                {ownValue(STATE_FILTER_ICONS, state)} {getStateLabel(state)}
               </span>
               <span className="filter-panel-count">
-                {stateCounts[state] ?? 0}
+                {ownValue(stateCounts, state) ?? 0}
               </span>
             </button>
           </li>
