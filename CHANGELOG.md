@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.60](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.60) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in ConnectionsTab default URL lookup (#2011)
+
 ## [v3.0.59](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.59) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
