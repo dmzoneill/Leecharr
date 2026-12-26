@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.70](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.70) - 2026-12-26
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in TorrentIndex tag usage counts (#2023)
+
 ## [v3.0.69](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.69) - 2026-12-26
 
 ### 🔧 Maintenance & Improvements
