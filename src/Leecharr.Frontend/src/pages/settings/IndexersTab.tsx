@@ -791,7 +791,7 @@ export function IndexersTab() {
                   <button
                     className="provider-card-action provider-card-action-danger"
                     title={t("settingsTabs.indexers.deleteIndexer")}
-                    onClick={async (e) => {
+                    onClick={(e) => { void (async () => {
                       e.stopPropagation();
                       const ok = await confirm({
                         title: t("settingsTabs.indexers.deleteIndexer"),
@@ -838,7 +838,7 @@ export function IndexersTab() {
                           );
                         },
                       });
-                    }}
+                    })(); }}
                   >
                     ✕
                   </button>
