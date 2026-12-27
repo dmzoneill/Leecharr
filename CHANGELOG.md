@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.80](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.80) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid confusing void expression in Settings page navigation (#2035)
+
 ## [v3.0.79](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.79) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
