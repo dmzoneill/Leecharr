@@ -59,7 +59,7 @@ export const Indexers: React.FC<IndexersProps> = ({
     if (onNavigateSettings) {
       onNavigateSettings(section);
     } else {
-      void navigate(`/settings/${section}`);
+      void Promise.resolve(navigate(`/settings/${section}`));
     }
   };
 
