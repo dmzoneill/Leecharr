@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.78](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.78) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid misused promise in IndexersTab RSS rule delete handler (#2033)
+
 ## [v3.0.77](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.77) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
