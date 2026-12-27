@@ -700,12 +700,18 @@ export function FilesTab({
           e.preventDefault();
           e.stopPropagation();
           const currentDepth = currentNode.depth;
-          for (let i = focusedIndex - 1; i >= 0; i--) {
-            if (flatRows[i].isFolder && flatRows[i].depth < currentDepth) {
-              setFocusedIndex(i);
-              rowVirtualizer.scrollToIndex(i, { align: "auto" });
+          let parentIndex = -1;
+          for (const [index, row] of flatRows.entries()) {
+            if (index >= focusedIndex) {
               break;
             }
+            if (row.isFolder && row.depth < currentDepth) {
+              parentIndex = index;
+            }
+          }
+          if (parentIndex >= 0) {
+            setFocusedIndex(parentIndex);
+            rowVirtualizer.scrollToIndex(parentIndex, { align: "auto" });
           }
         }
         return;
