@@ -506,7 +506,7 @@ export function safeGetStorage<T>(
   for (const key of keys) {
     try {
       const item = localStorage.getItem(key);
-      if (item !== null && item !== undefined && item !== "") {
+      if (item !== null && item !== "") {
         return JSON.parse(item) as T;
       }
     } catch {
