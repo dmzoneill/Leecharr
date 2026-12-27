@@ -372,8 +372,88 @@ function renderMarkdownContent(
   return elements;
 }
 
-const pastedFileSizeSuffixRegex =
-  /[(\[-]?(\d+(?:\.\d+)?)\s*(KB|MB|GB|TB|bytes)\)?$/i;
+// Same match as /[(\[-]?(\d+(?:\.\d+)?)\s*(KB|MB|GB|TB|bytes)\)?$/i,
+// found by scanning back from the end of the line instead of with a regex.
+const SIZE_UNITS = ["KB", "MB", "GB", "TB", "BYTES"];
+const SIZE_WHITESPACE = new Set([
+  "\t",
+  "\n",
+  "\v",
+  "\f",
+  "\r",
+  " ",
+  "\u00a0",
+  "\u1680",
+  "\u2000",
+  "\u2001",
+  "\u2002",
+  "\u2003",
+  "\u2004",
+  "\u2005",
+  "\u2006",
+  "\u2007",
+  "\u2008",
+  "\u2009",
+  "\u200a",
+  "\u2028",
+  "\u2029",
+  "\u202f",
+  "\u205f",
+  "\u3000",
+  "\ufeff",
+]);
+
+function isAsciiDigit(c: string): boolean {
+  return c >= "0" && c <= "9";
+}
+
+function matchPastedFileSizeSuffix(
+  s: string,
+): { index: number; value: string; unit: string } | null {
+  let end = s.length;
+  if (end > 0 && s[end - 1] === ")") {
+    end--;
+  }
+  let unit = "";
+  for (const u of SIZE_UNITS) {
+    if (end >= u.length && s.slice(end - u.length, end).toUpperCase() === u) {
+      unit = s.slice(end - u.length, end);
+      break;
+    }
+  }
+  if (!unit) {
+    return null;
+  }
+  let p = end - unit.length;
+  while (p > 0 && SIZE_WHITESPACE.has(s[p - 1])) {
+    p--;
+  }
+  const numEnd = p;
+  let q = p;
+  while (q > 0 && isAsciiDigit(s[q - 1])) {
+    q--;
+  }
+  if (q < p && q > 0 && s[q - 1] === ".") {
+    // Trailing digits may be a fractional part after '.'
+    let r = q - 1;
+    const intEnd = r;
+    while (r > 0 && isAsciiDigit(s[r - 1])) {
+      r--;
+    }
+    // Without integer digits before the dot, the dot is not part of the number
+    p = r < intEnd ? r : q;
+  } else {
+    if (q === p) {
+      return null;
+    }
+    p = q;
+  }
+  const value = s.slice(p, numEnd);
+  if (p > 0 && "([-".includes(s[p - 1])) {
+    p--;
+  }
+  return { index: p, value, unit };
+}
 
 function humanSizeToBytes(value: number, unit: string): number {
   switch (unit.toUpperCase()) {
@@ -399,13 +479,13 @@ function parsePastedMalwareFileLine(line: string): {
   let clean = line.replace(/^\d+[\.\)]\s+/, "");
   let sizeBytes = 0;
 
-  const sizeMatch = clean.match(pastedFileSizeSuffixRegex);
+  const sizeMatch = matchPastedFileSizeSuffix(clean);
   if (sizeMatch) {
     sizeBytes = humanSizeToBytes(
-      Number.parseFloat(sizeMatch[1]),
-      sizeMatch[2],
+      Number.parseFloat(sizeMatch.value),
+      sizeMatch.unit,
     );
-    clean = clean.replace(pastedFileSizeSuffixRegex, "");
+    clean = clean.slice(0, sizeMatch.index);
   }
 
   clean = clean.replace(/\t.*/, "").trim();
