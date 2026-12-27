@@ -1328,7 +1328,7 @@ function PeerMap() {
                     useTorrentStore
                       .getState()
                       .setSelectedTorrentId(selectedNodeTorrent.id);
-                    void navigate(`/torrents?id=${selectedNodeTorrent.id}`);
+                    navigate(`/torrents?id=${selectedNodeTorrent.id}`);
                     return;
                   }
                   const hash = selectedNode.infoHash;
@@ -1342,11 +1342,11 @@ function PeerMap() {
                       useTorrentStore
                         .getState()
                         .setSelectedTorrentId(matchedTorrent.id);
-                      void navigate(`/torrents?id=${matchedTorrent.id}`);
+                      navigate(`/torrents?id=${matchedTorrent.id}`);
                       return;
                     }
                   }
-                  void navigate("/torrents");
+                  navigate("/torrents");
                 }}
               >
                 {t("peerMap.openInTorrents")}
