@@ -32,6 +32,7 @@ import { CliTab } from "./torrentdetailpanel/CliTab";
 import PieceMap from "./PieceMap";
 import type { Torrent } from "../api/types";
 import { useTranslation } from "../i18n";
+import { ownValue } from "../utils/recordUtils";
 
 export type DetailTab =
   | "status"
@@ -175,7 +176,7 @@ export const TorrentDetailPanel: React.FC<TorrentDetailPanelProps> = ({
   const targetId = initialTorrent?.id ?? initialTorrentId ?? 0;
   const { data: fetchedTorrent, isLoading, isError } = useTorrent(targetId);
   const telemetry = useTorrentStore((state) =>
-    targetId ? state.telemetry[targetId] : undefined,
+    targetId ? ownValue(state.telemetry, targetId) : undefined,
   );
   const currentTorrent = useMemo(() => {
     const base = fetchedTorrent || initialTorrent;
