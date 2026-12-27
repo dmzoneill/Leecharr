@@ -1759,7 +1759,7 @@ export default function DownloadClientTorrents() {
                                       `/torrents/${item.libraryTorrentId}`,
                                     );
                                   } else {
-                                    void navigate("/torrents");
+                                    navigate("/torrents");
                                   }
                                 }}
                               >
