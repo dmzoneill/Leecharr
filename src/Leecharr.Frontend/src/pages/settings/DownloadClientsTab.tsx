@@ -289,7 +289,7 @@ export function DownloadClientsTab() {
                 <button
                   className="provider-card-action provider-card-action-danger"
                   title={t("settingsTabs.downloadClients.deleteClient")}
-                  onClick={async (e) => {
+                  onClick={(e) => { void (async () => {
                     e.stopPropagation();
                     const ok = await confirm({
                       title: t(
@@ -317,7 +317,7 @@ export function DownloadClientsTab() {
                           "error",
                         ); },
                     });
-                  }}
+                  })(); }}
                 >
                   &#x2715;
                 </button>
