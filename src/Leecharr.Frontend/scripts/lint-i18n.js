@@ -13,6 +13,28 @@ const EXPECTED_LOCALES = [
   "id", "de", "ja", "mr", "te", "tr", "ta", "vi", "ko", "it"
 ];
 
+// Removes block comments the same way the previous block-comment regex did:
+// each "/*" is removed through the next "*/" that starts after the opening.
+function stripBlockComments(text) {
+  let out = "";
+  let pos = 0;
+  while (pos < text.length) {
+    const start = text.indexOf("/*", pos);
+    if (start === -1) {
+      out += text.slice(pos);
+      break;
+    }
+    const end = text.indexOf("*/", start + 2);
+    if (end === -1) {
+      out += text.slice(pos);
+      break;
+    }
+    out += text.slice(pos, start);
+    pos = end + 2;
+  }
+  return out;
+}
+
 function loadLocale(langCode) {
   const filePath = path.join(LOCALES_DIR, `${langCode}.ts`);
   if (!fs.existsSync(filePath)) {
@@ -27,8 +49,7 @@ function loadLocale(langCode) {
   try {
     return JSON.parse(match[1]);
   } catch {
-    const sanitized = match[1]
-      .replace(/\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\//g, "")
+    const sanitized = stripBlockComments(match[1])
       .replace(/(^|[^\\:])\/\/.*$/gm, "$1") // NOSONAR
       .replace(/,\s*([\]}])/g, "$1");
     return JSON.parse(sanitized);
