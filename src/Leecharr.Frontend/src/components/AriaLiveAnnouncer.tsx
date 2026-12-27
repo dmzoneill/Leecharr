@@ -96,7 +96,7 @@ export class AnnouncementQueue {
     }
   }
 
-  public enqueue(message: string): void {
+  public enqueue(message: string | null | undefined): void {
     const trimmed = message?.trim();
     if (!trimmed) return;
 
