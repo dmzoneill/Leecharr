@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.89](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.89) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: drop redundant undefined check in safeGetStorage (#2048)
+
 ## [v3.0.88](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.88) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
