@@ -441,4 +441,25 @@ void describe("formatters: extractTrackerDomain", () => {
     assert.equal(extractTrackerDomain(null), "Unknown");
     assert.equal(extractTrackerDomain(undefined), "Unknown");
   });
+
+  void it("should scan fallback inputs that contain a scheme or spaces", () => {
+    assert.equal(extractTrackerDomain("http://["), "[");
+    assert.equal(extractTrackerDomain("udp://[bad"), "[bad");
+    assert.equal(extractTrackerDomain("ht_tp://x.com"), "ht_tp");
+    assert.equal(
+      extractTrackerDomain("http://tracker example.com/announce"),
+      "tracker example.com",
+    );
+    assert.equal(extractTrackerDomain("http://a b"), "a b");
+    assert.equal(extractTrackerDomain("a b://c"), "a b");
+    assert.equal(extractTrackerDomain("x://[y"), "[y");
+    assert.equal(extractTrackerDomain("http://%"), "%");
+    assert.equal(
+      extractTrackerDomain("tracker example.com:80/announce"),
+      "tracker example.com",
+    );
+    assert.equal(extractTrackerDomain("1http://x"), "x");
+    assert.equal(extractTrackerDomain("http+ssl://[x"), "[x");
+    assert.equal(extractTrackerDomain("a.b-c+d://[h"), "[h");
+  });
 });
