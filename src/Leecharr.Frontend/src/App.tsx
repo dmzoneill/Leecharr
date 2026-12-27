@@ -307,7 +307,7 @@ export function App() {
         user.requiresPassword &&
         window.location.pathname !== "/login"
       ) {
-        void navigate("/login");
+        navigate("/login");
       }
     } catch (err: unknown) {
       // Auth might not be enabled or user not logged in
@@ -315,7 +315,7 @@ export function App() {
         (err as Error)?.message?.includes("401") &&
         window.location.pathname !== "/login"
       ) {
-        void navigate("/login");
+        navigate("/login");
       }
     }
   }, [updateCurrentUser, navigate]);
@@ -331,7 +331,7 @@ export function App() {
       currentUser.requiresPassword &&
       location.pathname !== "/login"
     ) {
-      void navigate("/login");
+      navigate("/login");
     }
   }, [currentUser, location.pathname, navigate]);
 
@@ -352,7 +352,7 @@ export function App() {
     try {
       await api.logout();
       updateCurrentUser(null);
-      void navigate("/login");
+      navigate("/login");
     } catch (err: unknown) {
       console.error("Logout failed", getErrorMessage(err).replace(/[\r\n\t]+/g, " ").trim());
     }
@@ -941,7 +941,7 @@ export function App() {
         <LoginPage
           onLoginSuccess={() => {
             void loadUser();
-            void navigate("/");
+            navigate("/");
           }}
         />
       </ErrorBoundary>
@@ -1791,7 +1791,7 @@ export function App() {
                   <ErrorBoundary title={t("errors.addTorrent")}>
                     <AddTorrentPage
                       onSuccess={() => {
-                        void navigate("/torrents");
+                        navigate("/torrents");
                         refreshServerData();
                       }}
                     />
