@@ -576,7 +576,7 @@ export function GettingStartedModal({
             fontWeight: 600,
           }}
         >
-          {t(STEPS[currentStep].titleKey)}
+          {t((STEPS.find((_, stepIndex) => stepIndex === currentStep) as StepMeta).titleKey)}
         </div>
 
         {/* Body Content */}
