@@ -22,7 +22,8 @@ export function getTrackerApexDomain(urlOrHost: string): string {
   }
 
   // Handle pure IPv4 addresses
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(host)) {
+  const octets = host.split(".");
+  if (octets.length === 4 && octets.every((octet) => /^\d{1,3}$/.test(octet))) {
     return host;
   }
 
