@@ -1195,9 +1195,9 @@ export default function DownloadClientTorrents() {
                             }}
                             onClick={() => {
                               if (item.libraryTorrentId) {
-                                void navigate(`/torrents/${item.libraryTorrentId}`);
+                                navigate(`/torrents/${item.libraryTorrentId}`);
                               } else {
-                                void navigate("/torrents");
+                                navigate("/torrents");
                               }
                             }}
                           >
@@ -1755,7 +1755,7 @@ export default function DownloadClientTorrents() {
                                 }}
                                 onClick={() => {
                                   if (item.libraryTorrentId) {
-                                    void navigate(
+                                    navigate(
                                       `/torrents/${item.libraryTorrentId}`,
                                     );
                                   } else {
