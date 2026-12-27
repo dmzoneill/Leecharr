@@ -85,7 +85,7 @@ COPY CHANGELOG.md ./
 COPY --chmod=755 container-entrypoint.sh /container-entrypoint.sh
 
 ENV LEECHARR__APP_DATA=/config
-ENV DOTNET_gcServer=0
+ENV DOTNET_gcServer=1
 
 EXPOSE 7889 7890
 
