@@ -97,7 +97,10 @@ export class AnnouncementQueue {
   }
 
   public enqueue(message: string): void {
-    const trimmed = message?.trim();
+    if (message == null) {
+      return;
+    }
+    const trimmed = message.trim();
     if (!trimmed) return;
 
     this.queue.push(trimmed);
