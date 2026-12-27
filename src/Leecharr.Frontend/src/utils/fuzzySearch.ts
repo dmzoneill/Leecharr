@@ -18,6 +18,20 @@ export interface ParsedQuery {
  * - `nav:` / `navigation:`: Navigation
  * - `set:` / `setting:` / `settings:`: Settings
  */
+const CATEGORY_PREFIXES = new Set([
+  "tor",
+  "torrent",
+  "torrents",
+  "nav",
+  "navigation",
+  "act",
+  "action",
+  "actions",
+  "set",
+  "setting",
+  "settings",
+]);
+
 export function parseSearchQuery(rawQuery: string): ParsedQuery {
   const trimmed = rawQuery.trim();
   if (!trimmed) {
@@ -31,12 +45,11 @@ export function parseSearchQuery(rawQuery: string): ParsedQuery {
     };
   }
 
-  const prefixMatch = trimmed.match(
-    /^(tor(?:rents?)?|nav(?:igation)?|act(?:ions?)?|set(?:tings?)?):/i,
-  );
-  if (prefixMatch) {
-    const prefix = prefixMatch[1].toLowerCase();
-    const rest = trimmed.slice(prefixMatch[0].length).trim();
+  const colonIndex = trimmed.indexOf(":");
+  const prefix =
+    colonIndex > 0 ? trimmed.slice(0, colonIndex).toLowerCase() : "";
+  if (CATEGORY_PREFIXES.has(prefix)) {
+    const rest = trimmed.slice(colonIndex + 1).trim();
     let category: string | undefined;
 
     if (prefix.startsWith("tor")) category = "Torrents";

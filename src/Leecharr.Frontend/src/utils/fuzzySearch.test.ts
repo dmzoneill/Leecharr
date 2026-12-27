@@ -47,6 +47,45 @@ void describe("fuzzySearch: parseSearchQuery", () => {
     });
   });
 
+  void it("should parse the remaining named category prefixes", () => {
+    assert.deepEqual(parseSearchQuery("torrent: ubuntu"), {
+      category: "Torrents",
+      query: "ubuntu",
+    });
+    assert.deepEqual(parseSearchQuery("navigation: dashboard"), {
+      category: "Navigation",
+      query: "dashboard",
+    });
+    assert.deepEqual(parseSearchQuery("action: probe"), {
+      category: "Actions",
+      query: "probe",
+    });
+    assert.deepEqual(parseSearchQuery("actions: probe"), {
+      category: "Actions",
+      query: "probe",
+    });
+    assert.deepEqual(parseSearchQuery("setting: general"), {
+      category: "Settings",
+      query: "general",
+    });
+    assert.deepEqual(parseSearchQuery("settings: general"), {
+      category: "Settings",
+      query: "general",
+    });
+    assert.deepEqual(parseSearchQuery("ACTION: Probe"), {
+      category: "Actions",
+      query: "Probe",
+    });
+  });
+
+  void it("should not treat unknown or misplaced prefixes as categories", () => {
+    assert.deepEqual(parseSearchQuery("torr: ubuntu"), {
+      query: "torr: ubuntu",
+    });
+    assert.deepEqual(parseSearchQuery(":tor"), { query: ":tor" });
+    assert.deepEqual(parseSearchQuery("tor ubuntu"), { query: "tor ubuntu" });
+  });
+
   void it("should leave non-prefixed queries untouched", () => {
     assert.deepEqual(parseSearchQuery("tracker boost"), {
       query: "tracker boost",
