@@ -88,3 +88,90 @@ void describe("getPathSegments", () => {
     });
   });
 });
+
+import { sanitizeErrorMessage } from "./analytics";
+
+void describe("sanitizeErrorMessage path redaction", () => {
+  const B = String.fromCharCode(92);
+
+  void it("returns Unknown error for empty or non-string input", () => {
+    assert.equal(sanitizeErrorMessage(""), "Unknown error");
+    assert.equal(
+      sanitizeErrorMessage(null as unknown as string),
+      "Unknown error",
+    );
+    assert.equal(
+      sanitizeErrorMessage(undefined as unknown as string),
+      "Unknown error",
+    );
+  });
+
+  void it("redacts unix paths with two or more segments", () => {
+    assert.equal(
+      sanitizeErrorMessage("failed /home/user/file.txt here"),
+      "failed [PATH] here",
+    );
+    assert.equal(sanitizeErrorMessage("/a/b"), "[PATH]");
+    assert.equal(sanitizeErrorMessage("a/b/c"), "a[PATH]");
+    assert.equal(
+      sanitizeErrorMessage("/usr/local/bin/app failed"),
+      "[PATH] failed",
+    );
+  });
+
+  void it("leaves a single unix segment and empty slash runs unchanged", () => {
+    assert.equal(sanitizeErrorMessage("/a"), "/a");
+    assert.equal(sanitizeErrorMessage("//a/b"), "/[PATH]");
+    assert.equal(sanitizeErrorMessage("/a//b/c"), "/a/[PATH]");
+    assert.equal(sanitizeErrorMessage("/a/b/"), "[PATH]/");
+    assert.equal(sanitizeErrorMessage("/./-"), "[PATH]");
+  });
+
+  void it("redacts repeated windows drive prefixes", () => {
+    assert.equal(sanitizeErrorMessage("C:" + B + "aD:" + B + "b"), "[PATH]");
+    assert.equal(
+      sanitizeErrorMessage("C:" + B + "Users" + B + "bob"),
+      "C:" + B + "Users" + B + "bob",
+    );
+    assert.equal(sanitizeErrorMessage("C:" + B + "a"), "C:" + B + "a");
+    assert.equal(sanitizeErrorMessage("C:" + B), "C:" + B);
+  });
+
+  void it("keeps the greedy windows split when a later drive letter is a path char", () => {
+    assert.equal(
+      sanitizeErrorMessage("A:" + B + "aB:" + B + "bC:" + B + "c"),
+      "[PATH]:" + B + "c",
+    );
+    assert.equal(sanitizeErrorMessage("C:" + B + "aD:" + B + "b"), "[PATH]");
+    assert.equal(sanitizeErrorMessage("xC:" + B + "aD:" + B + "b"), "x[PATH]");
+  });
+
+  void it("still redacts urls, file urls, hashes, and secrets", () => {
+    assert.equal(
+      sanitizeErrorMessage("see https://example.com/a/b/c now"),
+      "see [URL] now",
+    );
+    assert.equal(sanitizeErrorMessage("file:///home/me/secret.txt"), "[PATH]");
+    assert.equal(sanitizeErrorMessage("hash " + "a".repeat(32)), "hash [HASH]");
+    assert.equal(
+      sanitizeErrorMessage("token=secret-value"),
+      "token=[REDACTED]",
+    );
+  });
+
+  void it("truncates long messages to 150 characters", () => {
+    const long = "x".repeat(200);
+    assert.equal(sanitizeErrorMessage(long).length, 150);
+  });
+
+  void it("does not treat a lone windows drive prefix as a path run", () => {
+    assert.equal(
+      sanitizeErrorMessage("see C:" + B + "abc end"),
+      "see C:" + B + "abc end",
+    );
+    assert.equal(
+      sanitizeErrorMessage("C:" + B + "aD:" + B + "bE:" + B + "c"),
+      "[PATH]:" + B + "c",
+    );
+  });
+});

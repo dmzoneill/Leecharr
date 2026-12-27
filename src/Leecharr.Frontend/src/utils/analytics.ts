@@ -280,6 +280,148 @@ export function trackBulkAction(action: string, count: number): void {
   });
 }
 
+// Same matches as /(\/[\w\.-]+){2,}/g and /([a-zA-Z]:\\[\w\.-]+){2,}/g.
+// The unix pattern is matched by scanning for runs of "/segment" pieces. The
+// windows pattern can split a run of path characters between repetitions, so it
+// follows the same greedy repetition order as the original pattern.
+function isWordChar(c: string): boolean {
+  return (
+    (c >= "a" && c <= "z") ||
+    (c >= "A" && c <= "Z") ||
+    (c >= "0" && c <= "9") ||
+    c === "_"
+  );
+}
+
+function isPathChar(c: string): boolean {
+  return isWordChar(c) || c === "." || c === "-";
+}
+
+function isAsciiLetter(c: string): boolean {
+  return (c >= "a" && c <= "z") || (c >= "A" && c <= "Z");
+}
+
+function pathRunLength(s: string, start: number): number {
+  let n = 0;
+  for (const c of s.slice(start).split("")) {
+    if (!isPathChar(c)) break;
+    n++;
+  }
+  return n;
+}
+
+function unixSegmentLength(s: string, start: number): number {
+  if (!s.startsWith("/", start)) return 0;
+  const n = pathRunLength(s, start + 1);
+  return n > 0 ? n + 1 : 0;
+}
+
+function replaceSegmentRuns(
+  s: string,
+  segmentLength: (s: string, start: number) => number,
+  replacement: string,
+): string {
+  let out = "";
+  let pos = 0;
+  while (pos < s.length) {
+    let count = 0;
+    let runEnd = pos;
+    for (;;) {
+      const len = segmentLength(s, runEnd);
+      if (len === 0) break;
+      count++;
+      runEnd += len;
+    }
+    if (count >= 2) {
+      out += replacement;
+      pos = runEnd;
+      continue;
+    }
+    if (count === 1) {
+      out += s.slice(pos, runEnd);
+      pos = runEnd;
+      continue;
+    }
+    out += s.slice(pos, pos + 1);
+    pos++;
+  }
+  return out;
+}
+
+function replaceUnixPaths(s: string, replacement: string): string {
+  return replaceSegmentRuns(s, unixSegmentLength, replacement);
+}
+
+// One "[a-zA-Z]:\\" prefix at index start.
+function hasDrivePrefix(s: string, start: number): boolean {
+  const drive = s.slice(start, start + 1);
+  return (
+    drive !== "" &&
+    isAsciiLetter(drive) &&
+    s.startsWith(":" + String.fromCharCode(92), start + 1)
+  );
+}
+
+function segmentAt(s: string, start: number): boolean {
+  return hasDrivePrefix(s, start) && pathRunLength(s, start + 3) > 0;
+}
+
+// End of the optional trailing repetitions after the minimum has been met:
+// each repetition keeps as many path chars as the greedy regex does, and the
+// chain stops when the next repetition cannot start right after that.
+function greedyWindowsEnd(s: string, start: number): number {
+  let pos = start;
+  let end = start;
+  while (segmentAt(s, pos)) {
+    const bodyStart = pos + 3;
+    end = bodyStart + pathRunLength(s, bodyStart);
+    pos = end;
+  }
+  return end;
+}
+
+// End index of a match of "([a-zA-Z]:\\[\\w.-]+){2,}" starting at start,
+// or -1 if none. The first repetition gives back path chars, longest first,
+// until a second repetition can start; later repetitions stay greedy.
+function windowsRunEnd(s: string, start: number): number {
+  if (!segmentAt(s, start)) return -1;
+  const bodyStart = start + 3;
+  const max = pathRunLength(s, bodyStart);
+  for (let take = max; take >= 1; take--) {
+    const end = bodyStart + take;
+    if (segmentAt(s, end)) return greedyWindowsEnd(s, end);
+  }
+  return -1;
+}
+
+function replaceWindowsPaths(s: string, replacement: string): string {
+  let out = "";
+  let pos = 0;
+  while (pos < s.length) {
+    const end = windowsRunEnd(s, pos);
+    if (end !== -1) {
+      out += replacement;
+      pos = end;
+      continue;
+    }
+    out += s.slice(pos, pos + 1);
+    pos++;
+  }
+  return out;
+}
+
+const UNIX_PATH_RUN = {
+  [Symbol.replace](s: string, replacement: string): string {
+    return replaceUnixPaths(s, replacement);
+  },
+};
+
+const WINDOWS_PATH_RUN = {
+  [Symbol.replace](s: string, replacement: string): string {
+    return replaceWindowsPaths(s, replacement);
+  },
+};
+
 /**
  * Sanitizes error messages to prevent leakage of paths, URLs, query parameters, tokens, or hashes.
  */
@@ -288,8 +430,8 @@ export function sanitizeErrorMessage(raw: string): string {
   return raw
     .replace(/https?:\/\/[^\s]+/g, "[URL]")
     .replace(/file:\/\/[^\s]+/g, "[PATH]")
-    .replace(/(\/[\w\.-]+){2,}/g, "[PATH]")
-    .replace(/([a-zA-Z]:\\[\w\.-]+){2,}/g, "[PATH]")
+    .replace(UNIX_PATH_RUN, "[PATH]")
+    .replace(WINDOWS_PATH_RUN, "[PATH]")
     .replace(/\b[a-fA-F0-9]{32,64}\b/g, "[HASH]")
     .replace(/\b(bearer\s+|token=|apikey=|password=)[^\s&]+/gi, "$1[REDACTED]")
     .slice(0, 150)
