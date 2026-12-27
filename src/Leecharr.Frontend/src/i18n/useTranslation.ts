@@ -32,15 +32,15 @@ function extractArgs(
 
   if (typeof arg1 === "string") {
     defaultValue = arg1;
-    if (typeof arg2 === "object" && arg2 !== null) {
+    if (arg2 && typeof arg2 === "object") {
       params = arg2;
     }
   } else if (typeof arg2 === "string") {
     defaultValue = arg2;
-    if (typeof arg1 === "object" && arg1 !== null) {
+    if (arg1 && typeof arg1 === "object") {
       params = arg1;
     }
-  } else if (typeof arg1 === "object" && arg1 !== null) {
+  } else if (arg1 && typeof arg1 === "object") {
     params = arg1;
     if (
       !Array.isArray(arg1) &&
