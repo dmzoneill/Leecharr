@@ -990,7 +990,7 @@ export function IndexersTab() {
                 <button
                   className="provider-card-action provider-card-action-danger"
                   title={t("settingsTabs.indexers.deleteRssRule")}
-                  onClick={async (e) => {
+                  onClick={(e) => { void (async () => {
                     e.stopPropagation();
                     const ok = await confirm({
                       title: t("settingsTabs.indexers.deleteRssRule"),
@@ -1017,7 +1017,7 @@ export function IndexersTab() {
                         );
                       },
                     });
-                  }}
+                  })(); }}
                 >
                   &#x2715;
                 </button>
