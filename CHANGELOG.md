@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.75](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.75) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid object injection sink in GettingStartedModal step title lookup (#2029)
+
 ## [v3.0.74](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.74) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
