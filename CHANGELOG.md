@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.85](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.85) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid unsafe regex in AiCopilotDrawer pasted file size suffix (#2042)
+
 ## [v3.0.84](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.84) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
