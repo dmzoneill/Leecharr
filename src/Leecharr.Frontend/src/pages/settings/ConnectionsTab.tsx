@@ -444,7 +444,7 @@ export function ConnectionsTab() {
                 <button
                   className="provider-card-action provider-card-action-danger"
                   title={t("settings.deleteConnection")}
-                  onClick={async (e) => {
+                  onClick={(e) => { void (async () => {
                     e.stopPropagation();
                     const ok = await confirm({
                       title: t("settingsTabs.connections.deleteTitle"),
@@ -469,7 +469,7 @@ export function ConnectionsTab() {
                           "error",
                         ); },
                     });
-                  }}
+                  })(); }}
                 >
                   &#x2715;
                 </button>
