@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.87](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.87) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid unsafe path regexes in sanitizeErrorMessage (#2045)
+- Codacy: avoid unsafe regex in extractTrackerDomain fallback (#2044)
+
 ## [v3.0.86](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.86) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
