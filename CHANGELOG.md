@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.81](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.81) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid confusing void expressions in PeerMap torrent navigation (#2037)
+- Codacy: avoid confusing void expression in FileBrowser terminal navigation (#2036)
+
 ## [v3.0.80](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.80) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
