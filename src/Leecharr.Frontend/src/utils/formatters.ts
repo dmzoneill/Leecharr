@@ -76,6 +76,17 @@ export function formatUptime(seconds: number | undefined | null): string {
   return `${minutes}m`;
 }
 
+function isSchemeChar(c: string): boolean {
+  const lower = c.toLowerCase();
+  return (
+    (lower >= "a" && lower <= "z") ||
+    (c >= "0" && c <= "9") ||
+    c === "+" ||
+    c === "." ||
+    c === "-"
+  );
+}
+
 export function extractTrackerDomain(url: string | null | undefined): string {
   if (!url || typeof url !== "string") return "Unknown";
   const trimmed = url.trim();
@@ -86,9 +97,44 @@ export function extractTrackerDomain(url: string | null | undefined): string {
   } catch {
     // Fallback to regex parser
   }
-  const match = trimmed.match(/^(?:[a-z0-9+.-]+:\/\/)?([^/:]+)/i);
-  if (match && match[1]) {
-    return match[1].toLowerCase();
+  // Same result as trimmed.match(/^(?:[a-z0-9+.-]+:\/\/)?([^/:]+)/i),
+  // found by scanning the string instead of with a regex.
+  let start = 0;
+  const schemeEnd = trimmed.indexOf("://");
+  if (schemeEnd > 0) {
+    let schemeValid = true;
+    for (const c of trimmed.slice(0, schemeEnd).split("")) {
+      if (!isSchemeChar(c)) {
+        schemeValid = false;
+        break;
+      }
+    }
+    if (schemeValid) {
+      start = schemeEnd + 3;
+    }
+  }
+  let end = start;
+  for (const c of trimmed.slice(start).split("")) {
+    if (c === "/" || c === ":") {
+      break;
+    }
+    end++;
+  }
+  if (end > start) {
+    return trimmed.slice(start, end).toLowerCase();
+  }
+  if (start > 0) {
+    // The scheme matched but nothing follows it, so match without the scheme
+    end = 0;
+    for (const c of trimmed.split("")) {
+      if (c === "/" || c === ":") {
+        break;
+      }
+      end++;
+    }
+    if (end > 0) {
+      return trimmed.slice(0, end).toLowerCase();
+    }
   }
   return "Unknown";
 }

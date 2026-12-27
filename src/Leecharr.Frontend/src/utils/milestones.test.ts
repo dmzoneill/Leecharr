@@ -7,7 +7,7 @@ import {
   calculateTrackerBuffers,
   getTorrentBadges,
 } from "./milestones";
-import { formatBytes, formatRatio } from "./formatters";
+import { extractTrackerDomain, formatBytes, formatRatio } from "./formatters";
 
 function createMockTorrent(overrides: Partial<Torrent> = {}): Torrent {
   return {
@@ -405,5 +405,61 @@ void describe("milestones: calculateHnrStatus", () => {
     assert.equal(status.isCleared, true);
     assert.equal(status.progressPercent, 100);
     assert.equal(status.label, "Cleared (72h Met)");
+  });
+});
+
+void describe("formatters: extractTrackerDomain", () => {
+  void it("should return the hostname of parseable tracker URLs", () => {
+    assert.equal(
+      extractTrackerDomain("udp://tracker.opentrackr.org:1337/announce"),
+      "tracker.opentrackr.org",
+    );
+    assert.equal(
+      extractTrackerDomain("https://Tracker.Example.COM/announce"),
+      "tracker.example.com",
+    );
+  });
+
+  void it("should fall back to scanning when the URL parser rejects the input", () => {
+    assert.equal(
+      extractTrackerDomain("tracker.example.com:6969/announce"),
+      "tracker.example.com",
+    );
+    assert.equal(
+      extractTrackerDomain("UDP://Tracker.Example.Org/announce"),
+      "tracker.example.org",
+    );
+    assert.equal(
+      extractTrackerDomain("tracker.example.com/announce"),
+      "tracker.example.com",
+    );
+    assert.equal(extractTrackerDomain("http://"), "http");
+    assert.equal(extractTrackerDomain("udp://:1337"), "udp");
+    assert.equal(extractTrackerDomain("/announce"), "Unknown");
+    assert.equal(extractTrackerDomain(":1337"), "Unknown");
+    assert.equal(extractTrackerDomain("   "), "Unknown");
+    assert.equal(extractTrackerDomain(null), "Unknown");
+    assert.equal(extractTrackerDomain(undefined), "Unknown");
+  });
+
+  void it("should scan fallback inputs that contain a scheme or spaces", () => {
+    assert.equal(extractTrackerDomain("http://["), "[");
+    assert.equal(extractTrackerDomain("udp://[bad"), "[bad");
+    assert.equal(extractTrackerDomain("ht_tp://x.com"), "ht_tp");
+    assert.equal(
+      extractTrackerDomain("http://tracker example.com/announce"),
+      "tracker example.com",
+    );
+    assert.equal(extractTrackerDomain("http://a b"), "a b");
+    assert.equal(extractTrackerDomain("a b://c"), "a b");
+    assert.equal(extractTrackerDomain("x://[y"), "[y");
+    assert.equal(extractTrackerDomain("http://%"), "%");
+    assert.equal(
+      extractTrackerDomain("tracker example.com:80/announce"),
+      "tracker example.com",
+    );
+    assert.equal(extractTrackerDomain("1http://x"), "x");
+    assert.equal(extractTrackerDomain("http+ssl://[x"), "[x");
+    assert.equal(extractTrackerDomain("a.b-c+d://[h"), "[h");
   });
 });
