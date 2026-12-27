@@ -103,8 +103,8 @@ export function extractTrackerDomain(url: string | null | undefined): string {
   const schemeEnd = trimmed.indexOf("://");
   if (schemeEnd > 0) {
     let schemeValid = true;
-    for (let i = 0; i < schemeEnd; i++) {
-      if (!isSchemeChar(trimmed[i])) {
+    for (const c of trimmed.slice(0, schemeEnd).split("")) {
+      if (!isSchemeChar(c)) {
         schemeValid = false;
         break;
       }
@@ -114,7 +114,10 @@ export function extractTrackerDomain(url: string | null | undefined): string {
     }
   }
   let end = start;
-  while (end < trimmed.length && trimmed[end] !== "/" && trimmed[end] !== ":") {
+  for (const c of trimmed.slice(start).split("")) {
+    if (c === "/" || c === ":") {
+      break;
+    }
     end++;
   }
   if (end > start) {
@@ -123,7 +126,10 @@ export function extractTrackerDomain(url: string | null | undefined): string {
   if (start > 0) {
     // The scheme matched but nothing follows it, so match without the scheme
     end = 0;
-    while (end < trimmed.length && trimmed[end] !== "/" && trimmed[end] !== ":") {
+    for (const c of trimmed.split("")) {
+      if (c === "/" || c === ":") {
+        break;
+      }
       end++;
     }
     if (end > 0) {
