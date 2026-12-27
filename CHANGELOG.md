@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.76](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.76) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid misused promise in DownloadClientsTab delete handler (#2031)
+- Codacy: avoid misused promise in ConnectionsTab delete handler (#2030)
+
 ## [v3.0.75](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.75) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
