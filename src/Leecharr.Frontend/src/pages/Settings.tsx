@@ -152,7 +152,7 @@ function SettingsContent() {
   const handleSelectPage = (pageId: string) => {
     void confirmIfDirty(() => {
       setSearchQuery("");
-      void navigate(`/settings/${pageId}`);
+      navigate(`/settings/${pageId}`);
     });
   };
 
