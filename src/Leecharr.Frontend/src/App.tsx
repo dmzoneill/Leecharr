@@ -307,7 +307,7 @@ export function App() {
         user.requiresPassword &&
         window.location.pathname !== "/login"
       ) {
-        void navigate("/login");
+        navigate("/login");
       }
     } catch (err: unknown) {
       // Auth might not be enabled or user not logged in
@@ -941,7 +941,7 @@ export function App() {
         <LoginPage
           onLoginSuccess={() => {
             void loadUser();
-            void navigate("/");
+            navigate("/");
           }}
         />
       </ErrorBoundary>
@@ -1791,7 +1791,7 @@ export function App() {
                   <ErrorBoundary title={t("errors.addTorrent")}>
                     <AddTorrentPage
                       onSuccess={() => {
-                        void navigate("/torrents");
+                        navigate("/torrents");
                         refreshServerData();
                       }}
                     />
