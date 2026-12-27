@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.88](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.88) - 2026-12-27
+
+### 🔧 Maintenance & Improvements
+- Codacy: avoid unnecessary optional chain in AriaLiveAnnouncer enqueue (#2047)
+- Codacy: avoid unsafe block comment regex in lint-i18n (#2046)
+
 ## [v3.0.87](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.87) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
