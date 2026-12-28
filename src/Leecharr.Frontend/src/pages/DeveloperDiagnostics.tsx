@@ -48,7 +48,7 @@ export default function DeveloperDiagnostics() {
         apiClient.get<ThreadDiagnosticItem[]>("/system/developer/diagnostics/threads").catch(() => []),
       ]);
       setDiag(data);
-      setThreads(threadData || []);
+      setThreads(threadData);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg || "Failed to load runtime diagnostics.");
