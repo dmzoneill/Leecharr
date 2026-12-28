@@ -358,9 +358,7 @@ function SystemUpdates() {
                     )}
                   </div>
 
-                  {update.changes &&
-                    update.changes.new &&
-                    update.changes.new.length > 0 && (
+                  {update.changes.new.length > 0 && (
                       <div style={{ marginBottom: "0.85rem" }}>
                         <div
                           style={{
@@ -390,9 +388,7 @@ function SystemUpdates() {
                       </div>
                     )}
 
-                  {update.changes &&
-                    update.changes.fixed &&
-                    update.changes.fixed.length > 0 && (
+                  {update.changes.fixed.length > 0 && (
                       <div>
                         <div
                           style={{
