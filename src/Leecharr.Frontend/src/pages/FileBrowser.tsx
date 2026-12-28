@@ -1376,7 +1376,7 @@ export function FileBrowser() {
           onCopy={handleCopy}
           onPaste={handlePaste}
           onFileUploaded={handleFileUploaded}
-          onSelectionChange={(selected) => { setSelectedFiles(selected || []); }}
+          onSelectionChange={(selected) => { setSelectedFiles(selected); }}
           onRefresh={() => { void refetch(); }}
         />
       </div>
