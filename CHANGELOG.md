@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.96](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.96) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(codacy): drop redundant debugger array fallbacks (#2055)
+
 ## [v3.0.95](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.95) - 2026-12-28
 
 ### 🐛 Bug Fixes
