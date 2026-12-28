@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.112](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.112) - 2026-12-28
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary update.changes guards on the System Updates page (#2072)
+
 ## [v3.0.111](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.111) - 2026-12-28
 
 ### 🐛 Bug Fixes
