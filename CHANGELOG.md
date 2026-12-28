@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.98](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.98) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(codacy): drop redundant config entries fallback (#2057)
+
 ## [v3.0.97](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.97) - 2026-12-28
 
 ### 🐛 Bug Fixes
