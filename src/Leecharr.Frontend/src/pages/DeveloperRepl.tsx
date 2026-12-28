@@ -55,7 +55,7 @@ export default function DeveloperRepl() {
   const fetchHistory = useCallback(async () => {
     try {
       const data = await apiClient.get<ReplHistoryEntry[]>("/system/developer/repl/history?limit=30");
-      setHistory(data || []);
+      setHistory(data);
     } catch {
       // Ignored
     }
