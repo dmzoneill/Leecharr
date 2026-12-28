@@ -64,7 +64,7 @@ export function StatusBar({ connected, isReconnecting }: StatusBarProps = {}) {
     });
   const issuesCount = hasIssues
     ? healthChecks.filter((c) => {
-        const type = c.type?.toLowerCase();
+        const type = c.type.toLowerCase();
         return type === "warning" || type === "error";
       }).length
     : 0;
