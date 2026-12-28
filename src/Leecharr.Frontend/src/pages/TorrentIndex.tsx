@@ -338,7 +338,7 @@ export const TorrentIndex: React.FC<TorrentIndexProps> = ({
         }
       }
     }
-    const groups = (tags || []).map((tag) => ({
+    const groups = tags.map((tag) => ({
       id: tag.id,
       label: tag.label || `Tag ${tag.id}`,
       count: tagCountMap.get(tag.id) || 0,
