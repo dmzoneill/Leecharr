@@ -19,7 +19,7 @@ export default function DeveloperNetwork() {
       const data = await apiClient.get<DeveloperHttpTrafficResponse>(
         `/system/developer/network?limit=150${search ? `&search=${encodeURIComponent(search)}` : ""}`
       );
-      setTraffic(data.items || []);
+      setTraffic(data.items);
     } catch {
       // background poll
     } finally {
