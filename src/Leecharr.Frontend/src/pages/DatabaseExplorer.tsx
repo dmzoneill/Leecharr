@@ -141,7 +141,7 @@ export default function DatabaseExplorer() {
         apiClient.get<DatabaseTable[]>("/system/database/tables"),
         apiClient.get<DatabaseSchemaResponse>("/system/database/schema"),
       ]);
-      setTables(tablesData || []);
+      setTables(tablesData);
       setSchema(schemaData || null);
 
       if (tablesData && tablesData.length > 0 && !selectedTable) {
