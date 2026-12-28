@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.108](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.108) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(frontend): drop redundant list fallbacks in DeveloperTesting (#2067)
+
 ## [v3.0.107](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.107) - 2026-12-28
 
 ### 🐛 Bug Fixes
