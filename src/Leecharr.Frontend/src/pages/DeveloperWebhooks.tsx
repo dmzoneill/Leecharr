@@ -21,9 +21,9 @@ export default function DeveloperWebhooks() {
         apiClient.get<DeveloperWebhookTemplate[]>("/system/developer/webhooks/templates"),
         apiClient.get<DeveloperWebhookHistoryItem[]>("/system/developer/webhooks/history"),
       ]);
-      setTemplates(tList || []);
-      setHistory(hList || []);
-      if (!selectedTemplate && tList && tList.length > 0) {
+      setTemplates(tList);
+      setHistory(hList);
+      if (!selectedTemplate && tList.length > 0) {
         setSelectedTemplate(tList[0]);
         setPayloadText(tList[0].payloadJson);
       }
@@ -54,7 +54,7 @@ export default function DeveloperWebhooks() {
       setSimulationResult(res);
       setActionMessage({ text: "Simulation executed successfully.", type: "success" });
       const hList = await apiClient.get<DeveloperWebhookHistoryItem[]>("/system/developer/webhooks/history");
-      setHistory(hList || []);
+      setHistory(hList);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setActionMessage({ text: msg || "Simulation failed.", type: "error" });
