@@ -90,10 +90,10 @@ export default function DeveloperDebugger() {
         apiClient.get<DebuggerSourceFileItem[]>("/system/developer/debugger/files").catch(() => []),
       ]);
       setStatus(statusData);
-      setTracepoints(tpData || []);
-      setSnapshots(snapData || []);
-      setKnownFiles(filesData || []);
-      if (snapData && snapData.length > 0 && !selectedSnapshot) {
+      setTracepoints(tpData);
+      setSnapshots(snapData);
+      setKnownFiles(filesData);
+      if (snapData.length > 0 && !selectedSnapshot) {
         setSelectedSnapshot(snapData[0]);
       }
     } catch {
