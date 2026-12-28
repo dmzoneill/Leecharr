@@ -27,11 +27,11 @@ export default function DeveloperTesting() {
         apiClient.get<DeveloperTestItem[]>("/system/developer/testing/tests"),
         apiClient.get<DeveloperTestResult[]>("/system/developer/testing/history?limit=50"),
       ]);
-      setTests(testData || []);
-      setHistory(historyData || []);
+      setTests(testData);
+      setHistory(historyData);
 
       const initialResults: Record<string, DeveloperTestResult> = {};
-      (historyData || []).forEach((r) => {
+      (historyData).forEach((r) => {
         if (!initialResults[r.testId]) {
           initialResults[r.testId] = r;
         }
