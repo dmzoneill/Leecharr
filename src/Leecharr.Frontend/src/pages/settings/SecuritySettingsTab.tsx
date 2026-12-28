@@ -316,7 +316,7 @@ export function SecuritySettingsTab() {
     try {
       setLoadingProviders(true);
       const list = await api.getIdProviders();
-      setProviders(list || []);
+      setProviders(list);
     } catch {
       // Ignore
     } finally {
