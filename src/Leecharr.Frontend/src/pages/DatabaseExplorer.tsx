@@ -408,7 +408,7 @@ export default function DatabaseExplorer() {
     }> = [];
 
     schema.tables.forEach((t) => {
-      (t.foreignKeys || []).forEach((fk) => {
+      t.foreignKeys.forEach((fk) => {
         list.push({
           source: t.name,
           target: fk.toTable,
@@ -805,7 +805,7 @@ export default function DatabaseExplorer() {
                       {/* Columns */}
                       {visibleCols.map((col, cIdx) => {
                         const y = 56 + cIdx * 24;
-                        const isFk = (table.foreignKeys || []).some((f) => f.fromColumn === col.name);
+                        const isFk = table.foreignKeys.some((f) => f.fromColumn === col.name);
 
                         return (
                           <g key={col.name}>
