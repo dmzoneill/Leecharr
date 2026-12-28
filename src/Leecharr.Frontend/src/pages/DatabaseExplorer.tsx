@@ -144,7 +144,7 @@ export default function DatabaseExplorer() {
       setTables(tablesData);
       setSchema(schemaData);
 
-      if (tablesData && tablesData.length > 0 && !selectedTable) {
+      if (tablesData.length > 0 && !selectedTable) {
         setSelectedTable(tablesData[0].name);
       }
       void fetchStorage();
