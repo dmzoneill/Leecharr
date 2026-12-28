@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.92](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.92) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(codacy): drop unnecessary optional chain on health check type (#2051)
+
 ## [v3.0.91](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.91) - 2026-12-27
 
 ### 🔧 Maintenance & Improvements
