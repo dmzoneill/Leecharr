@@ -23,7 +23,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const loadProviders = async () => {
     try {
       const data = await api.getAuthProviders();
-      setProviders(data || []);
+      setProviders(data);
     } catch {
       // Ignore if providers cannot be loaded
     }
