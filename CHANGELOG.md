@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.101](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.101) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(codacy): drop redundant developer repl history fallback (#2060)
+
 ## [v3.0.100](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.100) - 2026-12-28
 
 ### 🐛 Bug Fixes
