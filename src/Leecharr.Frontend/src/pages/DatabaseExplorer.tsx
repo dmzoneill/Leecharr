@@ -1782,7 +1782,7 @@ export default function DatabaseExplorer() {
                 <h3 style={{ fontSize: "1.05rem", fontWeight: 600, marginBottom: "0.75rem" }}>
                   Foreign Keys ({currentInspectorTable.foreignKeys.length || 0})
                 </h3>
-                {(!currentInspectorTable.foreignKeys || currentInspectorTable.foreignKeys.length === 0) ? (
+                {(currentInspectorTable.foreignKeys.length === 0) ? (
                   <p style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>No foreign keys defined.</p>
                 ) : (
                   <table className="torrent-table" style={{ width: "100%" }}>
@@ -1815,7 +1815,7 @@ export default function DatabaseExplorer() {
                 <h3 style={{ fontSize: "1.05rem", fontWeight: 600, marginBottom: "0.75rem" }}>
                   Indexes ({currentInspectorTable.indexes.length || 0})
                 </h3>
-                {(!currentInspectorTable.indexes || currentInspectorTable.indexes.length === 0) ? (
+                {(currentInspectorTable.indexes.length === 0) ? (
                   <p style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>No indexes defined.</p>
                 ) : (
                   <table className="torrent-table" style={{ width: "100%" }}>
