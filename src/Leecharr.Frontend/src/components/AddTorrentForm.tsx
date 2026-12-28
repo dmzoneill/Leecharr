@@ -532,7 +532,7 @@ export function AddTorrentForm({
             </label>
           </div>
 
-          {tags && tags.length > 0 && (
+          {tags.length > 0 && (
             <div
               style={{
                 display: "flex",
