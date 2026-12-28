@@ -19,8 +19,8 @@ export default function DeveloperCommands() {
   const fetchCommands = useCallback(async () => {
     try {
       const data = await apiClient.get<DeveloperCommandsResponse>("/system/developer/commands");
-      setCommands(data.commands || []);
-      setHistory(data.recentHistory || []);
+      setCommands(data.commands);
+      setHistory(data.recentHistory);
     } catch {
       // background poll failure
     } finally {
