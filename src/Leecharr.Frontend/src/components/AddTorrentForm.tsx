@@ -89,13 +89,13 @@ export function AddTorrentForm({
           onSuccess: (result: AddTorrentResult) => {
             trackTorrentAdd(
               "file",
-              result?.added?.length || files.length,
+              result.added.length || files.length,
               selectedCategory,
               {
                 start_paused: isPaused,
               },
             );
-            if (result && result.failed && result.failed.length === 0) {
+            if (result.failed.length === 0) {
               showToast(
                 t("addTorrent.addedTorrentsSuccess", {
                   count: result.added.length,
@@ -107,13 +107,13 @@ export function AddTorrentForm({
               if (onClose) onClose();
               return;
             }
-            if (result && result.failed && result.failed.length > 0) {
+            if (result.failed.length > 0) {
               const failedNames = new Set(result.failed.map((f) => f.fileName));
               setFiles((prev) => prev.filter((f) => failedNames.has(f.name)));
               const details = result.failed
                 .map((f) => `${f.fileName} (${f.reason})`)
                 .join("; ");
-              const summaryMsg = `${result.added?.length} added, ${result.failed.length} skipped: ${details}`;
+              const summaryMsg = `${result.added.length} added, ${result.failed.length} skipped: ${details}`;
               setResultMessage(summaryMsg);
               showToast(summaryMsg, "error");
             } else {
