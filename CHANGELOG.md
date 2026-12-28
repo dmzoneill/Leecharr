@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.110](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.110) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(frontend): drop redundant null fallbacks in DatabaseExplorer (#2070)
+
 ## [v3.0.109](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.109) - 2026-12-28
 
 ### 🐛 Bug Fixes
