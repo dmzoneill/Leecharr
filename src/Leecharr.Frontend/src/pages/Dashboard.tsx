@@ -23,7 +23,7 @@ interface DashboardProps {
 export function calculateCompletedLibrarySize(
   torrents: Torrent[] = [],
 ): number {
-  return (torrents || [])
+  return torrents
     .filter(
       (t) =>
         t.status.toLowerCase() === "seeding" ||
@@ -37,7 +37,7 @@ export function calculateCompletedLibrarySize(
 export function calculateTotalLibrarySize(torrents: Torrent[] = []): number {
   const completedBytes = calculateCompletedLibrarySize(torrents);
   if (completedBytes > 0) return completedBytes;
-  return (torrents || []).reduce((acc, t) => acc + (t.totalSize || 0), 0);
+  return torrents.reduce((acc, t) => acc + (t.totalSize || 0), 0);
 }
 
 export function getActiveSpeedScheduleMode(
