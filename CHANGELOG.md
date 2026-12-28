@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.107](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.107) - 2026-12-28
+
+### 🐛 Bug Fixes
+- fix(frontend): drop redundant selection fallback in FileBrowser (#2066)
+
 ## [v3.0.106](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.106) - 2026-12-28
 
 ### 🐛 Bug Fixes
