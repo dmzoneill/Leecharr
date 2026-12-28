@@ -195,7 +195,7 @@ export function NetworkSettingsTab() {
             </div>
             <div>
               {t("settingsTabs.batch2.activePortMappings")}:{" "}
-              <strong>{netStatus.portMappings?.length}</strong>
+              <strong>{netStatus.portMappings.length}</strong>
             </div>
           </div>
         </div>
