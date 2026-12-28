@@ -15,7 +15,7 @@ export default function DeveloperConfig() {
     setIsLoading(true);
     try {
       const data = await apiClient.get<DeveloperConfigResponse>(`/system/developer/config?unmask=${unmask}`);
-      setEntries(data.entries || []);
+      setEntries(data.entries);
       setHostEnv(data.environment || null);
     } catch {
       // error
