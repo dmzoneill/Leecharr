@@ -284,7 +284,7 @@ function PeerMap() {
     let tIdx = 0;
     nodes.forEach((n) => {
       const prev = nodeMap.get(n.id);
-      if (prev && prev.x !== undefined && prev.y !== undefined) {
+      if (prev) {
         n.x = prev.x;
         n.y = prev.y;
         n.vx = prev.vx;
