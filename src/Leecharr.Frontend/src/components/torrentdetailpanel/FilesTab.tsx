@@ -347,7 +347,7 @@ function buildTree(files: TorrentFileInfo[]): TreeNode[] {
 }
 
 function getDescendantFiles(node: TreeNode): TorrentFileInfo[] {
-  return node.descendantFiles || (node.file ? [node.file] : []);
+  return node.descendantFiles;
 }
 
 export function FilesTab({
