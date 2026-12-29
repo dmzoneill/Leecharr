@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.132](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.132) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary RSS rule indexer list guard in IndexersTab (#2094)
+
 ## [v3.0.131](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.131) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
