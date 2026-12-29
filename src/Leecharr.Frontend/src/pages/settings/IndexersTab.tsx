@@ -1056,7 +1056,7 @@ export function IndexersTab() {
                   </span>
                 )}
                 <span className="provider-card-badge provider-card-badge-blue">
-                  {rule.indexerIds && rule.indexerIds.length > 0
+                  {rule.indexerIds.length > 0
                     ? `${rule.indexerIds.length} Indexers`
                     : t("settingsTabs.indexers.allIndexers")}
                 </span>
