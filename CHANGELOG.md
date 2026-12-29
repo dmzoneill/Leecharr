@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.117](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.117) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary optional chains in CategorySettingsTab disk sorting (#2078)
+
 ## [v3.0.116](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.116) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
