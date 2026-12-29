@@ -183,7 +183,7 @@ export function TorrentContextMenu({
           (h) =>
             (ct.infoHash &&
               h.infoHash.toLowerCase() === ct.infoHash.toLowerCase()) ||
-            h.title?.toLowerCase() === ct.name?.toLowerCase(),
+            h.title.toLowerCase() === ct.name.toLowerCase(),
         )
       : null;
 
