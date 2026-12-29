@@ -139,13 +139,13 @@ function TrackerServer() {
       let cmp = 0;
       switch (sortBy) {
         case "peers":
-          cmp = (a.peerCount ?? 0) - (b.peerCount ?? 0);
+          cmp = a.peerCount - b.peerCount;
           break;
         case "seeders":
-          cmp = (a.seeders ?? 0) - (b.seeders ?? 0);
+          cmp = a.seeders - b.seeders;
           break;
         case "leechers":
-          cmp = (a.leechers ?? 0) - (b.leechers ?? 0);
+          cmp = a.leechers - b.leechers;
           break;
         case "name": {
           const titleA = (a.mediaTitle || a.name || "").toLowerCase();
@@ -160,13 +160,13 @@ function TrackerServer() {
           break;
         }
         case "uploaded":
-          cmp = (a.uploaded ?? 0) - (b.uploaded ?? 0);
+          cmp = a.uploaded - b.uploaded;
           break;
         case "downloaded":
-          cmp = (a.downloaded ?? 0) - (b.downloaded ?? 0);
+          cmp = a.downloaded - b.downloaded;
           break;
         case "completed":
-          cmp = (a.completed ?? 0) - (b.completed ?? 0);
+          cmp = a.completed - b.completed;
           break;
         default:
           cmp = 0;
