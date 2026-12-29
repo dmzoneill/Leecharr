@@ -352,7 +352,7 @@ export function ConnectionsTab() {
                 })}
               </span>
             )}
-            {syncMutation.isSuccess && syncMutation.data && (
+            {syncMutation.isSuccess && (
               <span
                 style={{
                   color:
