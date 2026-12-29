@@ -452,7 +452,6 @@ export function PieceMap({
       .slice(startIdx, endIdx + 1)
       .entries()) {
       const i = startIdx + offset;
-      if (!b) continue;
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = col * (blockSize + gap);
