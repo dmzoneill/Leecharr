@@ -302,7 +302,6 @@ export function App() {
       const user = await api.getCurrentUser();
       updateCurrentUser(user);
       if (
-        user &&
         !user.isAuthenticated &&
         user.requiresPassword &&
         window.location.pathname !== "/login"
