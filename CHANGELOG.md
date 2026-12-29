@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.129](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.129) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary bulk delete count optional chains in IndexersTab (#2091)
+
 ## [v3.0.128](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.128) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
