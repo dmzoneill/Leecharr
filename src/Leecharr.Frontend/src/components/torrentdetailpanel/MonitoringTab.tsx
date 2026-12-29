@@ -293,14 +293,8 @@ export function MonitoringTab({
 
     const dt = (now - prev.ts) / 1000;
     if (dt >= 1) {
-      const upSpeed =
-        torrent.uploadSpeed !== undefined
-          ? torrent.uploadSpeed
-          : Math.max(0, (torrent.uploaded - prev.uploaded) / dt);
-      const downSpeed =
-        torrent.downloadSpeed !== undefined
-          ? torrent.downloadSpeed
-          : Math.max(0, (torrent.downloaded - prev.downloaded) / dt);
+      const upSpeed = torrent.uploadSpeed;
+      const downSpeed = torrent.downloadSpeed;
       const peers = (torrent.seeders || 0) + (torrent.leechers || 0);
 
       histRef.current.up = [...histRef.current.up.slice(1), upSpeed];
