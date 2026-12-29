@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.124](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.124) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary successful announces optional chain in TrackerMetrics (#2086)
+- Remove unnecessary single test result guard in DeveloperTesting (#2085)
+
 ## [v3.0.123](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.123) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
