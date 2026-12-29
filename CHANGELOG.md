@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.121](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.121) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary sorting fallbacks in TrackerServer (#2082)
+
 ## [v3.0.120](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.120) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
