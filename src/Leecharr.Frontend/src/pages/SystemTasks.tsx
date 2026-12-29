@@ -177,7 +177,7 @@ function statusIcon(status: string): string {
 }
 
 function statusClass(status: string): string {
-  switch (status?.toLowerCase()) {
+  switch (status.toLowerCase()) {
     case "queued":
       return "badge badge-queued";
     case "running":
