@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.126](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.126) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary speed fallbacks in MonitoringTab (#2088)
+
 ## [v3.0.125](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.125) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
