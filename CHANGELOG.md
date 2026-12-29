@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.135](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.135) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary dependency check null guard in EngineSettingsTab (#2097)
+
 ## [v3.0.134](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.134) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
