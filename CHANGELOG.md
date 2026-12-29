@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.130](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.130) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary missing block check in PieceMap (#2092)
+
 ## [v3.0.129](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.129) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
