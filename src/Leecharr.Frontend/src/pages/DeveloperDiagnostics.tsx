@@ -233,7 +233,7 @@ export default function DeveloperDiagnostics() {
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid var(--border-light)", paddingBottom: "0.35rem" }}>
               <span style={{ color: "var(--text-muted)" }}>Journal Mode:</span>
-              <span style={{ fontWeight: 600, color: "var(--accent)" }}>{diag?.journalMode?.toUpperCase() || "-"}</span>
+              <span style={{ fontWeight: 600, color: "var(--accent)" }}>{diag?.journalMode.toUpperCase() || "-"}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid var(--border-light)", paddingBottom: "0.35rem" }}>
               <span style={{ color: "var(--text-muted)" }}>Synchronous Mode:</span>
