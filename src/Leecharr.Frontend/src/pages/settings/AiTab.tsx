@@ -330,7 +330,7 @@ export function AiTab() {
         <div
           style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
         >
-          {aiSubsystem?.providers?.map((provider) => {
+          {aiSubsystem?.providers.map((provider) => {
             const isActive = provider.providerId === activeProviderId;
             const isProbing = probeLoadingId === provider.providerId;
 
