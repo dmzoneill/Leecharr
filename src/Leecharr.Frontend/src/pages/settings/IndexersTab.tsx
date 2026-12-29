@@ -592,8 +592,8 @@ export function IndexersTab() {
         showToast(
           t(
             "settingsTabs.indexers.bulkDeleteSuccess",
-            { count: res?.count},
-            `Deleted ${res?.count} indexer(s)`,
+            { count: res.count},
+            `Deleted ${res.count} indexer(s)`,
           ),
           "info",
         );
