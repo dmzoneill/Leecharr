@@ -37,7 +37,7 @@ export default function DeveloperTesting() {
         }
       });
       setResults(initialResults);
-      if (testData && testData.length > 0 && !selectedTest) {
+      if (testData.length > 0 && !selectedTest) {
         setSelectedTest(testData[0]);
       }
     } catch {
