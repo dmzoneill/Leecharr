@@ -382,7 +382,7 @@ export function TrackerMetrics() {
               marginTop: "0.25rem",
             }}
           >
-            {summary?.successfulAnnounces?.toLocaleString() ?? 0} ok /{" "}
+            {summary?.successfulAnnounces.toLocaleString() ?? 0} ok /{" "}
             {summary?.failedAnnounces ?? 0} fail
           </div>
         </div>
