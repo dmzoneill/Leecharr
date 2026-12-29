@@ -115,7 +115,7 @@ export const useTranslation = () => {
         value = defaultValue ?? key;
       }
 
-      return interpolate(value ?? key, params);
+      return interpolate(value, params);
     },
     [translations],
   ) as TFunction;
