@@ -1449,7 +1449,7 @@ export function HourlyActivitySvgChart({
 }: {
   data: HourlyTrafficPoint[];
 }) {
-  if (!data || data.length === 0) {
+  if (data.length === 0) {
     return (
       <div
         style={{
