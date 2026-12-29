@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.131](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.131) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary key fallback in useTranslation (#2093)
+
 ## [v3.0.130](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.130) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
