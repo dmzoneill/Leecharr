@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.115](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.115) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary tablesData guard in DatabaseExplorer (#2076)
+
 ## [v3.0.114](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.114) - 2026-12-28
 
 ### 🔧 Maintenance & Improvements
