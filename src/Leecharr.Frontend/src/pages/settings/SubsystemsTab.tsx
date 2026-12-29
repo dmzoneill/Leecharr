@@ -345,8 +345,7 @@ export function SubsystemsTab() {
                     </p>
 
                     {/* Capabilities Badges */}
-                    {provider.capabilities &&
-                      Object.keys(provider.capabilities).length > 0 && (
+                    {Object.keys(provider.capabilities).length > 0 && (
                         <div
                           style={{
                             display: "flex",
