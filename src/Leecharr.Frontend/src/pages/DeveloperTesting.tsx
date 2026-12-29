@@ -62,16 +62,14 @@ export default function DeveloperTesting() {
     setActionMessage(null);
     try {
       const res = await apiClient.post<DeveloperTestResult>(`/system/developer/testing/run/${testId}`, {});
-      if (res) {
-        setResults((prev) => ({ ...prev, [testId]: res }));
-        setHistory((prev) => [res, ...prev.slice(0, 49)]);
-        const item = tests.find((t) => t.id === testId);
-        if (item) setSelectedTest(item);
-        setActionMessage({
-          text: `Test '${res.name}' completed with status: ${res.status} (${res.durationMs}ms)`,
-          type: res.status === "Passed" ? "success" : "error",
-        });
-      }
+      setResults((prev) => ({ ...prev, [testId]: res }));
+      setHistory((prev) => [res, ...prev.slice(0, 49)]);
+      const item = tests.find((t) => t.id === testId);
+      if (item) setSelectedTest(item);
+      setActionMessage({
+        text: `Test '${res.name}' completed with status: ${res.status} (${res.durationMs}ms)`,
+        type: res.status === "Passed" ? "success" : "error",
+      });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setActionMessage({ text: `Failed to run test: ${msg}`, type: "error" });
