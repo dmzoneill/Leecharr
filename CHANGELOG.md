@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.137](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.137) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary current user guard in App (#2099)
+
 ## [v3.0.136](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.136) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
