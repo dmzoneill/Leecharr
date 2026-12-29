@@ -46,7 +46,7 @@ export function CategorySettingsTab({
     const currentPath = editingCategory?.savePath?.trim() || "/downloads";
     const matched = diskSpaceList
       .filter((d) => d.path && currentPath.startsWith(d.path))
-      .sort((a, b) => (b.path?.length || 0) - (a.path?.length || 0));
+      .sort((a, b) => (b.path.length || 0) - (a.path.length || 0));
     return matched[0] || diskSpaceList[0];
   }, [diskSpaceList, editingCategory?.savePath]);
 
