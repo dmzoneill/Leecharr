@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.119](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.119) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary optional chains in TorrentContextMenu history matching (#2080)
+
 ## [v3.0.118](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.118) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
