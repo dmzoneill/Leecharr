@@ -1208,7 +1208,7 @@ export function EngineSettingsTab() {
                     }}
                   >
                     {probeResult.dependencyChecks.map((check, idx) => {
-                      if (typeof check === "object" && check !== null) {
+                      if (typeof check === "object") {
                         return (
                           <li
                             key={idx}
