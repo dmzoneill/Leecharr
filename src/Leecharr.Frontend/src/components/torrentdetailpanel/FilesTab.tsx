@@ -223,7 +223,7 @@ function extractFileMediaBadges(
 }
 
 function normalizePriority(val?: number): number {
-  if (val === undefined || val === null) return 3; // Default Normal
+  if (val === undefined) return 3; // Default Normal
   if (val === 0) return 0;
   if (val <= 2) return 1;
   if (val === 3) return 3;
