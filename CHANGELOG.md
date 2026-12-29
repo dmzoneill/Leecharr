@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.134](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.134) - 2026-12-29
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary previous node coordinate checks in PeerMap (#2096)
+
 ## [v3.0.133](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.133) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
