@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.158](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.158) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Declare legacy settings map as a partial record (#2123)
+- Replace inline lookup casts with partial dictionary declarations (#2122)
+
 ## [v3.0.157](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.157) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
