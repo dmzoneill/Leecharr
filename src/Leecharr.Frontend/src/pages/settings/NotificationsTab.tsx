@@ -397,7 +397,7 @@ export function buildNotificationPayload(
     onHealthRestored: form.onHealthRestored,
     onManualInteractionRequired: form.onManualInteractionRequired,
     onApplicationUpdate: form.onApplicationUpdate,
-    tags: form.tags || [],
+    tags: form.tags,
   };
 }
 
