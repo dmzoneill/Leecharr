@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.142](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.142) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary ban response optional chain in PeerMap (#2104)
+
 ## [v3.0.141](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.141) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
