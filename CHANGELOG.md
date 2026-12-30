@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.149](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.149) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary watch folder scan error optional chain (#2111)
+
 ## [v3.0.148](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.148) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
