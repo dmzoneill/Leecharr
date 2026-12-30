@@ -94,7 +94,7 @@ export function WatchFolderSettingsTab() {
       showToast("Watch folder scan triggered successfully", "success");
     } catch (err: unknown) {
       const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
+        (err as { response?: { data?: { message?: string } } }).response?.data
           ?.message ||
         (err as Error).message ||
         "Failed to trigger watch folder scan";
