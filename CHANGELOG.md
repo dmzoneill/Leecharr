@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.143](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.143) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary piece picker error optional chain in SeedingAutomationCard (#2105)
+
 ## [v3.0.142](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.142) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
