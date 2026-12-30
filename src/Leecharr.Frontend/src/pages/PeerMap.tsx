@@ -115,7 +115,7 @@ function PeerMap() {
       {
         onSuccess: (res) => {
           showToast(
-            res?.message ||
+            res.message ||
               t("torrents.detail.peerBanned", "Peer banned and disconnected"),
             "success",
           );
