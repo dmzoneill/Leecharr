@@ -731,16 +731,13 @@ public class EmbeddedTrackerService : IEmbeddedTrackerService,
         Interlocked.Decrement(ref this.swarmSlotCount);
     }
 
-    private bool TryRemoveSwarm(string hexKey, SwarmState swarm)
+    private void TryRemoveSwarm(string hexKey, SwarmState swarm)
     {
         if (((ICollection<KeyValuePair<string, SwarmState>>)this.swarms).Remove(
                 new KeyValuePair<string, SwarmState>(hexKey, swarm)))
         {
             this.ReleaseSwarmSlot();
-            return true;
         }
-
-        return false;
     }
 
     private byte[] BuildAnnounceResponse(int seeders, int leechers, IReadOnlyCollection<TrackerPeerState> candidatePeers, TrackerAnnounceRequest request)
