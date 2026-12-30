@@ -1,9 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import Module, { createRequire } from "node:module";
-import type { useFocusTrap as UseFocusTrap } from "./useFocusTrap";
-
-const req = createRequire(import.meta.url);
+import React from "react";
+import { useFocusTrap } from "./useFocusTrap";
 
 type Scenario =
   | "no modals"
@@ -37,20 +35,27 @@ class FakeElement {
   }
 }
 
-export function runFocusScenario(scenario: Scenario, key: string) {
-  const react = req("react");
-  const moduleApi = Module as unknown as {
-    _load: (request: string, parent: unknown, isMain: boolean) => unknown;
-  };
-  const originalLoad = moduleApi._load;
-  const hookPath = req.resolve("./useFocusTrap");
-  const effects: Array<() => void | (() => void)> = [];
-  const g = globalThis as unknown as Record<string, unknown>;
-  const saved = {
-    window: g.window,
-    document: g.document,
-    HTMLElement: g.HTMLElement,
-  };
+interface TestGlobals {
+  window?: unknown;
+  document?: unknown;
+  HTMLElement?: unknown;
+}
+
+const internals = (
+  React as unknown as {
+    __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: {
+      H: unknown;
+    };
+  }
+).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+
+function useScenario(scenario: Scenario, key: string) {
+  const effects: Array<() => unknown> = [];
+  const g = globalThis as unknown as TestGlobals;
+  const savedWindow = g.window;
+  const savedDocument = g.document;
+  const savedElement = g.HTMLElement;
+  const originalDispatcher = internals.H;
 
   const container = new FakeElement();
   const myModal = new FakeElement();
@@ -77,45 +82,42 @@ export function runFocusScenario(scenario: Scenario, key: string) {
   const events: string[] = [];
 
   try {
-    g.window = win;
-    g.document = {
-      activeElement: active,
-      body: new FakeElement(),
-      querySelectorAll: () => modals,
+    Object.assign(g, {
+      window: win,
+      document: {
+        activeElement: active,
+        body: new FakeElement(),
+        querySelectorAll: () => modals,
+      },
+      HTMLElement: FakeElement,
+    });
+    internals.H = {
+      useRef: (value: unknown) => ({ current: value }),
+      useEffect: (effect: () => unknown) => {
+        effects.push(effect);
+      },
     };
-    g.HTMLElement = FakeElement;
-
-    moduleApi._load = function (request, parent, isMain) {
-      const loaded = originalLoad.call(this, request, parent, isMain);
-      if (request === "react") {
-        return {
-          ...react,
-          useRef: (value: unknown) => ({ current: value }),
-          useEffect: (effect: () => void | (() => void)) => {
-            effects.push(effect);
-          },
-        };
-      }
-      return loaded;
-    };
-    delete req.cache[hookPath];
-    const hooks = req(hookPath) as { useFocusTrap: typeof UseFocusTrap };
-    const ref = hooks.useFocusTrap<HTMLElement>({
+    const ref = useFocusTrap<HTMLElement>({
       isOpen: true,
       onClose: () => {
         closed++;
       },
     });
-    (ref as { current: HTMLElement | null }).current =
-      container as unknown as HTMLElement;
+    Object.assign(ref, { current: container });
     for (const effect of effects) {
       const cleanup = effect();
-      if (typeof cleanup === "function") cleanups.push(cleanup);
+      if (typeof cleanup === "function") {
+        cleanups.push(() => {
+          cleanup();
+        });
+      }
     }
 
     const event = new Event("keydown", { cancelable: true });
-    Object.defineProperty(event, "key", { value: key });
-    Object.defineProperty(event, "shiftKey", { value: false });
+    Object.defineProperties(event, {
+      key: { value: key },
+      shiftKey: { value: false },
+    });
     event.stopPropagation = () => {
       events.push("stopPropagation");
     };
@@ -130,12 +132,13 @@ export function runFocusScenario(scenario: Scenario, key: string) {
     };
   } finally {
     for (const cleanup of cleanups) cleanup();
-    moduleApi._load = originalLoad;
-    delete req.cache[hookPath];
-    for (const [name, value] of Object.entries(saved)) {
-      if (value === undefined) delete g[name];
-      else g[name] = value;
-    }
+    internals.H = originalDispatcher;
+    if (savedWindow === undefined) delete g.window;
+    else g.window = savedWindow;
+    if (savedDocument === undefined) delete g.document;
+    else g.document = savedDocument;
+    if (savedElement === undefined) delete g.HTMLElement;
+    else g.HTMLElement = savedElement;
   }
 }
 
@@ -151,7 +154,7 @@ void describe("useFocusTrap / topmost modal", () => {
   for (const scenario of scenarios) {
     for (const key of ["Escape", "Esc", "Tab"]) {
       void it("handles " + key + " when " + scenario, () => {
-        const result = runFocusScenario(scenario, key);
+        const result = useScenario(scenario, key);
         const blocked =
           scenario === "another modal is topmost" ||
           scenario === "active element is in another modal";
