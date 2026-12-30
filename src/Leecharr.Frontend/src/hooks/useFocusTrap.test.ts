@@ -10,7 +10,9 @@ type Scenario =
   | "topmost modal contains current container"
   | "active element is in another modal";
 
-class FakeElement {
+class MockHtmlElement {}
+
+class FakeElement extends MockHtmlElement {
   children: FakeElement[] = [];
   modal: FakeElement | null = null;
   offsetParent = null;
@@ -54,7 +56,7 @@ function useScenario(scenario: Scenario, key: string) {
   const g = globalThis as unknown as TestGlobals;
   const savedWindow = g.window;
   const savedDocument = g.document;
-  const savedElement = g.HTMLElement;
+  const savedDescriptor = Object.getOwnPropertyDescriptor(g, "HTMLElement");
   const originalDispatcher = internals.H;
 
   const container = new FakeElement();
@@ -89,7 +91,7 @@ function useScenario(scenario: Scenario, key: string) {
         body: new FakeElement(),
         querySelectorAll: () => modals,
       },
-      HTMLElement: FakeElement,
+      HTMLElement: MockHtmlElement,
     });
     internals.H = {
       useRef: (value: unknown) => ({ current: value }),
@@ -137,8 +139,8 @@ function useScenario(scenario: Scenario, key: string) {
     else g.window = savedWindow;
     if (savedDocument === undefined) delete g.document;
     else g.document = savedDocument;
-    if (savedElement === undefined) delete g.HTMLElement;
-    else g.HTMLElement = savedElement;
+    if (savedDescriptor) Object.defineProperty(g, "HTMLElement", savedDescriptor);
+    else delete g.HTMLElement;
   }
 }
 
