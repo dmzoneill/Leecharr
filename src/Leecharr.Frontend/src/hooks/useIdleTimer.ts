@@ -27,7 +27,7 @@ export function getStoredIdleTimeout(): number {
   }
   try {
     const raw = window.localStorage.getItem(IDLE_TIMEOUT_STORAGE_KEY);
-    if (raw === null || raw === undefined) {
+    if (raw === null) {
       return DEFAULT_IDLE_TIMEOUT_SECONDS;
     }
     const parsed = Number.parseInt(raw, 10);
