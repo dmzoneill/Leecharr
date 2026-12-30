@@ -68,13 +68,13 @@ export function useSystemStatus() {
 }
 
 export function useRestartSystem() {
-  return useMutation<SystemLifecycleResponse, Error, void>({
+  return useMutation<SystemLifecycleResponse, Error, undefined>({
     mutationFn: () => apiClient.post<SystemLifecycleResponse>("/system/restart"),
   });
 }
 
 export function useShutdownSystem() {
-  return useMutation<SystemLifecycleResponse, Error, void>({
+  return useMutation<SystemLifecycleResponse, Error, undefined>({
     mutationFn: () => apiClient.post<SystemLifecycleResponse>("/system/shutdown"),
   });
 }
@@ -140,7 +140,7 @@ export function useBackups() {
 
 export function useCreateBackup() {
   const queryClient = useQueryClient();
-  return useMutation<Backup, Error, void>({
+  return useMutation<Backup, Error, undefined>({
     mutationFn: () => apiClient.post("/backup"),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["backups"] }),
   });
@@ -173,7 +173,7 @@ export function useUpdates() {
 
 export function useInstallUpdate() {
   const queryClient = useQueryClient();
-  return useMutation<InstallUpdateResponse, Error, { version?: string } | void>({
+  return useMutation<InstallUpdateResponse, Error, { version?: string } | undefined>({
     mutationFn: (data) => apiClient.post("/update", data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["updates"] });
