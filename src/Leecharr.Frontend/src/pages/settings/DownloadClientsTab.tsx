@@ -155,7 +155,7 @@ export function DownloadClientsTab() {
         },
         onError: (err: unknown) => {
           showToast(
-            (err as Error)?.message ||
+            (err as Error).message ||
               t(
                 "settingsTabs.downloadClients.createFailed",
                 "Failed to create download client",
@@ -312,7 +312,7 @@ export function DownloadClientsTab() {
                           "info",
                         ); },
                       onError: (err: unknown) => { showToast(
-                          (err as Error)?.message ||
+                          (err as Error).message ||
                             t("settingsTabs.downloadClients.deleteFailed"),
                           "error",
                         ); },
