@@ -87,18 +87,16 @@ export default function DeveloperTesting() {
         category: selectedCategory === "All" ? undefined : selectedCategory,
       };
       const res = await apiClient.post<TestExecutionResponse>("/system/developer/testing/run", payload);
-      if (res && res.results) {
-        const newResults: Record<string, DeveloperTestResult> = {};
-        res.results.forEach((r) => {
-          newResults[r.testId] = r;
-        });
-        setResults((prev) => ({ ...prev, ...newResults }));
-        setHistory((prev) => [...res.results, ...prev.slice(0, 50)]);
-        setActionMessage({
-          text: `Batch test execution completed: ${res.passed}/${res.totalTests} passed (${res.totalDurationMs}ms)`,
-          type: res.failed === 0 ? "success" : "error",
-        });
-      }
+      const newResults: Record<string, DeveloperTestResult> = {};
+      res.results.forEach((r) => {
+        newResults[r.testId] = r;
+      });
+      setResults((prev) => ({ ...prev, ...newResults }));
+      setHistory((prev) => [...res.results, ...prev.slice(0, 50)]);
+      setActionMessage({
+        text: `Batch test execution completed: ${res.passed}/${res.totalTests} passed (${res.totalDurationMs}ms)`,
+        type: res.failed === 0 ? "success" : "error",
+      });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setActionMessage({ text: `Batch execution failed: ${msg}`, type: "error" });
