@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.154](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.154) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Replace flagged void types in system mutations (#2118)
+
 ## [v3.0.153](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.153) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
