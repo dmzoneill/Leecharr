@@ -84,10 +84,10 @@ export function WebUiSettingsTab() {
     );
   }
 
-  const surfaceHexMap: Record<
-    string,
-    { bg: string; card: string; border: string }
-  > = {
+  const surfaceHexMap: {
+    dark: { bg: string; card: string; border: string };
+    [theme: string]: { bg: string; card: string; border: string } | undefined;
+  } = {
     dark: { bg: "#0E131D", card: "#141C2B", border: "#1F2C42" },
     indigo: { bg: "#0B0E1E", card: "#131733", border: "#1F2552" },
     oled: { bg: "#000000", card: "#0A0B12", border: "#1A1D2E" },
@@ -110,7 +110,7 @@ export function WebUiSettingsTab() {
     amber: "#F59E0B",
   };
 
-  const currentSurface = (surfaceHexMap[form.themeStyle] as (typeof surfaceHexMap)[string] | undefined) || surfaceHexMap.dark;
+  const currentSurface = surfaceHexMap[form.themeStyle] || surfaceHexMap.dark;
   const currentAccent = accentHexMap[form.colorScheme] || "#5B8DEF";
 
   return (

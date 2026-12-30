@@ -115,7 +115,7 @@ export default function DatabaseExplorer() {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const zoomGRef = useRef<SVGGElement | null>(null);
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
-  const [positions, setPositions] = useState<Record<string, NodePosition>>({});
+  const [positions, setPositions] = useState<Partial<Record<string, NodePosition>>>({});
   const [hoveredTable, setHoveredTable] = useState<string | null>(null);
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [showMermaidModal, setShowMermaidModal] = useState<boolean>(false);
@@ -232,7 +232,7 @@ export default function DatabaseExplorer() {
       const cols = Math.max(1, Math.ceil(Math.sqrt(schema.tables.length * 1.5)));
 
       schema.tables.forEach((t, index) => {
-        if (!(next[t.name] as NodePosition | undefined)) {
+        if (!next[t.name]) {
           const col = index % cols;
           const row = Math.floor(index / cols);
           next[t.name] = {
@@ -741,7 +741,7 @@ export default function DatabaseExplorer() {
 
                 {/* Table Nodes */}
                 {filteredTables.map((table) => {
-                  const pos = (positions[table.name] as NodePosition | undefined) || { x: 50, y: 50 };
+                  const pos = positions[table.name] || { x: 50, y: 50 };
                   const isHovered = hoveredTable === table.name;
                   const cardWidth = 260;
                   const visibleCols = table.columns.slice(0, 10);
