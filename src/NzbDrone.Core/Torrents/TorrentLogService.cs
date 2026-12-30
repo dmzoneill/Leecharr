@@ -350,9 +350,9 @@ public class TorrentLogService : ITorrentLogService,
 
         public long LastAccessedTicks => Interlocked.Read(ref this.lastAccessedTicks);
 
-        public int Increment() => Interlocked.Increment(ref this.count);
+        public void Increment() => Interlocked.Increment(ref this.count);
 
-        public int Decrement() => Interlocked.Decrement(ref this.count);
+        public void Decrement() => Interlocked.Decrement(ref this.count);
 
         public void Touch() => Interlocked.Exchange(ref this.lastAccessedTicks, DateTime.UtcNow.Ticks);
     }
