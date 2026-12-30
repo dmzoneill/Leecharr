@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.156](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.156) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Replace flagged void type in notification deletion (#2120)
+
 ## [v3.0.155](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.155) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
