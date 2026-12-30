@@ -863,24 +863,15 @@ export function App() {
     trackTorrentAction("resume", id);
     try {
       const res = await api.resumeTorrent(id);
-      if (res && res.id) {
-        useTorrentStore.getState().updateTelemetry([
-          {
-            id: res.id,
-            status: res.status,
-            progress: res.progress,
-            downloadSpeed: res.downloadSpeed,
-            uploadSpeed: res.uploadSpeed,
-          },
-        ]);
-      } else {
-        useTorrentStore.getState().updateTelemetry([
-          {
-            id,
-            status: "downloading",
-          },
-        ]);
-      }
+      useTorrentStore.getState().updateTelemetry([
+        {
+          id: res.id,
+          status: res.status,
+          progress: res.progress,
+          downloadSpeed: res.downloadSpeed,
+          uploadSpeed: res.uploadSpeed,
+        },
+      ]);
       showToast(t("torrents.torrentResumed", "Torrent resumed"), "success");
       refreshServerData();
     } catch (err: unknown) {
