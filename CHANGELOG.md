@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.144](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.144) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary BitTorrent error optional chain in NetworkSwarmCard (#2106)
+
 ## [v3.0.143](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.143) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
