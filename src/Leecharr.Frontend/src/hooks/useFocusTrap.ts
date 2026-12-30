@@ -151,7 +151,6 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
         if (openModals.length > 0) {
           const topModal = openModals[openModals.length - 1];
           if (
-            topModal &&
             topModal !== myModal &&
             !topModal.contains(currentContainer)
           ) {
@@ -175,7 +174,6 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
       if (openModals.length > 0) {
         const topModal = openModals[openModals.length - 1];
         if (
-          topModal &&
           topModal !== myModal &&
           !topModal.contains(currentContainer)
         ) {
