@@ -528,15 +528,14 @@ public class UdpTrackerService : IUdpTrackerService, IDisposable
         }
     }
 
-    private bool TryRemoveConnectionId(long connectionId)
+    private void TryRemoveConnectionId(long connectionId)
     {
         if (!this.connectionIds.TryRemove(connectionId, out _))
         {
-            return false;
+            return;
         }
 
         Interlocked.Decrement(ref this.connectionIdCount);
-        return true;
     }
 
     private void PruneConnectionIdsIfNeeded()
