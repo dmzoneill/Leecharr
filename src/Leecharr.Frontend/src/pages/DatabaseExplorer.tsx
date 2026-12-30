@@ -232,7 +232,7 @@ export default function DatabaseExplorer() {
       const cols = Math.max(1, Math.ceil(Math.sqrt(schema.tables.length * 1.5)));
 
       schema.tables.forEach((t, index) => {
-        if (!next[t.name]) {
+        if (!(next[t.name] as NodePosition | undefined)) {
           const col = index % cols;
           const row = Math.floor(index / cols);
           next[t.name] = {
@@ -741,7 +741,7 @@ export default function DatabaseExplorer() {
 
                 {/* Table Nodes */}
                 {filteredTables.map((table) => {
-                  const pos = positions[table.name] || { x: 50, y: 50 };
+                  const pos = (positions[table.name] as NodePosition | undefined) || { x: 50, y: 50 };
                   const isHovered = hoveredTable === table.name;
                   const cardWidth = 260;
                   const visibleCols = table.columns.slice(0, 10);
