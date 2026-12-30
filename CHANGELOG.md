@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.138](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.138) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary file priority null check in FilesTab (#2100)
+
 ## [v3.0.137](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.137) - 2026-12-29
 
 ### 🔧 Maintenance & Improvements
