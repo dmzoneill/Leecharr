@@ -230,7 +230,7 @@ export const TorrentIndex: React.FC<TorrentIndexProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      const tag = e.target instanceof Element ? e.target.tagName.toLowerCase() : undefined;
       if (tag === "input" || tag === "textarea" || tag === "select") return;
 
       // Escape key closes detail panel when no modal is open
