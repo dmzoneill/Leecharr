@@ -89,7 +89,7 @@ export function useUpdateBlocklistConfig() {
 
 export function useSyncBlocklist() {
   const queryClient = useQueryClient();
-  return useMutation<BlocklistSyncResponse, Error, void>({
+  return useMutation<BlocklistSyncResponse, Error, undefined>({
     mutationFn: syncBlocklist,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["blocklist"] });

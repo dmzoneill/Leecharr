@@ -522,7 +522,7 @@ export function useDeleteRssRule() {
 
 export function useSyncRss() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; grabbedCount: number }, Error, void>({
+  return useMutation<{ success: boolean; grabbedCount: number }, Error, undefined>({
     mutationFn: () => apiClient.post("/rssrules/sync"),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["torrents"] });

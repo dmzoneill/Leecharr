@@ -45,7 +45,7 @@ export function useUpdateAutomationScript() {
 
 export function useDeleteAutomationScript() {
   const queryClient = useQueryClient();
-  return useMutation<void, Error, number>({
+  return useMutation<undefined, Error, number>({
     mutationFn: (id: number) => apiClient.delete(`/automation/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["automation", "scripts"] });
