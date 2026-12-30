@@ -68,7 +68,7 @@ export const SeedingAutomationCard: React.FC<SeedingAutomationCardProps> = ({
       },
       {
         onError: (err: unknown) => {
-          const msg = (err as Error)?.message || "";
+          const msg = (err as Error).message || "";
           showToast(
             t("quickSettings.failedToUpdatePiecePicker", {
               error: msg,
