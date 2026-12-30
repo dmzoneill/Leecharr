@@ -275,7 +275,7 @@ export function ConnectionsTab() {
         },
         onError: (err: unknown) => {
           showToast(
-            (err as Error)?.message ||
+            (err as Error).message ||
               t(
                 "settingsTabs.connections.createFailed",
                 "Failed to create connection",
@@ -464,7 +464,7 @@ export function ConnectionsTab() {
                           "info",
                         ); },
                       onError: (err: unknown) => { showToast(
-                          (err as Error)?.message ||
+                          (err as Error).message ||
                             t("settingsTabs.connections.deleteFailed"),
                           "error",
                         ); },
