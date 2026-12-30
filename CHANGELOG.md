@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.152](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.152) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Replace flagged void types in API mutations (#2116)
+- Bump minimatch from 11.0.13 to 11.0.31 in /src/Leecharr.Frontend (#2115)
+
 ## [v3.0.151](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.151) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
