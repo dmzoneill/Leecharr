@@ -122,7 +122,7 @@ export function AiTab() {
   const handleSave = () => {
     saveConfig.mutate(formData, {
       onSuccess: (saved) => {
-        const resolved = saved || formData;
+        const resolved = saved;
         queryClient.setQueryData<AiConfig>(["config", "ai"], resolved);
         setFormData(resolved);
       },
@@ -200,7 +200,7 @@ export function AiTab() {
       // Persist unsaved parameters first so backend provider health check tests current inputs
       if (hasChanges) {
         const saved = await saveConfig.mutateAsync(currentData);
-        const resolved = saved || currentData;
+        const resolved = saved;
         queryClient.setQueryData<AiConfig>(["config", "ai"], resolved);
         setFormData(resolved);
       }
@@ -214,7 +214,7 @@ export function AiTab() {
       showToast(
         t("settingsTabs.ai.probeFailed", {
           error:
-            (err as Error)?.message ||
+            (err as Error).message ||
             t("settingsTabs.notifications.unknownError"),
         }),
         "error",
