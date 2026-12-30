@@ -838,25 +838,14 @@ export function App() {
     trackTorrentAction("pause", id);
     try {
       const res = await api.pauseTorrent(id);
-      if (res && res.id) {
-        useTorrentStore.getState().updateTelemetry([
-          {
-            id: res.id,
-            status: res.status,
-            downloadSpeed: 0,
-            uploadSpeed: 0,
-          },
-        ]);
-      } else {
-        useTorrentStore.getState().updateTelemetry([
-          {
-            id,
-            status: "paused",
-            downloadSpeed: 0,
-            uploadSpeed: 0,
-          },
-        ]);
-      }
+      useTorrentStore.getState().updateTelemetry([
+        {
+          id: res.id,
+          status: res.status,
+          downloadSpeed: 0,
+          uploadSpeed: 0,
+        },
+      ]);
       showToast(t("torrents.torrentPaused", "Torrent paused"), "info");
       refreshServerData();
     } catch (err: unknown) {
