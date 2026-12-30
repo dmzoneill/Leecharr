@@ -238,7 +238,7 @@ export const api = {
   recheckTorrent: (id: number) =>
     apiClient.post<Torrent>(`/torrents/${id}/recheck`),
   deleteTorrent: (id: number, deleteFiles = false) =>
-    apiClient.delete<void>(`/torrents/${id}?deleteFiles=${deleteFiles}`),
+    apiClient.delete<unknown>(`/torrents/${id}?deleteFiles=${deleteFiles}`),
   bulkAction: (data: BulkTorrentActionResource) =>
     apiClient.post<BulkActionResult>("/torrent/bulk", data),
   disconnectPeer: (id: number, ip: string) =>
@@ -286,7 +286,7 @@ export const api = {
     apiClient.post<Category>("/categories", category),
   updateCategory: (id: number, category: Partial<Category>) =>
     apiClient.put<Category>(`/categories/${id}`, category),
-  deleteCategory: (id: number) => apiClient.delete<void>(`/categories/${id}`),
+  deleteCategory: (id: number) => apiClient.delete<unknown>(`/categories/${id}`),
 
   // System
   getSystemStatus: () => apiClient.get<SystemStatus>("/system/status"),
@@ -398,7 +398,7 @@ export const api = {
       provider,
     ),
   deleteIdProvider: (id: number) =>
-    apiClient.delete<void>(`/config/auth/providers/${id}`),
+    apiClient.delete<unknown>(`/config/auth/providers/${id}`),
   testIdProvider: (
     provider: Partial<import("./types").IdentityProviderDefinition>,
   ) =>
@@ -447,7 +447,7 @@ export const api = {
     params.append("hash", hash);
     params.append("oldPath", oldPath);
     params.append("newPath", newPath);
-    return apiClient.postUrlEncoded<void>(
+    return apiClient.postUrlEncoded<unknown>(
       "/api/v2/torrents/renameFile",
       params,
     );
@@ -457,7 +457,7 @@ export const api = {
     params.append("hash", hash);
     params.append("oldPath", oldPath);
     params.append("newPath", newPath);
-    return apiClient.postUrlEncoded<void>(
+    return apiClient.postUrlEncoded<unknown>(
       "/api/v2/torrents/renameFolder",
       params,
     );
