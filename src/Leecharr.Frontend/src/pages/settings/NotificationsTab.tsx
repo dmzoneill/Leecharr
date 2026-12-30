@@ -701,7 +701,7 @@ export function NotificationsTab() {
         },
         onError: (err: unknown) => {
           const msg =
-            (err as Error)?.message ||
+            (err as Error).message ||
             t("settingsTabs.notifications.testFailed");
           setModalTestResult({ success: false, message: msg });
           showToast(
@@ -747,7 +747,7 @@ export function NotificationsTab() {
         },
         onError: (err: unknown) => {
           showToast(
-            (err as Error)?.message ||
+            (err as Error).message ||
               t("settingsTabs.notifications.deleteFailed"),
             "error",
           );
@@ -788,7 +788,7 @@ export function NotificationsTab() {
           },
           onError: (err: unknown) => {
             showToast(
-              (err as Error)?.message ||
+              (err as Error).message ||
                 t("settingsTabs.notifications.updateFailed"),
               "error",
             );
@@ -806,7 +806,7 @@ export function NotificationsTab() {
           },
           onError: (err: unknown) => {
             showToast(
-              (err as Error)?.message ||
+              (err as Error).message ||
                 t("settingsTabs.notifications.createFailed"),
               "error",
             );
