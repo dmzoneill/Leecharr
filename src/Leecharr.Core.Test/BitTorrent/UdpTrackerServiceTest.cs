@@ -50,6 +50,28 @@ public class UdpTrackerServiceTest
     }
 
     [Test]
+    public void TryRemoveConnectionId_DecrementsCountOnlyWhenConnectionWasRemoved()
+    {
+        var packet = new byte[16];
+        BinaryPrimitives.WriteInt64BigEndian(packet.AsSpan(0, 8), 0x41727101980L);
+        BinaryPrimitives.WriteInt32BigEndian(packet.AsSpan(8, 4), 0);
+        BinaryPrimitives.WriteInt32BigEndian(packet.AsSpan(12, 4), 98765);
+        var response = this.udpTrackerService.HandlePacket(packet, new IPEndPoint(IPAddress.Loopback, 12345));
+        var connectionId = BinaryPrimitives.ReadInt64BigEndian(response.AsSpan(8, 8));
+
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var remove = typeof(UdpTrackerService).GetMethod("TryRemoveConnectionId", flags);
+        var count = typeof(UdpTrackerService).GetField("connectionIdCount", flags);
+        ((int)count.GetValue(this.udpTrackerService)).Should().Be(1);
+
+        remove.Invoke(this.udpTrackerService, new object[] { connectionId });
+        ((int)count.GetValue(this.udpTrackerService)).Should().Be(0);
+
+        remove.Invoke(this.udpTrackerService, new object[] { connectionId });
+        ((int)count.GetValue(this.udpTrackerService)).Should().Be(0);
+    }
+
+    [Test]
     public void HandlePacket_ShortPacket_ReturnsNull()
     {
         var shortPacket = new byte[15];
