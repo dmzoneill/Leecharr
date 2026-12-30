@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.141](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.141) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary pause and resume response guards in App (#2103)
+
 ## [v3.0.140](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.140) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
