@@ -115,7 +115,7 @@ export function useTorrentFileSubtitles(torrentId?: number, fileId?: number) {
 export function useSetFilePriority() {
   const queryClient = useQueryClient();
   return useMutation<
-    void,
+    unknown,
     Error,
     { torrentId: number; fileId: number; priority: number }
   >({
@@ -135,7 +135,7 @@ export function useSetFilePriority() {
 export function useSetFilesPriority() {
   const queryClient = useQueryClient();
   return useMutation<
-    void,
+    unknown,
     Error,
     { torrentId: number; files: Array<{ fileId: number; priority: number }> }
   >({
@@ -162,7 +162,7 @@ export function useTorrentTrackers(torrentId: number) {
 
 export function useDeleteTorrentTracker() {
   const queryClient = useQueryClient();
-  return useMutation<void, Error, { torrentId: number; trackerId: number }>({
+  return useMutation<unknown, Error, { torrentId: number; trackerId: number }>({
     mutationFn: ({ torrentId, trackerId }) =>
       apiClient.delete(`/torrent/${torrentId}/trackers/${trackerId}`),
     onSuccess: (_, vars) => {
@@ -207,7 +207,7 @@ export function useUpdateCategory() {
 
 export function useDeleteCategory() {
   const queryClient = useQueryClient();
-  return useMutation<void, Error, number>({
+  return useMutation<unknown, Error, number>({
     mutationFn: (id: number) => apiClient.delete(`/categories/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["categories"] });
@@ -783,7 +783,7 @@ export function useDeleteHistoryTorrent() {
 
 export function useClearDownloadHistory() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; clearedCount: number }, Error, void>({
+  return useMutation<{ success: boolean; clearedCount: number }, Error, undefined>({
     mutationFn: () => apiClient.delete("/downloadhistory"),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["downloadhistory"] });
@@ -803,7 +803,7 @@ export function useEnrichHistoryTorrent() {
 
 export function useEnrichAllHistory() {
   const queryClient = useQueryClient();
-  return useMutation<{ message: string }, Error, void>({
+  return useMutation<{ message: string }, Error, undefined>({
     mutationFn: () => apiClient.post("/downloadhistory/enrich-all"),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["downloadhistory"] });
@@ -813,7 +813,7 @@ export function useEnrichAllHistory() {
 
 export function useReconcileDownloadHistory() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; processedCount: number }, Error, void>(
+  return useMutation<{ success: boolean; processedCount: number }, Error, undefined>(
     {
       mutationFn: () => apiClient.post("/downloadhistory/reconcile"),
       onSuccess: () => {
@@ -931,7 +931,7 @@ export function useTrackerBoostMatrix() {
 
 export function useScanTrackerBoostTrackers() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; testedCount: number }, Error, void>({
+  return useMutation<{ success: boolean; testedCount: number }, Error, undefined>({
     mutationFn: () => apiClient.post("/trackerboost/scan"),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["trackerboost"] });
@@ -941,7 +941,7 @@ export function useScanTrackerBoostTrackers() {
 
 export function useHarvestDownloadTrackers() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; harvestedCount: number }, Error, void>(
+  return useMutation<{ success: boolean; harvestedCount: number }, Error, undefined>(
     {
       mutationFn: () => apiClient.post("/trackerboost/harvest/downloads"),
       onSuccess: () => {
@@ -953,7 +953,7 @@ export function useHarvestDownloadTrackers() {
 
 export function useHarvestProwlarrTrackers() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; harvestedCount: number }, Error, void>(
+  return useMutation<{ success: boolean; harvestedCount: number }, Error, undefined>(
     {
       mutationFn: () => apiClient.post("/trackerboost/harvest/prowlarr"),
       onSuccess: () => {
@@ -965,7 +965,7 @@ export function useHarvestProwlarrTrackers() {
 
 export function useHarvestFeedTrackers() {
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean; harvestedCount: number }, Error, void>(
+  return useMutation<{ success: boolean; harvestedCount: number }, Error, undefined>(
     {
       mutationFn: () => apiClient.post("/trackerboost/harvest/feeds"),
       onSuccess: () => {
@@ -1046,7 +1046,7 @@ export function useInjectTrackerToTorrent() {
 
 export function useBoostAllTorrents() {
   const queryClient = useQueryClient();
-  return useMutation<SwarmBoostResult[], Error, void>({
+  return useMutation<SwarmBoostResult[], Error, undefined>({
     mutationFn: () => apiClient.post("/trackerboost/boost-all"),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["trackerboost"] });
