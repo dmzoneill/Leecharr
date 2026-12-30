@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.146](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.146) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary error optional chains in ConnectionsTab (#2108)
+
 ## [v3.0.145](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.145) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
