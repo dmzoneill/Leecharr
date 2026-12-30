@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.151](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.151) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary undefined check for stored idle timeout (#2114)
+- Remove unnecessary top modal checks in focus trap (#2113)
+
 ## [v3.0.150](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.150) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
