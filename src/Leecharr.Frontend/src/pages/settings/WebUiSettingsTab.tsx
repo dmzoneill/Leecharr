@@ -110,7 +110,7 @@ export function WebUiSettingsTab() {
     amber: "#F59E0B",
   };
 
-  const currentSurface = surfaceHexMap[form.themeStyle] || surfaceHexMap.dark;
+  const currentSurface = (surfaceHexMap[form.themeStyle] as (typeof surfaceHexMap)[string] | undefined) || surfaceHexMap.dark;
   const currentAccent = accentHexMap[form.colorScheme] || "#5B8DEF";
 
   return (
