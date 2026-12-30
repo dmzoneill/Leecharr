@@ -604,9 +604,8 @@ export const SETTINGS_GROUPS: SettingsGroupDefinition[] = [
 ];
 
 // Helper: Resolve legacy URLs and aliases to exact (groupId, pageId)
-export const LEGACY_SETTINGS_MAP: Record<
-  string,
-  { groupId: SettingsGroupId; pageId: string }
+export const LEGACY_SETTINGS_MAP: Partial<
+  Record<string, { groupId: SettingsGroupId; pageId: string }>
 > = {
   general: { groupId: "general-security", pageId: "host" },
   host: { groupId: "general-security", pageId: "host" },
