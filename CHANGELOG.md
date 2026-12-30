@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.148](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.148) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Remove unnecessary notification test error optional chains (#2110)
+
 ## [v3.0.147](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.147) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
