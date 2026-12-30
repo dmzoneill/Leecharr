@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.159](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.159) - 2026-12-30
+
+### 🔧 Maintenance & Improvements
+- Change unused torrent log counter results to void (#2125)
+- Change tracker cleanup methods with unused results to void (#2124)
+
 ## [v3.0.158](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.158) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
