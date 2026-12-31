@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { Torrent } from "../api/types";
+import React from "react";
+import DatabaseExplorer from "./DatabaseExplorer";
+import type { DatabaseQueryResult, Torrent } from "../api/types";
 import {
   calculateCompletedLibrarySize,
   calculateTotalLibrarySize,
@@ -179,5 +181,233 @@ void describe("Dashboard Speed Schedule Status Card (#992)", () => {
     assert.strictEqual(formatSpeedScheduleLimit(false, 0), "Unlimited");
     assert.strictEqual(formatSpeedScheduleLimit(false, null), "Unlimited");
     assert.strictEqual(formatSpeedScheduleLimit(false, undefined), "Unlimited");
+  });
+});
+
+interface ExplorerProps {
+  children?: unknown;
+  onClick?: () => void;
+}
+
+interface ExplorerElement {
+  type: unknown;
+  props: ExplorerProps;
+}
+
+function isExplorerElement(value: unknown): value is ExplorerElement {
+  return React.isValidElement<ExplorerProps>(value);
+}
+
+function collectExplorerElements(node: unknown, found: ExplorerElement[] = []): ExplorerElement[] {
+  if (Array.isArray(node)) {
+    for (const child of node) collectExplorerElements(child, found);
+  } else if (isExplorerElement(node)) {
+    found.push(node);
+    collectExplorerElements(node.props.children, found);
+  }
+  return found;
+}
+
+function explorerText(node: unknown): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(explorerText).join("");
+  if (isExplorerElement(node)) return explorerText(node.props.children);
+  return "";
+}
+
+function reactInternals(): object {
+  const value: unknown = Reflect.get(
+    React,
+    "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+  );
+  assert.ok(typeof value === "object" && value !== null);
+  return value;
+}
+
+class ExplorerHarness {
+  private hooks: Array<{ value: unknown }> = [];
+  private cursor = 0;
+  private tree: unknown = null;
+
+  private slot(initial: unknown) {
+    const index = this.cursor++;
+    let slot = this.hooks.at(index);
+    if (!slot) {
+      slot = { value: typeof initial === "function" ? Reflect.apply(initial, undefined, []) : initial };
+      this.hooks.push(slot);
+    }
+    return slot;
+  }
+
+  render() {
+    this.cursor = 0;
+    const internals = reactInternals();
+    const previous: unknown = Reflect.get(internals, "H");
+    Reflect.set(internals, "H", {
+      useState: (initial: unknown) => {
+        const slot = this.slot(initial);
+        return [
+          slot.value,
+          (next: unknown) => {
+            slot.value = typeof next === "function" ? Reflect.apply(next, undefined, [slot.value]) : next;
+          },
+        ];
+      },
+      useRef: (initial: unknown) => this.slot(() => ({ current: initial })).value,
+      useEffect: () => {},
+      useDebugValue: () => {},
+      useMemo: (factory: () => unknown) => factory(),
+      useCallback: (callback: unknown) => callback,
+      useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
+    });
+    try {
+      this.tree = DatabaseExplorer();
+    } finally {
+      Reflect.set(internals, "H", previous);
+    }
+  }
+
+  button(label: string) {
+    return collectExplorerElements(this.tree).find(
+      (element) => element.type === "button" && explorerText(element).includes(label),
+    );
+  }
+
+  click(label: string) {
+    const button = this.button(label);
+    assert.ok(button, "Missing button: " + label);
+    button.props.onClick?.();
+    this.render();
+  }
+
+  text() {
+    return explorerText(this.tree);
+  }
+}
+
+async function withExplorer(run: (explorer: ExplorerHarness, downloads: Blob[]) => Promise<void>) {
+  const originals = new Map<string, PropertyDescriptor | undefined>();
+  const originalFetch = globalThis.fetch;
+  const originalCreate = URL.createObjectURL;
+  const downloads: Blob[] = [];
+  for (const name of ["document"]) {
+    originals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+  }
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    writable: true,
+    value: {
+      createElement: () => ({
+        href: "",
+        setAttribute: () => {},
+        click: () => {},
+      }),
+      body: { appendChild: () => {}, removeChild: () => {} },
+    },
+  });
+  URL.createObjectURL = (blob: Blob | MediaSource) => {
+    assert.ok(blob instanceof Blob);
+    downloads.push(blob);
+    return "blob:query-export";
+  };
+  try {
+    const explorer = new ExplorerHarness();
+    explorer.render();
+    explorer.click("SQL Console");
+    await run(explorer, downloads);
+  } finally {
+    globalThis.fetch = originalFetch;
+    URL.createObjectURL = originalCreate;
+    for (const [name, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
+}
+
+async function runExplorerQuery(explorer: ExplorerHarness, response: Response) {
+  globalThis.fetch = () => Promise.resolve(response);
+  explorer.click("Run Query");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  explorer.render();
+}
+
+function explorerJson(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+void describe("DatabaseExplorer CSV export", () => {
+  void it("exports columns and rows as escaped CSV", async () => {
+    await withExplorer(async (explorer, downloads) => {
+      assert.equal(explorer.button("Export CSV"), undefined);
+      await runExplorerQuery(
+        explorer,
+        explorerJson({
+          success: true,
+          executionTimeMs: 1,
+          isQuery: true,
+          columns: ["Name", "Count"],
+          rows: [["a", 2], ['quoted "value"', null]],
+          totalRows: 2,
+          rowsAffected: 0,
+        } satisfies DatabaseQueryResult),
+      );
+      explorer.click("Export CSV");
+      assert.equal(downloads.length, 1);
+      assert.deepEqual(
+        (await downloads[0].text()).split("\n"),
+        ['"Name","Count"', '"a","2"', '"quoted ""value""",""'],
+      );
+    });
+  });
+
+  void it("does not offer CSV export for write results, errors, or empty responses", async () => {
+    await withExplorer(async (explorer, downloads) => {
+      const cases = [
+        {
+          response: explorerJson({
+            success: true,
+            executionTimeMs: 1,
+            isQuery: false,
+            columns: [],
+            rows: [],
+            totalRows: 0,
+            rowsAffected: 1,
+            message: "Write completed",
+          }),
+          expected: "Write completed",
+        },
+        {
+          response: explorerJson({
+            success: false,
+            executionTimeMs: 1,
+            isQuery: false,
+            columns: [],
+            rows: [],
+            totalRows: 0,
+            rowsAffected: 0,
+            errorMessage: "SQL query failed",
+          }),
+          expected: "SQL query failed",
+        },
+        {
+          response: explorerJson({ message: "Query rejected" }, 400),
+          expected: "Query rejected",
+        },
+      ];
+      for (const item of cases) {
+        await runExplorerQuery(explorer, item.response);
+        assert.equal(explorer.text().includes(item.expected), true);
+        assert.equal(explorer.button("Export CSV"), undefined);
+      }
+      await runExplorerQuery(explorer, new Response(null, { status: 204 }));
+      assert.equal(explorer.button("Export CSV"), undefined);
+      await runExplorerQuery(explorer, new Response("", { status: 200 }));
+      assert.equal(explorer.button("Export CSV"), undefined);
+      assert.equal(downloads.length, 0);
+    });
   });
 });
