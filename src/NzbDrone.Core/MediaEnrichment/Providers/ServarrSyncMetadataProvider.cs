@@ -951,7 +951,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
                     }
                     else if ((isMusic || isReadarr) &&
                         (CleanTitle(title).Contains(CleanTitle(candidateTitle), StringComparison.OrdinalIgnoreCase) ||
-                         CleanTitle(candidateTitle).Contains(CleanTitle(title), StringComparison.OrdinalIgnoreCase)))
+                        CleanTitle(candidateTitle).Contains(CleanTitle(title), StringComparison.OrdinalIgnoreCase)))
                     {
                         score = Math.Max(score, 80);
                     }
