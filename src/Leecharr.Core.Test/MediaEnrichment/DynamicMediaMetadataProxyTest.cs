@@ -240,6 +240,9 @@ public class DynamicMediaMetadataProxyTest
     [Test]
     public async Task Delegation_ForwardsFetchMetadataToActiveProvider()
     {
+        this.servarrProvider.FetchMetadataAsync("Breaking Bad", "tv", 2008, null, null)
+            .Returns(Task.FromResult(new MediaMetadata { Title = "Breaking Bad", Year = 2008, MediaType = "TV" }));
+
         var meta = await this.proxy.FetchMetadataAsync("Breaking Bad", "tv", 2008);
 
         meta.Should().NotBeNull();
