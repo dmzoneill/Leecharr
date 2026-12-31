@@ -774,6 +774,43 @@ void describe("FilesTab keyboard focus after the file list shrinks", () => {
     assert.deepEqual(reportedErrors, []);
     await cleanup(rendered);
   });
+
+  void it("ignores navigation keys from editable controls but not from checkboxes", async () => {
+    reportedErrors.length = 0;
+    const rendered = await renderFilesTab(doc);
+    const { container } = rendered;
+    await React.act(async () => {
+      buttonByText(container, "Collapse All").click();
+    });
+    await tick();
+    assert.equal(rows(container).length, 3);
+    const table = container.querySelector('div[role="button"][tabindex="0"]');
+    assert.ok(table, "file table should exist");
+    const cases = [
+      { tag: "input", type: "text", rows: 3 },
+      { tag: "textarea", type: "", rows: 3 },
+      { tag: "select", type: "", rows: 3 },
+      { tag: "input", type: "checkbox", rows: 5 },
+    ];
+    for (const c of cases) {
+      const control = doc.createElement(c.tag);
+      Object.defineProperty(control, "type", { value: c.type });
+      table.appendChild(control);
+      const event = new MiniEvent("keydown", {
+        key: "ArrowRight",
+        bubbles: true,
+        cancelable: true,
+      });
+      await React.act(async () => {
+        control.dispatchEvent(event);
+      });
+      await tick();
+      assert.equal(rows(container).length, c.rows, c.tag + " " + c.type);
+      table.removeChild(control);
+    }
+    assert.deepEqual(reportedErrors, []);
+    await cleanup(rendered);
+  });
 });
 
 type MiniEl = MiniDomElement;
