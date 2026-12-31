@@ -225,16 +225,16 @@ function reactInternals(): object {
 }
 
 class ExplorerHarness {
-  private hooks: Array<{ value: unknown }> = [];
+  private hooks = new Map<number, { value: unknown }>();
   private cursor = 0;
   private tree: unknown = null;
 
   private slot(initial: unknown) {
     const index = this.cursor++;
-    let slot = this.hooks.at(index);
+    let slot = this.hooks.get(index);
     if (!slot) {
       slot = { value: typeof initial === "function" ? Reflect.apply(initial, undefined, []) : initial };
-      this.hooks.push(slot);
+      this.hooks.set(index, slot);
     }
     return slot;
   }
@@ -288,7 +288,7 @@ class ExplorerHarness {
 async function withExplorer(run: (explorer: ExplorerHarness, downloads: Blob[]) => Promise<void>) {
   const originals = new Map<string, PropertyDescriptor | undefined>();
   const originalFetch = globalThis.fetch;
-  const originalCreate = URL.createObjectURL;
+  const originalCreate = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
   const downloads: Blob[] = [];
   for (const name of ["document"]) {
     originals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
@@ -317,7 +317,11 @@ async function withExplorer(run: (explorer: ExplorerHarness, downloads: Blob[]) 
     await run(explorer, downloads);
   } finally {
     globalThis.fetch = originalFetch;
-    URL.createObjectURL = originalCreate;
+    if (originalCreate) {
+      Object.defineProperty(URL, "createObjectURL", originalCreate);
+    } else {
+      Reflect.deleteProperty(URL, "createObjectURL");
+    }
     for (const [name, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
       else Reflect.deleteProperty(globalThis, name);
