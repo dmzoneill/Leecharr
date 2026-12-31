@@ -27,7 +27,9 @@ import {
   RECONNECT_QUERY_KEYS,
   isHandledByNamedEvent,
   readPosterUpdate,
+  patchTorrentPoster,
 } from "./SignalRProvider";
+import { QueryClient } from "@tanstack/react-query";
 import { signalRManager } from "../api/signalr";
 import * as signalR from "@microsoft/signalr";
 
@@ -240,6 +242,50 @@ void describe("SignalRProvider and signalRManager Reconnection Cache Synchroniza
       unsub();
       (signalRManager as unknown as { connection: unknown }).connection =
         originalConn;
+    }
+  });
+});
+
+void describe("patchTorrentPoster cached lists", () => {
+  void it("preserves the cached list when no torrent needs an update", () => {
+    const client = new QueryClient();
+    try {
+      const original = [null, "unknown", { id: 1, posterUrl: "/old" }, { id: 2, posterUrl: "/new" }];
+      client.setQueryData(["torrents"], original);
+      client.setQueryData(["torrents", "empty"], []);
+      client.setQueryData(["torrents", "same"], [{ id: 2, posterUrl: "/new" }]);
+      const empty = client.getQueryData(["torrents", "empty"]);
+      const same = client.getQueryData(["torrents", "same"]);
+
+      patchTorrentPoster(client, { torrentId: 99, posterUrl: "/new" });
+      assert.equal(client.getQueryData(["torrents"]), original);
+
+      patchTorrentPoster(client, { torrentId: 2, posterUrl: "/new" });
+      assert.equal(client.getQueryData(["torrents", "empty"]), empty);
+      assert.equal(client.getQueryData(["torrents", "same"]), same);
+    } finally {
+      client.clear();
+    }
+  });
+
+  void it("updates matching torrents without changing the original list", () => {
+    const client = new QueryClient();
+    try {
+      const unchanged = { id: 1, posterUrl: "/one" };
+      const target = { id: 2, posterUrl: "/old", name: "Example" };
+      const original = [null, unchanged, target];
+      client.setQueryData(["torrents"], original);
+
+      patchTorrentPoster(client, { torrentId: 2, posterUrl: "/new" });
+
+      const updated = client.getQueryData<unknown[]>(["torrents"]);
+      assert.notEqual(updated, original);
+      assert.deepEqual(updated, [null, unchanged, { id: 2, posterUrl: "/new", name: "Example" }]);
+      assert.ok(updated);
+      assert.equal(updated[1], unchanged);
+      assert.equal(target.posterUrl, "/old");
+    } finally {
+      client.clear();
     }
   });
 });
