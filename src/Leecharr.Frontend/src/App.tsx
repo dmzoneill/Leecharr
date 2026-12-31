@@ -1041,7 +1041,7 @@ export function App() {
             onClick={() => { guardedNavigate("/torrents"); }}
             title={t("nav.torrents")}
             icon={<TorrentIcon size={16} />}
-            label={t("nav.torrents")}
+            label={`${t("nav.torrents")} (${torrents.length})`}
           />
           {activeNav === "torrents" && (
             <>
@@ -1051,7 +1051,7 @@ export function App() {
                 onClick={() => { guardedNavigate("/torrents"); }}
                 title={t("nav.torrents")}
                 icon={<DashboardIcon size={14} />}
-                label={t("nav.torrents")}
+                label={`${t("nav.torrents")} (${torrents.length})`}
               />
               <SidebarNavItem
                 sub
