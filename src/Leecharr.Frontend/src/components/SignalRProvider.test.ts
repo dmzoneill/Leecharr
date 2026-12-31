@@ -30,7 +30,7 @@ import {
   patchTorrentPoster,
 } from "./SignalRProvider";
 import { QueryClient } from "@tanstack/react-query";
-import { signalRManager } from "../api/signalr";
+import { signalRManager, type StateSnapshot } from "../api/signalr";
 import * as signalR from "@microsoft/signalr";
 
 void describe("SignalRProvider Event Invalidation and Handling (#1022)", () => {
@@ -286,6 +286,115 @@ void describe("patchTorrentPoster cached lists", () => {
       assert.equal(target.posterUrl, "/old");
     } finally {
       client.clear();
+    }
+  });
+});
+
+void describe("signalRManager stateSnapshot events", () => {
+  void it("forwards initial, reconnect, and empty snapshots to subscribers", async () => {
+    const prototype = signalR.HubConnection.prototype;
+    const originalOn = Object.getOwnPropertyDescriptor(prototype, "on");
+    const originalConnection: unknown = Reflect.get(signalRManager, "connection");
+    const handlers = new Map<string, (payload: unknown) => void>();
+    const received: StateSnapshot[] = [];
+    const unsubscribe = signalRManager.onStateSnapshot((snapshot) => {
+      received.push(snapshot);
+    });
+
+    try {
+      Reflect.set(signalRManager, "connection", null);
+      Object.defineProperty(prototype, "on", {
+        configurable: true,
+        writable: true,
+        value: function (this: signalR.HubConnection, name: string, handler: (payload: unknown) => void) {
+          handlers.set(name, handler);
+        },
+      });
+      const originalBase = Object.getOwnPropertyDescriptor(window, "Leecharr");
+      let connection: signalR.HubConnection;
+      try {
+        Object.defineProperty(window, "Leecharr", {
+          configurable: true,
+          writable: true,
+          value: { urlBase: "http://localhost:3000" },
+        });
+        connection = signalRManager.ensureConnection();
+      } finally {
+        if (originalBase) Object.defineProperty(window, "Leecharr", originalBase);
+        else Reflect.deleteProperty(window, "Leecharr");
+      }
+      Object.defineProperty(prototype, "on", originalOn ?? {
+        configurable: true,
+        writable: true,
+        value: () => {},
+      });
+
+      const invokeResponses: Array<StateSnapshot | null> = [];
+      Object.defineProperty(connection, "state", {
+        configurable: true,
+        get: () => signalR.HubConnectionState.Connected,
+      });
+      Object.defineProperty(connection, "invoke", {
+        configurable: true,
+        value: (method: string) => {
+          if (method === "RequestStateSnapshot") {
+            return Promise.resolve(invokeResponses.shift() ?? null);
+          }
+          return Promise.resolve(null);
+        },
+      });
+
+      const handler = handlers.get("stateSnapshot");
+      assert.ok(handler, "stateSnapshot handler must be registered");
+
+      const initial: StateSnapshot = {
+        torrents: [{
+          id: 1,
+          name: "Example",
+          status: "Downloading",
+          progress: 0.5,
+          downloadSpeed: 100,
+          uploadSpeed: 20,
+          eta: 30,
+          size: 1000,
+          totalSize: 1000,
+          active: true,
+        }],
+        downloadSpeed: 100,
+        uploadSpeed: 20,
+        activeCount: 1,
+        totalCount: 1,
+        timestampUtc: "2026-01-01T00:00:00Z",
+      };
+      const empty: StateSnapshot = {
+        torrents: [],
+        downloadSpeed: 0,
+        uploadSpeed: 0,
+        activeCount: 0,
+        totalCount: 0,
+        timestampUtc: "2026-01-01T00:01:00Z",
+      };
+
+      handler(initial);
+      handler(empty);
+      assert.deepEqual(received, [initial, empty]);
+
+      invokeResponses.push(initial);
+      assert.equal(await signalRManager.requestStateSnapshot(), initial);
+      assert.deepEqual(received, [initial, empty, initial]);
+
+      invokeResponses.push(null);
+      assert.equal(await signalRManager.requestStateSnapshot(), null);
+      assert.deepEqual(received, [initial, empty, initial]);
+
+      unsubscribe();
+      handler(initial);
+      assert.equal(received.length, 3);
+    } finally {
+      if (originalOn) Object.defineProperty(prototype, "on", originalOn);
+      else Reflect.deleteProperty(prototype, "on");
+      unsubscribe();
+      Reflect.set(signalRManager, "connection", originalConnection);
     }
   });
 });
