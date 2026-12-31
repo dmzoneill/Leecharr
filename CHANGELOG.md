@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.172](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.172) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Rewrite EmbeddedTrackerController percent-decoding loop as a while loop (#2143)
+
 ## [v3.0.171](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.171) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
