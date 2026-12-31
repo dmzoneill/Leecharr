@@ -1,3 +1,6 @@
+import SharedReact from "react";
+import { renderToStaticMarkup as renderSharedSettings } from "react-dom/server";
+import * as SharedSettings from "./shared";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { parseIndexerIds, normalizeIndexerPayload } from "./IndexersTab";
@@ -54,5 +57,30 @@ void describe("IndexersTab - normalizeIndexerPayload (#988)", () => {
     });
     assert.strictEqual(payload.name, "Prowlarr");
     assert.strictEqual(payload.implementation, "ProwlarrIndexer");
+  });
+});
+
+void describe("Shared settings inputs with missing values", () => {
+  const onChange = () => {};
+
+  void it("renders text values and displays an empty input for undefined text", () => {
+    for (const value of [undefined, "", "example"]) {
+      const markup = renderSharedSettings(
+        SharedReact.createElement(SharedSettings.TextInput, { label: "Name", value, onChange }),
+      );
+      const expected = value === undefined ? "" : value;
+      assert.equal(markup.includes('value="' + expected + '"'), true);
+    }
+  });
+
+  void it("renders select values and selects the empty option for missing values", () => {
+    const options = [{ value: "a", label: "A" }, { value: "", label: "Empty" }];
+    for (const value of [null, undefined, "", "a"]) {
+      const markup = renderSharedSettings(
+        SharedReact.createElement(SharedSettings.SelectInput, { label: "Choice", value, options, onChange }),
+      );
+      const expected = value === "a" ? "a" : "";
+      assert.equal(markup.includes('value="' + expected + '" selected=""'), true);
+    }
   });
 });
