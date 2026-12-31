@@ -258,7 +258,8 @@ public class ArchiveExtractorEventHandler : IHandle<TorrentDownloadCompletedEven
 
         var passwords = new List<string>();
         var current = new StringBuilder();
-        for (var i = 0; i < passwordsStr.Length; i++)
+        var i = 0;
+        while (i < passwordsStr.Length)
         {
             var c = passwordsStr[i];
             if (c == '\\')
@@ -266,6 +267,7 @@ public class ArchiveExtractorEventHandler : IHandle<TorrentDownloadCompletedEven
                 if (i + 1 >= passwordsStr.Length)
                 {
                     current.Append('\\');
+                    i++;
                     continue;
                 }
 
@@ -276,6 +278,7 @@ public class ArchiveExtractorEventHandler : IHandle<TorrentDownloadCompletedEven
                     'r' => '\r',
                     _ => next,
                 });
+                i++;
                 continue;
             }
 
@@ -292,10 +295,12 @@ public class ArchiveExtractorEventHandler : IHandle<TorrentDownloadCompletedEven
                     current.Clear();
                 }
 
+                i++;
                 continue;
             }
 
             current.Append(c);
+            i++;
         }
 
         if (current.Length > 0)
