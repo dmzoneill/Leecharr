@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.166](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.166) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Move developer quality report cache access to static helpers (#2132)
+
 ## [v3.0.165](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.165) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
