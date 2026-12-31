@@ -18,6 +18,11 @@ public class RuntimeInfo : IRuntimeInfo
     public bool RestartPending
     {
         get => restartPending;
-        set => restartPending = value;
+        set => SetRestartPending(value);
+    }
+
+    private static void SetRestartPending(bool value)
+    {
+        restartPending = value;
     }
 }
