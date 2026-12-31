@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.162](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.162) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Make Servarr RecordMatch a readonly record struct (#2128)
+
 ## [v3.0.161](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.161) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
