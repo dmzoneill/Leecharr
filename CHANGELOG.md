@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.168](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.168) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Share embedded document converter logger and serializer settings (#2135)
+- Wrap long lines in developer quality test (#2134)
+
 ## [v3.0.167](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.167) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
