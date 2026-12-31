@@ -931,7 +931,8 @@ public class SystemDatabaseController : Controller
         var inBracket = false;
         var inBacktick = false;
 
-        for (var i = index; i < sql.Length; i++)
+        var i = index;
+        while (i < sql.Length)
         {
             var c = sql[i];
             var nextChar = i + 1 < sql.Length ? sql[i + 1] : '\0';
@@ -947,6 +948,7 @@ public class SystemDatabaseController : Controller
                     inSingle = false;
                 }
 
+                i++;
                 continue;
             }
 
@@ -961,6 +963,7 @@ public class SystemDatabaseController : Controller
                     inDouble = false;
                 }
 
+                i++;
                 continue;
             }
 
@@ -971,6 +974,7 @@ public class SystemDatabaseController : Controller
                     inBracket = false;
                 }
 
+                i++;
                 continue;
             }
 
@@ -985,36 +989,42 @@ public class SystemDatabaseController : Controller
                     inBacktick = false;
                 }
 
+                i++;
                 continue;
             }
 
             if (c == '\'')
             {
                 inSingle = true;
+                i++;
                 continue;
             }
 
             if (c == '"')
             {
                 inDouble = true;
+                i++;
                 continue;
             }
 
             if (c == '[')
             {
                 inBracket = true;
+                i++;
                 continue;
             }
 
             if (c == '`')
             {
                 inBacktick = true;
+                i++;
                 continue;
             }
 
             if (c == '(')
             {
                 depth++;
+                i++;
                 continue;
             }
 
@@ -1027,6 +1037,8 @@ public class SystemDatabaseController : Controller
                     return true;
                 }
             }
+
+            i++;
         }
 
         return false;
