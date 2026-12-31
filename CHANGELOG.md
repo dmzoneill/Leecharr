@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.178](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.178) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Use a while loop to detect multiple SQL statements (#2154)
+
 ## [v3.0.177](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.177) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
