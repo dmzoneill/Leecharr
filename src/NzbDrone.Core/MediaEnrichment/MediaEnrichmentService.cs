@@ -996,6 +996,7 @@ public class MediaEnrichmentService : IMediaEnrichmentService, IHandle<TorrentDo
         }
 
         var appData = this.appFolderInfo.AppDataFolder;
+
         // Numeric cache directories predate media-kind matching and can contain stale
         // movie or series artwork for a torrent that is now classified as a book.
         // Preserve an explicitly persisted path, but do not discover legacy files for
