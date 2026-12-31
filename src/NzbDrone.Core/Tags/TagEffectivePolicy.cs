@@ -7,7 +7,7 @@ namespace NzbDrone.Core.Tags;
 
 public static class TagEffectivePolicy
 {
-    public readonly struct Aggregated
+    public readonly record struct Aggregated
     {
         public int DownloadLimitKbps { get; init; }
 
