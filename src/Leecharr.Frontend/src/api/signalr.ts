@@ -159,9 +159,7 @@ class SignalRManager {
       });
 
       this.connection.on("stateSnapshot", (snapshot: StateSnapshot) => {
-        if (snapshot) {
-          this.notifySnapshot(snapshot);
-        }
+        this.notifySnapshot(snapshot);
       });
 
       this.connection.onreconnecting((error) => {
