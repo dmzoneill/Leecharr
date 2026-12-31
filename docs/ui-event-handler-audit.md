@@ -40,7 +40,7 @@ The remaining generic/delegated rows were then worked through by owner area rath
 
 | Workstream | Rows traced | Owner-level result |
 |---|---:|---|
-| Common components and `App.tsx` | 49 | Navigation, modal lifecycle, clipboard, media controls, quick-settings, and auth callbacks were traced. Quick-settings mutations and Command Palette pause/resume need stronger pending/disabled feedback. |
+| Common components and `App.tsx` | 49 | Navigation, modal lifecycle, clipboard, media controls, quick-settings, and auth callbacks were traced. Quick-settings mutations already use optimistic config-cache updates; their controls now disable while saving. Command Palette bulk pause/resume and App auth/reconnect/copy actions still need explicit pending feedback. |
 | Torrent UI | 39 | Toolbar, filters, column customization, detail panels, and torrent-related delegated callbacks were traced. Context-menu mutations close synchronously, while queue moves and some action callbacks still rely on invalidation/pending feedback. |
 | Pages and management | 85 | Download history, automation, database/developer pages, dashboard, files, tracker views, settings, tags, backup, and system pages were traced. Forms generally keep edits local until save success; delete/save/test controls need per-mutation pending and failure preservation. |
 

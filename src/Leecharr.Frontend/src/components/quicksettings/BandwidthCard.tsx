@@ -201,6 +201,7 @@ export const BandwidthCard: React.FC = () => {
             trackSpeedModeChange("alternative", next);
             handleUpdate({ alternativeSpeedEnabled: next });
           }}
+          disabled={saveMutation.isPending}
           title={t("quickSettings.turtleModeToggle")}
         >
           {t("quickSettings.turtleMode")}{" "}
@@ -225,6 +226,7 @@ export const BandwidthCard: React.FC = () => {
               type="button"
               className={`quick-slider-bound ${localDl === 0 ? "active" : ""}`}
               onClick={() => { setDlDirect(0); }}
+              disabled={saveMutation.isPending}
               title={t("quickSettings.setDownloadToUnlimited")}
               aria-label={t("quickSettings.setDownloadToUnlimited")}
             >
@@ -235,6 +237,7 @@ export const BandwidthCard: React.FC = () => {
               min={0}
               max={DL_STEPS.length - 1}
               value={dlIndex}
+              disabled={saveMutation.isPending}
               onChange={handleDlChange}
               onPointerDown={(e) => {
                 setIsDraggingDl(true);
@@ -280,6 +283,7 @@ export const BandwidthCard: React.FC = () => {
               type="button"
               className={`quick-slider-bound ${localDl === DL_STEPS[DL_STEPS.length - 1] ? "active" : ""}`}
               onClick={() => { setDlDirect(DL_STEPS[DL_STEPS.length - 1]); }}
+              disabled={saveMutation.isPending}
               title={t("quickSettings.setDownloadToMax", {
                 0: formatSpeedLimit(DL_STEPS[DL_STEPS.length - 1]),
                 limit: formatSpeedLimit(DL_STEPS[DL_STEPS.length - 1]),
@@ -304,6 +308,7 @@ export const BandwidthCard: React.FC = () => {
               type="button"
               className={`quick-slider-bound ${localUl === 0 ? "active" : ""}`}
               onClick={() => { setUlDirect(0); }}
+              disabled={saveMutation.isPending}
               title={t("quickSettings.setUploadToUnlimited")}
               aria-label={t("quickSettings.setUploadToUnlimited")}
             >
@@ -314,6 +319,7 @@ export const BandwidthCard: React.FC = () => {
               min={0}
               max={UL_STEPS.length - 1}
               value={ulIndex}
+              disabled={saveMutation.isPending}
               onChange={handleUlChange}
               onPointerDown={(e) => {
                 setIsDraggingUl(true);
@@ -359,6 +365,7 @@ export const BandwidthCard: React.FC = () => {
               type="button"
               className={`quick-slider-bound ${localUl === UL_STEPS[UL_STEPS.length - 1] ? "active" : ""}`}
               onClick={() => { setUlDirect(UL_STEPS[UL_STEPS.length - 1]); }}
+              disabled={saveMutation.isPending}
               title={t("quickSettings.setUploadToMax", {
                 0: formatSpeedLimit(UL_STEPS[UL_STEPS.length - 1]),
                 limit: formatSpeedLimit(UL_STEPS[UL_STEPS.length - 1]),

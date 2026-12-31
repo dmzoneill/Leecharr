@@ -88,7 +88,7 @@ export const QueueConcurrencyCard: React.FC = () => {
               type="button"
               className="stepper-btn"
               onClick={() => { changeDl(-1); }}
-              disabled={activeDl <= 0}
+              disabled={activeDl <= 0 || saveMutation.isPending}
               title={t("quickSettings.decreaseMaxDownloads")}
               aria-label={t("quickSettings.decreaseMaxDownloads")}
             >
@@ -101,6 +101,7 @@ export const QueueConcurrencyCard: React.FC = () => {
               type="button"
               className="stepper-btn"
               onClick={() => { changeDl(1); }}
+              disabled={saveMutation.isPending}
               title={t("quickSettings.increaseMaxDownloads")}
               aria-label={t("quickSettings.increaseMaxDownloads")}
             >
@@ -120,7 +121,7 @@ export const QueueConcurrencyCard: React.FC = () => {
               type="button"
               className="stepper-btn"
               onClick={() => { changeSeed(-1); }}
-              disabled={activeSeed <= 0}
+              disabled={activeSeed <= 0 || saveMutation.isPending}
               title={t("quickSettings.decreaseMaxSeeds")}
               aria-label={t("quickSettings.decreaseMaxSeeds")}
             >
@@ -133,6 +134,7 @@ export const QueueConcurrencyCard: React.FC = () => {
               type="button"
               className="stepper-btn"
               onClick={() => { changeSeed(1); }}
+              disabled={saveMutation.isPending}
               title={t("quickSettings.increaseMaxSeeds")}
               aria-label={t("quickSettings.increaseMaxSeeds")}
             >
@@ -148,6 +150,7 @@ export const QueueConcurrencyCard: React.FC = () => {
           <select
             className="form-select"
             value={queueOrderMode}
+            disabled={saveMutation.isPending}
             onChange={(e) => { handleUpdate({ queueOrderMode: e.target.value }); }}
             aria-label={t("quickSettings.queueOrderMode")}
             style={{ maxWidth: "11rem" }}
@@ -163,6 +166,7 @@ export const QueueConcurrencyCard: React.FC = () => {
             <input
               type="checkbox"
               checked={ignoreStalled}
+              disabled={saveMutation.isPending}
               onChange={(e) => { handleUpdate({ queueStalledEnabled: e.target.checked }); }
               }
             />

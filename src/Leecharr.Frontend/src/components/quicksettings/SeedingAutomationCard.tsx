@@ -134,6 +134,7 @@ export const SeedingAutomationCard: React.FC<SeedingAutomationCardProps> = ({
                   className={`preset-chip ${active ? "active" : ""}`}
                   onClick={() => { handleSeedUpdate({ globalSeedRatioLimit: p.value }); }
                   }
+                  disabled={saveSeedMutation.isPending}
                   title={
                     p.value === 0
                       ? t("quickSettings.unlimitedRatioTitle")
@@ -159,6 +160,7 @@ export const SeedingAutomationCard: React.FC<SeedingAutomationCardProps> = ({
             <input
               type="checkbox"
               checked={isSequential}
+              disabled={saveBtMutation.isPending}
               onChange={(e) => { handleBtUpdate({
                   piecePickerStrategy: e.target.checked
                     ? "Sequential"
@@ -185,6 +187,7 @@ export const SeedingAutomationCard: React.FC<SeedingAutomationCardProps> = ({
                 type="button"
                 className={`preset-chip ${idleSeedLimit === minutes ? "active" : ""}`}
                 onClick={() => { handleBtUpdate({ idleSeedingLimitMinutes: minutes }); }}
+                disabled={saveBtMutation.isPending}
                 title={t("quickSettings.idleSeedingTitle")}
               >
                 {minutes === 0 ? t("quickSettings.off") : `${minutes}m`}
