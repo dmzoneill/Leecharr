@@ -453,7 +453,8 @@ public class EmbeddedTrackerController : ControllerBase
     private static byte[] ParseRawUrlBytes(string urlEncoded)
     {
         var bytes = new List<byte>();
-        for (var i = 0; i < urlEncoded.Length; i++)
+        var i = 0;
+        while (i < urlEncoded.Length)
         {
             if (urlEncoded[i] == '%' && i + 2 < urlEncoded.Length)
             {
@@ -461,12 +462,13 @@ public class EmbeddedTrackerController : ControllerBase
                 if (byte.TryParse(hex, NumberStyles.HexNumber, null, out var b))
                 {
                     bytes.Add(b);
-                    i += 2;
+                    i += 3;
                     continue;
                 }
             }
 
             bytes.Add((byte)urlEncoded[i]);
+            i++;
         }
 
         return bytes.ToArray();
