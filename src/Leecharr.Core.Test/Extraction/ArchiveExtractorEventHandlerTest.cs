@@ -94,6 +94,33 @@ public class ArchiveExtractorEventHandlerTest
     }
 
     [Test]
+    public void ParseArchivePasswordList_HandlesEveryLoopPath()
+    {
+        var cases = new (string Name, string Input, string[] Expected)[]
+        {
+            ("ordinary characters", "plain", ["plain"]),
+            ("escaped separators", "a\\,b\\;c\\nd\\re\\\\f", ["a,b;c\nd\re\\f"]),
+            ("escaped unknown character", "a\\x,b", ["ax", "b"]),
+            ("trailing backslash", "first,last\\", ["first", "last\\"]),
+            ("only trailing backslash", "\\", ["\\"]),
+            ("escaped trailing backslash", "a\\\\", ["a\\"]),
+            ("single separators", "a,b;c\nd\re", ["a", "b", "c", "d", "e"]),
+            ("windows line endings", "a\r\nb\r\nc", ["a", "b", "c"]),
+            ("repeated and surrounding separators", ",\r\na;;,b\r", ["a", "b"]),
+            ("carriage return before later newline", "a\r,b\nc", ["a", "b", "c"]),
+        };
+
+        foreach (var testCase in cases)
+        {
+            var result = ArchiveExtractorEventHandler.ParseArchivePasswordList(testCase.Input);
+
+            result.Should().Equal(testCase.Expected, testCase.Name);
+        }
+
+        ArchiveExtractorEventHandler.ParseArchivePasswordList(",;" + Environment.NewLine).Should().BeNull();
+    }
+
+    [Test]
     public async Task Handle_WhenArchivePasswordsConfigured_PassesParsedCandidatesToExtractor()
     {
         this.configService.AutoExtractArchives.Returns(true);
