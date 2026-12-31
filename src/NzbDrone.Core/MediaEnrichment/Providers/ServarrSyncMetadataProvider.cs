@@ -324,7 +324,7 @@ public class ServarrSyncMetadataProvider : IMediaMetadataProvider
         return null;
     }
 
-    private readonly struct RecordMatch
+    private readonly record struct RecordMatch
     {
         public RecordMatch(bool isHash, bool isTitle)
         {
