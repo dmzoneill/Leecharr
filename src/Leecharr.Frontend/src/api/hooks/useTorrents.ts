@@ -715,6 +715,16 @@ export function useBulkTorrentAction() {
         queryClient.setQueryData(["torrents"], context.previousTorrents);
       }
     },
+    onSuccess: (result, action) => {
+      if (action.action === "delete") {
+        const deletedIds = new Set(
+          result.succeededIds ?? action.torrentIds,
+        );
+        queryClient.setQueryData<Torrent[]>(["torrents"], (current) =>
+          current?.filter((torrent) => !deletedIds.has(torrent.id)) ?? [],
+        );
+      }
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["torrents"] });
       void queryClient.invalidateQueries({ queryKey: ["seeding"] });
