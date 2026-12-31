@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.179](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.179) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Simplify CSV export check in DatabaseExplorer (#2155)
+
 ## [v3.0.178](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.178) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
