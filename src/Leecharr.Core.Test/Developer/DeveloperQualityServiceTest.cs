@@ -370,6 +370,32 @@ public class DeveloperQualityServiceTest
         Assert.That(report.RecentPipelines, Is.Empty);
     }
 
+    [Test]
+    public async Task GetQualityReportAsync_returns_live_cached_report_to_another_instance()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.OK, @"{ ""projectStatus"": { ""status"": ""OK"", ""conditions"": [] } }");
+        handler.Enqueue(HttpStatusCode.OK, @"{ ""component"": { ""measures"": [] } }");
+        handler.Enqueue(HttpStatusCode.OK, @"{ ""workflows"": [ { ""id"": 101, ""name"": ""SonarCloud Analysis"" } ] }");
+        handler.Enqueue(HttpStatusCode.OK, @"{ ""workflow_runs"": [ { ""name"": ""SonarCloud Analysis"", ""status"": ""completed"", ""conclusion"": ""success"", ""run_number"": 105, ""html_url"": ""https://github.com/dmzoneill/Leecharr/actions/runs/123"", ""created_at"": ""2026-10-04T08:00:00Z"" } ] }");
+
+        var first = await new DeveloperQualityService(new HttpClient(handler)).GetQualityReportAsync(CancellationToken.None);
+        var otherHandler = new MockHttpMessageHandler();
+        var otherService = new DeveloperQualityService(new HttpClient(otherHandler));
+
+        var cached = await otherService.GetQualityReportAsync(CancellationToken.None);
+
+        Assert.That(first.UsedFallbackQualityGate, Is.False);
+        Assert.That(cached, Is.SameAs(first));
+        Assert.That(otherHandler.RequestCount, Is.EqualTo(0));
+
+        DeveloperQualityService.ResetCache();
+        var refreshed = await otherService.GetQualityReportAsync(CancellationToken.None);
+
+        Assert.That(refreshed, Is.Not.SameAs(first));
+        Assert.That(otherHandler.RequestCount, Is.GreaterThan(0));
+    }
+
     private class DelayedHttpMessageHandler : MockHttpMessageHandler
     {
         private readonly TimeSpan delay;
