@@ -318,7 +318,7 @@ public class TagLibInspectorProvider : IMediaInspectorProvider
         return InspectByFileName(fileName);
     }
 
-    private struct EbmlParserContext
+    private record struct EbmlParserContext
     {
         public ulong TimecodeScale { get; set; }
         public double DurationRaw { get; set; }
