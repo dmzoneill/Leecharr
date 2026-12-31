@@ -195,7 +195,7 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     title={title}
   >
     {icon}
-    <span>{label}</span>
+    <span className="sidebar-nav-label">{label}</span>
     {badge}
   </div>
 );
@@ -1041,7 +1041,8 @@ export function App() {
             onClick={() => { guardedNavigate("/torrents"); }}
             title={t("nav.torrents")}
             icon={<TorrentIcon size={16} />}
-            label={`${t("nav.torrents")} (${torrents.length})`}
+            label={t("nav.torrents")}
+            badge={<span className="sidebar-nav-badge">{torrents.length}</span>}
           />
           {activeNav === "torrents" && (
             <>
@@ -1051,7 +1052,8 @@ export function App() {
                 onClick={() => { guardedNavigate("/torrents"); }}
                 title={t("nav.torrents")}
                 icon={<DashboardIcon size={14} />}
-                label={`${t("nav.torrents")} (${torrents.length})`}
+                label={t("nav.torrents")}
+                badge={<span className="sidebar-nav-badge">{torrents.length}</span>}
               />
               <SidebarNavItem
                 sub
