@@ -33,6 +33,16 @@ interface Message {
   };
 }
 
+// Keyboard events can target elements, documents, or the window.
+interface CopilotKeyboardTarget extends EventTarget {
+  readonly tagName?: string;
+  readonly isContentEditable?: boolean;
+}
+
+type CopilotKeyboardEvent = Omit<KeyboardEvent, "target"> & {
+  readonly target: CopilotKeyboardTarget | null;
+};
+
 interface Position {
   x: number;
   y: number;
@@ -578,8 +588,8 @@ export const AiCopilotDrawer: React.FC = () => {
     window.addEventListener("close-copilot-drawer", handleClose);
 
     // Global keyboard shortcut to toggle Copilot drawer: Alt+C
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+    const handleKeyDown = (e: CopilotKeyboardEvent) => {
+      const target = e.target;
       const tagName = target?.tagName?.toLowerCase();
       const isInput =
         tagName === "input" ||
