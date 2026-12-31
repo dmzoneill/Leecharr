@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.170](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.170) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Rewrite custom script argument tokenizer as a while loop (#2141)
+- Move restart flag assignment to a static helper (#2140)
+
 ## [v3.0.169](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.169) - 2026-12-31
 
 ### ✨ Features
