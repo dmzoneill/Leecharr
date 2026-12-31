@@ -146,7 +146,8 @@ export function patchTorrentPoster(queryClient: QueryClient, data: unknown): voi
 
   queryClient.setQueriesData({ queryKey: ["torrents"] }, (old: unknown) => {
     if (Array.isArray(old)) {
-      let changed = false;
+      // An object property retains its type when updated inside the map callback.
+      const state = { changed: false };
       const next = old.map((item) => {
         if (!item || typeof item !== "object") {
           return item;
@@ -157,10 +158,10 @@ export function patchTorrentPoster(queryClient: QueryClient, data: unknown): voi
           return item;
         }
 
-        changed = true;
+        state.changed = true;
         return { ...torrent, posterUrl: update.posterUrl };
       });
-      return changed ? next : old;
+      return state.changed ? next : old;
     }
 
     if (old && typeof old === "object" && (old as Torrent).id === update.torrentId) {
