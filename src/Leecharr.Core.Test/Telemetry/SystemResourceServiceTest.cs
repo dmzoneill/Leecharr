@@ -2,6 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using FluentAssertions;
 using NSubstitute;
@@ -130,6 +133,55 @@ public class SystemResourceServiceTest
             this.aiManager,
             this.configService,
             this.appFolderInfo);
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void GetHostMetrics_SamplesCpuAfterIntervalAndReusesRecentSample()
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
+        var fields = typeof(SystemResourceService).GetFields(flags).ToDictionary(field => field.Name);
+        var timestampField = fields["lastSampleTimestamp"];
+        var processorField = fields["lastTotalProcessorTime"];
+        var cpuField = fields["cachedCpuPercent"];
+        var previousTimestamp = timestampField.GetValue(null);
+        var previousProcessor = processorField.GetValue(null);
+        var previousCpu = cpuField.GetValue(null);
+
+        long ReadTimestamp()
+        {
+            return timestampField.GetValue(null) is long value ? value : throw new InvalidOperationException("CPU timestamp is missing.");
+        }
+
+        try
+        {
+            var oldTimestamp = Stopwatch.GetTimestamp() - (Stopwatch.Frequency * 2);
+            timestampField.SetValue(null, oldTimestamp);
+            cpuField.SetValue(null, 99.0);
+            var sampled = this.service.GetHostMetrics();
+            sampled.CpuProcessPercent.Should().BeInRange(0.0, 100.0);
+            ReadTimestamp().Should().BeGreaterThan(oldTimestamp);
+
+            var recent = Stopwatch.GetTimestamp();
+            timestampField.SetValue(null, recent);
+            cpuField.SetValue(null, 12.3);
+            var cached = this.service.GetHostMetrics();
+            cached.CpuProcessPercent.Should().Be(12.3);
+            ReadTimestamp().Should().Be(recent);
+
+            var future = Stopwatch.GetTimestamp() + (Stopwatch.Frequency * 60);
+            timestampField.SetValue(null, future);
+            cpuField.SetValue(null, 24.5);
+            var reset = this.service.GetHostMetrics();
+            reset.CpuProcessPercent.Should().Be(24.5);
+            ReadTimestamp().Should().BeLessThan(future);
+        }
+        finally
+        {
+            timestampField.SetValue(null, previousTimestamp);
+            processorField.SetValue(null, previousProcessor);
+            cpuField.SetValue(null, previousCpu);
+        }
     }
 
     [Test]

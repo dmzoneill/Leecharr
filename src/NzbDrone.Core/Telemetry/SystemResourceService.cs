@@ -159,7 +159,6 @@ public class SystemResourceService : ISystemResourceService
     public HostProcessResourceMetrics GetHostMetrics()
     {
         var now = DateTime.UtcNow;
-        double cpuPercent;
 
         try
         {
@@ -170,6 +169,46 @@ public class SystemResourceService : ISystemResourceService
             Logger.Trace(ex, "Failed to refresh CurrentProcess");
         }
 
+        var cpuPercent = SampleCpuPercent();
+
+        ThreadPool.GetAvailableThreads(out var availWorker, out var availCompletion);
+        ThreadPool.GetMaxThreads(out var maxWorker, out var maxCompletion);
+
+        var drives = GetDiskMetrics(now);
+
+        long uptimeSec = 0;
+        try
+        {
+            uptimeSec = (long)(DateTime.UtcNow - CurrentProcess.StartTime.ToUniversalTime()).TotalSeconds;
+        }
+        catch (Exception ex)
+        {
+            Logger.Trace(ex, "Failed to read process StartTime (may not be supported on this platform)");
+        }
+
+        return new HostProcessResourceMetrics
+        {
+            CpuProcessPercent = cpuPercent,
+            CpuCores = Environment.ProcessorCount,
+            WorkingSetBytes = CurrentProcess.WorkingSet64,
+            PrivateMemoryBytes = CurrentProcess.PrivateMemorySize64,
+            VirtualMemoryBytes = CurrentProcess.VirtualMemorySize64,
+            ManagedHeapBytes = GC.GetTotalMemory(false),
+            GcGen0Collections = GC.CollectionCount(0),
+            GcGen1Collections = GC.CollectionCount(1),
+            GcGen2Collections = GC.CollectionCount(2),
+            ThreadCount = CurrentProcess.Threads.Count,
+            ThreadPoolWorkerThreads = Math.Max(0, maxWorker - availWorker),
+            ThreadPoolCompletionPortThreads = Math.Max(0, maxCompletion - availCompletion),
+            HandleCount = CurrentProcess.HandleCount,
+            UptimeSeconds = uptimeSec,
+            DiskDrives = drives,
+            Timestamp = now,
+        };
+    }
+
+    private static double SampleCpuPercent()
+    {
         lock (CpuLock)
         {
             var currentTimestamp = Stopwatch.GetTimestamp();
@@ -207,43 +246,8 @@ public class SystemResourceService : ISystemResourceService
                 }
             }
 
-            cpuPercent = Math.Round(cachedCpuPercent, 1);
+            return Math.Round(cachedCpuPercent, 1);
         }
-
-        ThreadPool.GetAvailableThreads(out var availWorker, out var availCompletion);
-        ThreadPool.GetMaxThreads(out var maxWorker, out var maxCompletion);
-
-        var drives = GetDiskMetrics(now);
-
-        long uptimeSec = 0;
-        try
-        {
-            uptimeSec = (long)(DateTime.UtcNow - CurrentProcess.StartTime.ToUniversalTime()).TotalSeconds;
-        }
-        catch (Exception ex)
-        {
-            Logger.Trace(ex, "Failed to read process StartTime (may not be supported on this platform)");
-        }
-
-        return new HostProcessResourceMetrics
-        {
-            CpuProcessPercent = cpuPercent,
-            CpuCores = Environment.ProcessorCount,
-            WorkingSetBytes = CurrentProcess.WorkingSet64,
-            PrivateMemoryBytes = CurrentProcess.PrivateMemorySize64,
-            VirtualMemoryBytes = CurrentProcess.VirtualMemorySize64,
-            ManagedHeapBytes = GC.GetTotalMemory(false),
-            GcGen0Collections = GC.CollectionCount(0),
-            GcGen1Collections = GC.CollectionCount(1),
-            GcGen2Collections = GC.CollectionCount(2),
-            ThreadCount = CurrentProcess.Threads.Count,
-            ThreadPoolWorkerThreads = Math.Max(0, maxWorker - availWorker),
-            ThreadPoolCompletionPortThreads = Math.Max(0, maxCompletion - availCompletion),
-            HandleCount = CurrentProcess.HandleCount,
-            UptimeSeconds = uptimeSec,
-            DiskDrives = drives,
-            Timestamp = now,
-        };
     }
 
     public TorrentEngineMetrics GetTorrentEngineMetrics()
