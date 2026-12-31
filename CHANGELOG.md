@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.174](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.174) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Rewrite NAL unit inspection loops as while loops (#2146)
+- Declare that HarvesterPanel array indexing can return undefined (#2147)
+
 ## [v3.0.173](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.173) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
