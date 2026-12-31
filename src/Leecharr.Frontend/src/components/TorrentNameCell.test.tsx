@@ -49,8 +49,8 @@ const torrent = {
   forceCompleted: false,
 } satisfies Torrent;
 
-describe("TorrentNameCell", () => {
-  it("renders the bandwidth activity canvas behind the name content", () => {
+void describe("TorrentNameCell", () => {
+  void it("renders the bandwidth activity canvas behind the name content", () => {
     const html = renderToStaticMarkup(
       React.createElement(TorrentNameCell, {
         torrent,
