@@ -240,14 +240,25 @@ public class DynamicMediaMetadataProxyTest
     [Test]
     public async Task Delegation_ForwardsFetchMetadataToActiveProvider()
     {
-        this.servarrProvider.FetchMetadataAsync("Breaking Bad", "tv", 2008, null)
-            .Returns(Task.FromResult(new MediaMetadata { Title = "Breaking Bad", Year = 2008, MediaType = "TV" }));
+        var activeProvider = new RecordingMetadataProvider
+        {
+            ProviderId = "ServarrSync",
+            DisplayName = "Servarr Library Sync (Sonarr / Radarr / Lidarr)",
+            Metadata = new MediaMetadata { Title = "Breaking Bad", Year = 2008, MediaType = "TV" },
+        };
+        using var proxy = new DynamicMediaMetadataProxy(
+            new IMediaMetadataProvider[] { activeProvider, this.tmdbProvider, this.tvdbProvider, this.localNfoProvider },
+            this.configService,
+            this.eventAggregator);
 
-        var meta = await this.proxy.FetchMetadataAsync("Breaking Bad", "tv", 2008);
+        var meta = await proxy.FetchMetadataAsync("Breaking Bad", "tv", 2008);
 
         meta.Should().NotBeNull();
         meta.Title.Should().Be("Breaking Bad");
-        await this.servarrProvider.Received(1).FetchMetadataAsync("Breaking Bad", "tv", 2008, null, null);
+        activeProvider.FetchCount.Should().Be(1);
+        activeProvider.LastTitle.Should().Be("Breaking Bad");
+        activeProvider.LastCategory.Should().Be("tv");
+        activeProvider.LastYear.Should().Be(2008);
     }
 
     [Test]
@@ -459,6 +470,50 @@ public class DynamicMediaMetadataProxyTest
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             return Task.FromResult(this.responder(request));
+        }
+    }
+
+    private sealed class RecordingMetadataProvider : IMediaMetadataProvider
+    {
+        public string ProviderId { get; set; } = string.Empty;
+
+        public string DisplayName { get; set; } = string.Empty;
+
+        public string Version => "1.0";
+
+        public string Description => "Test metadata provider";
+
+        public bool IsAvailable => true;
+
+        public MediaMetadataCapabilities Capabilities { get; } = new()
+        {
+            SupportsMovies = true,
+            SupportsTvSeries = true,
+            SupportsMusic = true,
+        };
+
+        public MediaMetadata Metadata { get; set; } = new();
+
+        public int FetchCount { get; private set; }
+
+        public string LastTitle { get; private set; } = string.Empty;
+
+        public string LastCategory { get; private set; } = string.Empty;
+
+        public int? LastYear { get; private set; }
+
+        public Task<MediaMetadataHealthCheckResult> ProbeHealthAsync()
+        {
+            return Task.FromResult(new MediaMetadataHealthCheckResult { IsHealthy = true, StatusMessage = "OK" });
+        }
+
+        public Task<MediaMetadata> FetchMetadataAsync(string title, string category = null, int? year = null, string infoHash = null, string mediaFilePath = null)
+        {
+            this.FetchCount++;
+            this.LastTitle = title;
+            this.LastCategory = category;
+            this.LastYear = year;
+            return Task.FromResult(this.Metadata);
         }
     }
 }
