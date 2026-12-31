@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.165](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.165) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Make EBML parser context a record struct (#2131)
+
 ## [v3.0.164](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.164) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
