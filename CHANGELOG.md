@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.180](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.180) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Forward SignalR state snapshot events directly (#2156)
+
 ## [v3.0.179](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.179) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
