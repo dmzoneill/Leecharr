@@ -1025,16 +1025,18 @@ public class WebhookDispatcher : IWebhookDispatcher
         }
 
         var sb = new StringBuilder(text.Length);
-        for (var i = 0; i < text.Length; i++)
+        var i = 0;
+        while (i < text.Length)
         {
             if (text[i] == '\\' && i + 1 < text.Length)
             {
                 sb.Append(text[i + 1]);
-                i++;
+                i += 2;
                 continue;
             }
 
             sb.Append(text[i]);
+            i++;
         }
 
         return sb.ToString();
