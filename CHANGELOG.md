@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.160](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.160) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Make tag policy Aggregated a readonly record struct (#2126)
+
 ## [v3.0.159](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.159) - 2026-12-30
 
 ### 🔧 Maintenance & Improvements
