@@ -7,7 +7,7 @@ namespace NzbDrone.Core.BitTorrent;
 
 // One reading of the torrent caps. Every engine and the queue manager use this
 // so a download slot, a seed slot, and a speed limit cannot mean three different numbers.
-public readonly struct TorrentSessionLimits
+public readonly record struct TorrentSessionLimits
 {
     public const int UnlimitedSentinel = 1_000_000;
 
