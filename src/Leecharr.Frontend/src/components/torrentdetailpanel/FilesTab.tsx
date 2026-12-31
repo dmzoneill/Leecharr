@@ -32,6 +32,16 @@ export const PRIORITY_OPTIONS = [
   { value: 4, label: "High", color: "var(--accent, #ffd166)" },
 ] as const;
 
+// Keyboard events can originate from form controls or other elements.
+interface FileTableKeyboardTarget extends EventTarget {
+  readonly tagName?: string;
+  readonly type?: string;
+}
+
+type FileTableKeyboardEvent = Omit<React.KeyboardEvent<HTMLDivElement>, "target"> & {
+  readonly target: FileTableKeyboardTarget | null;
+};
+
 interface TreeNode {
   id: string;
   name: string;
@@ -622,12 +632,12 @@ export function FilesTab({
   });
 
   const handleTableKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement | null;
+    (e: FileTableKeyboardEvent) => {
+      const target = e.target;
       const tagName = target?.tagName?.toLowerCase();
       if (
         tagName === "input" &&
-        (target as HTMLInputElement).type !== "checkbox"
+        target?.type !== "checkbox"
       ) {
         return;
       }
