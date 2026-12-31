@@ -244,7 +244,14 @@ public class DynamicMediaMetadataProxyTest
         {
             ProviderId = "ServarrSync",
             DisplayName = "Servarr Library Sync (Sonarr / Radarr / Lidarr)",
-            Metadata = new MediaMetadata { Title = "Breaking Bad", Year = 2008, MediaType = "TV" },
+            Metadata = new MediaMetadata
+            {
+                Title = "Breaking Bad",
+                Year = 2008,
+                MediaType = "TV",
+                Overview = "A chemistry teacher becomes a meth manufacturer.",
+                PosterUrl = "https://example.test/breaking-bad.jpg",
+            },
         };
         using var proxy = new DynamicMediaMetadataProxy(
             new IMediaMetadataProvider[] { activeProvider, this.tmdbProvider, this.tvdbProvider, this.localNfoProvider },
