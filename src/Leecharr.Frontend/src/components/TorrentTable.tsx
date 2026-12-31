@@ -36,6 +36,7 @@ import type { Torrent, DownloadHistoryEntry, ArrConnection } from "../api/types"
 import { filterTorrents } from "../utils/filterUtils";
 import { computeTorrentListClickSelection } from "../utils/torrentListSelection";
 import { useTranslation } from "../i18n";
+import { ownValue } from "../utils/recordUtils";
 import {
   type ColumnKey,
   type ColumnDef,
@@ -66,7 +67,7 @@ export const TorrentSpeedCell: React.FC<{
   type: "download" | "upload";
 }> = React.memo(({ torrentId, fallbackSpeed = 0, type }) => {
   const speed = useTorrentStore((state) => {
-    const tel = state.telemetry[torrentId];
+    const tel = ownValue(state.telemetry, torrentId);
     if (!tel) return fallbackSpeed;
     const effectiveStatus = (tel.status || "").toLowerCase();
     const isInactive =
@@ -105,10 +106,10 @@ export const TorrentProgressCell: React.FC<{
   fallbackStatus?: string;
 }> = React.memo(({ torrentId, fallbackProgress = 0, fallbackStatus }) => {
   const progress = useTorrentStore(
-    (state) => state.telemetry[torrentId]?.progress ?? fallbackProgress,
+    (state) => ownValue(state.telemetry, torrentId)?.progress ?? fallbackProgress,
   );
   const status = useTorrentStore(
-    (state) => state.telemetry[torrentId]?.status ?? fallbackStatus,
+    (state) => ownValue(state.telemetry, torrentId)?.status ?? fallbackStatus,
   );
 
   const rawPct = Math.min(100, Math.max(0, progress * 100));
@@ -169,10 +170,10 @@ export const TorrentStatusCell: React.FC<{
   ({ torrentId, fallbackStatus = "idle", fallbackProgress = 0 }) => {
     const { t } = useTranslation();
     const rawStatus = useTorrentStore(
-      (state) => state.telemetry[torrentId]?.status ?? fallbackStatus,
+      (state) => ownValue(state.telemetry, torrentId)?.status ?? fallbackStatus,
     );
     const progress = useTorrentStore(
-      (state) => state.telemetry[torrentId]?.progress ?? fallbackProgress,
+      (state) => ownValue(state.telemetry, torrentId)?.progress ?? fallbackProgress,
     );
 
     const st = (rawStatus || "idle").toLowerCase();
@@ -251,13 +252,13 @@ export const TorrentEtaCell: React.FC<{
   }) => {
     const { t } = useTranslation();
     const eta = useTorrentStore(
-      (state) => state.telemetry[torrentId]?.eta ?? fallbackEta,
+      (state) => ownValue(state.telemetry, torrentId)?.eta ?? fallbackEta,
     );
     const progress = useTorrentStore(
-      (state) => state.telemetry[torrentId]?.progress ?? fallbackProgress,
+      (state) => ownValue(state.telemetry, torrentId)?.progress ?? fallbackProgress,
     );
     const downloadSpeed = useTorrentStore((state) => {
-      const tel = state.telemetry[torrentId];
+      const tel = ownValue(state.telemetry, torrentId);
       if (!tel) return fallbackSpeed;
       const st = (tel.status || fallbackStatus || "").toLowerCase();
       const isInactive =
@@ -268,7 +269,7 @@ export const TorrentEtaCell: React.FC<{
       return isInactive ? 0 : (tel.downloadSpeed ?? fallbackSpeed);
     });
     const status = useTorrentStore(
-      (state) => state.telemetry[torrentId]?.status ?? fallbackStatus,
+      (state) => ownValue(state.telemetry, torrentId)?.status ?? fallbackStatus,
     );
 
     if (progress >= 1.0) {
@@ -305,7 +306,7 @@ export const TorrentDownloadedCell: React.FC<{
 }> = React.memo(
   ({ torrentId, totalSize, fallbackDownloaded, fallbackProgress = 0 }) => {
     const downloaded = useTorrentStore((state) => {
-      const tel = state.telemetry[torrentId];
+      const tel = ownValue(state.telemetry, torrentId);
       if (tel?.downloaded !== undefined) return tel.downloaded;
       if (tel?.progress !== undefined) return totalSize * tel.progress;
       if (fallbackDownloaded !== undefined) return fallbackDownloaded;
@@ -322,7 +323,7 @@ export const TorrentUploadedCell: React.FC<{
   fallbackUploaded?: number;
 }> = React.memo(({ torrentId, fallbackUploaded = 0 }) => {
   const uploaded = useTorrentStore(
-    (state) => state.telemetry[torrentId]?.uploaded ?? fallbackUploaded,
+    (state) => ownValue(state.telemetry, torrentId)?.uploaded ?? fallbackUploaded,
   );
   return <span>{formatBytes(uploaded)}</span>;
 });
@@ -333,7 +334,7 @@ export const TorrentRatioCell: React.FC<{
   fallbackRatio?: number;
 }> = React.memo(({ torrentId, fallbackRatio = 0 }) => {
   const ratio = useTorrentStore(
-    (state) => state.telemetry[torrentId]?.ratio ?? fallbackRatio,
+    (state) => ownValue(state.telemetry, torrentId)?.ratio ?? fallbackRatio,
   );
   return (
     <span
@@ -358,7 +359,7 @@ export const TorrentSeedsPeersCell: React.FC<{
   fallbackStatus?: string;
 }> = React.memo(({ torrentId, type, fallbackCount = 0, fallbackStatus }) => {
   const count = useTorrentStore((state) => {
-    const tel = state.telemetry[torrentId];
+    const tel = ownValue(state.telemetry, torrentId);
     const status = (tel?.status ?? fallbackStatus ?? "").toLowerCase();
     const isInactive =
       status === "paused" ||
@@ -914,7 +915,7 @@ export const TorrentCell: React.FC<TorrentCellProps> = React.memo(
         );
 
       default:
-        return <span>{String((t as unknown as Record<string, unknown>)[columnKey] ?? "-")}</span>;
+        return <span>{String(ownValue(t as unknown as Record<string, unknown>, columnKey) ?? "-")}</span>;
     }
   },
 );
@@ -968,7 +969,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
       (e: React.MouseEvent) => {
         const telTorrent = applyTelemetry(
           t,
-          useTorrentStore.getState().telemetry[t.id],
+          ownValue(useTorrentStore.getState().telemetry, t.id),
         );
         if (onRowClick) {
           onRowClick(telTorrent, rowIndex, e);
@@ -983,7 +984,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
       (e: React.MouseEvent) => {
         onContextMenu(
           e,
-          applyTelemetry(t, useTorrentStore.getState().telemetry[t.id]),
+          applyTelemetry(t, ownValue(useTorrentStore.getState().telemetry, t.id)),
         );
       },
       [onContextMenu, t],
@@ -995,7 +996,7 @@ const TorrentTableRow = React.memo<TorrentTableRowProps>(
           e.preventDefault();
           const telTorrent = applyTelemetry(
             t,
-            useTorrentStore.getState().telemetry[t.id],
+            ownValue(useTorrentStore.getState().telemetry, t.id),
           );
           if (onRowClick) {
             onRowClick(telTorrent, rowIndex, e as unknown as React.MouseEvent);
@@ -1537,8 +1538,8 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
       const mergedA = applyTelemetry(a, telA);
       const mergedB = applyTelemetry(b, telB);
 
-      let valA: unknown = (mergedA as unknown as Record<string, unknown>)[sortKey];
-      let valB: unknown = (mergedB as unknown as Record<string, unknown>)[sortKey];
+      let valA: unknown = ownValue(mergedA as unknown as Record<string, unknown>, sortKey);
+      let valB: unknown = ownValue(mergedB as unknown as Record<string, unknown>, sortKey);
 
       if (sortKey === "#" || sortKey === "queuePosition") {
         valA =
@@ -1756,7 +1757,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
         if (sortedTorrents.length === 0) return;
         e.preventDefault();
         const targetIdx = e.key === "Home" ? 0 : sortedTorrents.length - 1;
-        const targetTorrent = sortedTorrents[targetIdx];
+        const [targetTorrent] = sortedTorrents.slice(targetIdx, targetIdx + 1);
         if (!targetTorrent) return;
 
         if (e.shiftKey) {
@@ -1788,7 +1789,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
         lastClickedIndexRef.current = targetIdx;
         const telTorrent = applyTelemetry(
           targetTorrent,
-          useTorrentStore.getState().telemetry[targetTorrent.id],
+          ownValue(useTorrentStore.getState().telemetry, targetTorrent.id),
         );
         onSelect?.(telTorrent);
         rowVirtualizer.scrollToIndex(targetIdx, { align: "auto" });
@@ -1804,10 +1805,10 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
             : -1;
         if (currentIdx >= 0) {
           e.preventDefault();
-          const targetTorrent = sortedTorrents[currentIdx];
+          const [targetTorrent] = sortedTorrents.slice(currentIdx, currentIdx + 1);
           const telTorrent = applyTelemetry(
             targetTorrent,
-            useTorrentStore.getState().telemetry[targetTorrent.id],
+            ownValue(useTorrentStore.getState().telemetry, targetTorrent.id),
           );
           onSelect?.(telTorrent);
           setTimeout(() => {
@@ -1902,7 +1903,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
               ? 0
               : Math.min(sortedTorrents.length - 1, currentIdx + 1);
         }
-        const nextTorrent = sortedTorrents[nextIdx];
+        const [nextTorrent] = sortedTorrents.slice(nextIdx, nextIdx + 1);
         if (!nextTorrent) return;
 
         if (e.shiftKey) {
@@ -1934,7 +1935,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
         lastClickedIndexRef.current = nextIdx;
         const telTorrent = applyTelemetry(
           nextTorrent,
-          useTorrentStore.getState().telemetry[nextTorrent.id],
+          ownValue(useTorrentStore.getState().telemetry, nextTorrent.id),
         );
         onSelect?.(telTorrent);
         rowVirtualizer.scrollToIndex(nextIdx, { align: "auto" });
@@ -1957,7 +1958,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
         );
         const anyActive = targetTorrents.some((t) => {
           const st = (
-            useTorrentStore.getState().telemetry[t.id]?.status ??
+            ownValue(useTorrentStore.getState().telemetry, t.id)?.status ??
             t.status ??
             ""
           ).toLowerCase();
@@ -2262,7 +2263,7 @@ export const TorrentTable: React.FC<TorrentTableProps> = ({
               </tr>
             )}
             {virtualRows.map((virtualRow) => {
-              const tor = sortedTorrents[virtualRow.index];
+              const [tor] = sortedTorrents.slice(virtualRow.index, virtualRow.index + 1);
               return (
                 <TorrentTableRow
                   key={tor.id}
