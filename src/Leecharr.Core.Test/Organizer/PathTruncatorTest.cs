@@ -115,6 +115,70 @@ public class PathTruncatorTest
         result.Should().EndWith(".mkv");
     }
 
+    [TestCase(1, 0)]
+    [TestCase(2, 0)]
+    [TestCase(3, 0)]
+    [TestCase(4, 1)]
+    [TestCase(5, 1)]
+    [TestCase(6, 1)]
+    [TestCase(7, 1)]
+    [TestCase(8, 2)]
+    [TestCase(9, 3)]
+    public void TruncateUtf8_LeadingSurrogatePairs_KeepsOnlyCompletePairs(int maxBytes, int expectedCharacters)
+    {
+        var emoji = char.ConvertFromUtf32(0x1F600);
+        var other = char.ConvertFromUtf32(0x1F680);
+        var parts = new[] { emoji, other, "a", "z" };
+        var text = string.Concat(parts);
+
+        var result = PathTruncator.TruncateUtf8(text, maxBytes);
+
+        result.Should().Be(string.Concat(parts.Take(expectedCharacters)));
+        ContainsUnpairedSurrogate(result).Should().BeFalse();
+    }
+
+    [TestCase(0, 0)]
+    [TestCase(1, 1)]
+    [TestCase(2, 1)]
+    [TestCase(3, 1)]
+    [TestCase(4, 1)]
+    [TestCase(5, 2)]
+    [TestCase(6, 2)]
+    [TestCase(7, 2)]
+    [TestCase(8, 2)]
+    [TestCase(9, 3)]
+    [TestCase(10, 3)]
+    public void TruncateUtf8_AtByteBoundaries_KeepsCompleteCharacters(int maxBytes, int expectedCharacters)
+    {
+        var parts = new[]
+        {
+            "a",
+            char.ConvertFromUtf32(0x1F600),
+            char.ConvertFromUtf32(0x1F680)
+        };
+        var text = string.Concat(parts);
+
+        var result = PathTruncator.TruncateUtf8(text, maxBytes);
+
+        result.Should().Be(string.Concat(parts.Take(expectedCharacters)));
+        ContainsUnpairedSurrogate(result).Should().BeFalse();
+    }
+
+    [Test]
+    public void TruncateUtf8_UnpairedSurrogates_PreservesExistingCharacterHandling()
+    {
+        var high = new string('\uD83D', 1);
+        var low = new string('\uDE00', 1);
+        var text = "a" + low + "b" + high + "c" + high;
+        var replacementBytes = Encoding.UTF8.GetByteCount(low);
+
+        PathTruncator.TruncateUtf8(text, 1 + replacementBytes).Should().Be("a" + low);
+        PathTruncator.TruncateUtf8(text, 2 + replacementBytes).Should().Be("a" + low + "b");
+        PathTruncator.TruncateUtf8(text, 2 + (2 * replacementBytes)).Should().Be("a" + low + "b" + high);
+        PathTruncator.TruncateUtf8(text, 3 + (2 * replacementBytes)).Should().Be("a" + low + "b" + high + "c");
+        PathTruncator.TruncateUtf8(text, Encoding.UTF8.GetByteCount(text)).Should().Be(text);
+    }
+
     private static bool ContainsUnpairedSurrogate(string text)
     {
         for (var i = 0; i < text.Length; i++)

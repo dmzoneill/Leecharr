@@ -321,7 +321,8 @@ public class PathTruncator : IPathTruncator
         var sb = new StringBuilder();
         var currentByteCount = 0;
 
-        for (var i = 0; i < text.Length; i++)
+        var i = 0;
+        while (i < text.Length)
         {
             var charLength = char.IsSurrogatePair(text, i) ? 2 : 1;
             var sub = text.Substring(i, charLength);
@@ -334,11 +335,7 @@ public class PathTruncator : IPathTruncator
 
             sb.Append(sub);
             currentByteCount += bytes;
-
-            if (charLength == 2)
-            {
-                i++;
-            }
+            i += charLength;
         }
 
         return sb.ToString();
