@@ -423,7 +423,7 @@ export default function DatabaseExplorer() {
 
   // CSV Export helper
   const exportCsv = () => {
-    if (!queryResult || !queryResult.columns || !queryResult.rows) return;
+    if (!queryResult) return;
     const headers = queryResult.columns.map((c) => `"${c.replace(/"/g, '""')}"`).join(",");
     const rows = queryResult.rows
       .map((r) =>
