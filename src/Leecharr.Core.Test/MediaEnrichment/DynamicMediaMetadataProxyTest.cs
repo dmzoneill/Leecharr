@@ -45,7 +45,7 @@ public class DynamicMediaMetadataProxyTest
             SupportsFanart = true,
         });
         this.servarrProvider.ProbeHealthAsync().Returns(Task.FromResult(new MediaMetadataHealthCheckResult { IsHealthy = true, StatusMessage = "OK" }));
-        this.servarrProvider.FetchMetadataAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>())
+        this.servarrProvider.FetchMetadataAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(Task.FromResult(new MediaMetadata { Title = "Breaking Bad", Year = 2008, MediaType = "TV" }));
 
         this.tmdbProvider = Substitute.For<IMediaMetadataProvider>();
@@ -61,7 +61,7 @@ public class DynamicMediaMetadataProxyTest
             SupportsCast = true,
         });
         this.tmdbProvider.ProbeHealthAsync().Returns(Task.FromResult(new MediaMetadataHealthCheckResult { IsHealthy = true, StatusMessage = "OK" }));
-        this.tmdbProvider.FetchMetadataAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>())
+        this.tmdbProvider.FetchMetadataAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(Task.FromResult(new MediaMetadata { Title = "Inception", Year = 2010, MediaType = "Movie" }));
 
         this.tvdbProvider = Substitute.For<IMediaMetadataProvider>();
@@ -244,7 +244,7 @@ public class DynamicMediaMetadataProxyTest
 
         meta.Should().NotBeNull();
         meta.Title.Should().Be("Breaking Bad");
-        await this.servarrProvider.Received(1).FetchMetadataAsync("Breaking Bad", "tv", 2008);
+        await this.servarrProvider.Received(1).FetchMetadataAsync("Breaking Bad", "tv", 2008, null, null);
     }
 
     [Test]
