@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.176](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.176) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Declare missing values supported by shared settings inputs (#2151)
+- Rewrite SQL quoted-text scanning as a while loop (#2150)
+
 ## [v3.0.175](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.175) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
