@@ -567,12 +567,24 @@ import React from "react";
 (globalThis as unknown as { React: typeof React }).React = React;
 import * as RQ from "@tanstack/react-query";
 import { ToastProvider } from "../../context/ToastContext";
+import ToastContainer from "../../components/Toast";
 
 type TrackersTabComponent = typeof import("./TrackersTab").TrackersTab;
 let TrackersTab: TrackersTabComponent;
 
 const reportedErrors: string[] = [];
-let postMode: "empty" | "json" | "text" = "empty";
+let postMode:
+  | "empty"
+  | "json"
+  | "text"
+  | "html"
+  | "htmllead"
+  | "htmlcomment"
+  | "angle"
+  | "nulljson"
+  | "network" = "empty";
+const htmlPage =
+  "<!DOCTYPE html><html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</center></body></html>";
 const posts: string[] = [];
 
 async function tick(ms = 50) {
@@ -613,6 +625,39 @@ void describe("TrackersTab add tracker failure message", () => {
           return new Response(null, {
             status: 500,
             statusText: "Internal Server Error",
+          });
+        }
+        if (postMode === "network") {
+          throw new TypeError("Failed to fetch");
+        }
+        if (postMode === "html") {
+          return new Response(htmlPage, {
+            status: 502,
+            statusText: "Bad Gateway",
+            headers: { "content-type": "text/html" },
+          });
+        }
+        if (postMode === "htmllead") {
+          return new Response("\n  " + htmlPage, {
+            status: 502,
+            statusText: "Bad Gateway",
+            headers: { "content-type": "text/html" },
+          });
+        }
+        if (postMode === "htmlcomment") {
+          return new Response("<!-- error page -->\n" + htmlPage, {
+            status: 502,
+            statusText: "Bad Gateway",
+            headers: { "content-type": "text/html" },
+          });
+        }
+        if (postMode === "angle") {
+          return new Response("ratio < 1.0 is not allowed", { status: 400 });
+        }
+        if (postMode === "nulljson") {
+          return new Response("null", {
+            status: 500,
+            headers: { "content-type": "application/json" },
           });
         }
         if (postMode === "json") {
@@ -669,6 +714,7 @@ void describe("TrackersTab add tracker failure message", () => {
         <RQ.QueryClientProvider client={queryClient}>
           <ToastProvider>
             <TrackersTab torrentId={7} torrent={{ id: 7 }} />
+            <ToastContainer />
           </ToastProvider>
         </RQ.QueryClientProvider>,
       );
@@ -701,6 +747,12 @@ void describe("TrackersTab add tracker failure message", () => {
     rendered.container.remove();
   }
 
+  function errorToasts(container: MiniDomElement): string[] {
+    return container
+      .querySelectorAll(".toast-message")
+      .map((el) => el.textContent);
+  }
+
   void it("reports the failure when the error response has an empty body", async () => {
     const rendered = await addSelectedTracker("empty");
     assert.equal(posts.length, 1);
@@ -716,10 +768,89 @@ void describe("TrackersTab add tracker failure message", () => {
     await cleanup(rendered);
   });
 
+  void it("shows a readable message when the HTML error page starts with whitespace", async () => {
+    const rendered = await addSelectedTracker("htmllead");
+    assert.equal(posts.length, 1);
+    const messages = errorToasts(rendered.container);
+    assert.equal(messages.length, 1, "error toasts: " + JSON.stringify(messages));
+    assert.ok(
+      !messages[0].includes("<"),
+      "raw HTML shown: " + JSON.stringify(messages[0]),
+    );
+    assert.equal(messages[0], "Failed To Add Tracker");
+    await cleanup(rendered);
+  });
+
+  void it("shows a readable message when an HTML comment comes before the HTML page", async () => {
+    const rendered = await addSelectedTracker("htmlcomment");
+    assert.equal(posts.length, 1);
+    const messages = errorToasts(rendered.container);
+    assert.equal(messages.length, 1, "error toasts: " + JSON.stringify(messages));
+    assert.ok(
+      !messages[0].includes("<"),
+      "raw HTML shown: " + JSON.stringify(messages[0]),
+    );
+    assert.equal(messages[0], "Failed To Add Tracker");
+    await cleanup(rendered);
+  });
+
   void it("still uses a plain text error body", async () => {
     const rendered = await addSelectedTracker("text");
     assert.equal(posts.length, 1);
     assert.deepEqual(reportedErrors, []);
+    await cleanup(rendered);
+  });
+
+  void it("shows a readable message when the error body is an HTML error page", async () => {
+    const rendered = await addSelectedTracker("html");
+    assert.equal(posts.length, 1);
+    const messages = errorToasts(rendered.container);
+    assert.equal(messages.length, 1, "error toasts: " + JSON.stringify(messages));
+    assert.ok(
+      !messages[0].includes("<"),
+      "raw HTML shown: " + JSON.stringify(messages[0]),
+    );
+    assert.equal(messages[0], "Failed To Add Tracker");
+    await cleanup(rendered);
+  });
+
+  void it("shows the plain text error body as the message", async () => {
+    const rendered = await addSelectedTracker("text");
+    assert.deepEqual(errorToasts(rendered.container), ["tracker limit reached"]);
+    await cleanup(rendered);
+  });
+
+  void it("keeps a plain text error body that contains '<'", async () => {
+    const rendered = await addSelectedTracker("angle");
+    assert.deepEqual(errorToasts(rendered.container), [
+      "ratio < 1.0 is not allowed",
+    ]);
+    await cleanup(rendered);
+  });
+
+  void it("shows the message from a JSON error body", async () => {
+    const rendered = await addSelectedTracker("json");
+    assert.deepEqual(errorToasts(rendered.container), ["Tracker rejected"]);
+    await cleanup(rendered);
+  });
+
+  void it("shows the HTTP error when the error response has an empty body", async () => {
+    const rendered = await addSelectedTracker("empty");
+    assert.deepEqual(errorToasts(rendered.container), [
+      "API error: 500 Internal Server Error",
+    ]);
+    await cleanup(rendered);
+  });
+
+  void it("keeps showing 'null' when the error body is JSON null, as before", async () => {
+    const rendered = await addSelectedTracker("nulljson");
+    assert.deepEqual(errorToasts(rendered.container), ["null"]);
+    await cleanup(rendered);
+  });
+
+  void it("shows the network error when there is no response", async () => {
+    const rendered = await addSelectedTracker("network");
+    assert.deepEqual(errorToasts(rendered.container), ["Failed to fetch"]);
     await cleanup(rendered);
   });
 });
