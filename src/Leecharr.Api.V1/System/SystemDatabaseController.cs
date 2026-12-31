@@ -1105,21 +1105,23 @@ public class SystemDatabaseController : Controller
     {
         next = index;
         var opener = sql[index];
-        for (var i = index + 1; i < sql.Length; i++)
+        var i = index + 1;
+        while (i < sql.Length)
         {
-            if (sql[i] != closer)
+            if (sql[i] == closer)
             {
-                continue;
+                if (opener == closer && i + 1 < sql.Length && sql[i + 1] == closer)
+                {
+                    i++;
+                }
+                else
+                {
+                    next = i + 1;
+                    return true;
+                }
             }
 
-            if (opener == closer && i + 1 < sql.Length && sql[i + 1] == closer)
-            {
-                i++;
-                continue;
-            }
-
-            next = i + 1;
-            return true;
+            i++;
         }
 
         return false;
