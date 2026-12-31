@@ -1056,7 +1056,7 @@ Unclosed tags and arbitrary scene ascii art <<<<< ===== >>>>>";
         result.ImdbId.Should().Be("tt11280740");
         result.TmdbId.Should().Be("95396");
         result.TvdbId.Should().Be("371980");
-        result.ArrType.Should().Be("TV");
+        result.ArrType.Should().Be("Sonarr");
 
         await metadataService.Received(1).GetMetadataAsync("Severance.S02E01.1080p.WEB-DL.x265", "tv", Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Action<MediaMetadata>>());
     }
