@@ -578,7 +578,7 @@ public class P2PDatBlocklistProvider : IBlocklistProvider
         return result;
     }
 
-    private readonly struct IpRangeV4
+    private readonly record struct IpRangeV4
     {
         public uint Start { get; }
 
@@ -594,7 +594,7 @@ public class P2PDatBlocklistProvider : IBlocklistProvider
         }
     }
 
-    private readonly struct IpRangeV6
+    private readonly record struct IpRangeV6
     {
         public UInt128 Start { get; }
 
