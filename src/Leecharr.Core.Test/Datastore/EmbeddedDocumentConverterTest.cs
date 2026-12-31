@@ -93,4 +93,26 @@ public class EmbeddedDocumentConverterTest
 
         parameter.Received(1).Value = "[1,2,3]";
     }
+
+    [Test]
+    public void Parse_WhenJsonUsesDifferentPropertyCasing_DeserializesDocument()
+    {
+        var handler = new EmbeddedDocumentConverter<Document>();
+        var result = handler.Parse(@"{""title"":""example""}");
+
+        result.Title.Should().Be("example");
+    }
+
+    [Test]
+    public void SharedConverterState_PreservesLoggerNameAndSerializerSettings()
+    {
+        EmbeddedDocumentConverterShared.Logger.Name.Should().Be(
+            "NzbDrone.Core.Datastore.EmbeddedDocumentConverter`1");
+        EmbeddedDocumentConverterShared.Options.PropertyNameCaseInsensitive.Should().BeTrue();
+    }
+
+    public class Document
+    {
+        public string Title { get; set; } = string.Empty;
+    }
 }
