@@ -65,21 +65,25 @@ void describe("Shared settings inputs with missing values", () => {
 
   void it("renders text values and displays an empty input for undefined text", () => {
     for (const value of [undefined, "", "example"]) {
-      const html = renderSharedSettings(
+      const markup = renderSharedSettings(
         SharedReact.createElement(SharedSettings.TextInput, { label: "Name", value, onChange }),
       );
-      assert.ok(html.includes('value="' + (value === undefined ? "" : value) + '"'), html);
+      const input = markup.split("<input")[1].split(">")[0];
+      const renderedValue = input.split('value="')[1].split('"')[0];
+      assert.equal(renderedValue, value === undefined ? "" : value);
     }
   });
 
   void it("renders select values and selects the empty option for missing values", () => {
     const options = [{ value: "a", label: "A" }, { value: "", label: "Empty" }];
     for (const value of [null, undefined, "", "a"]) {
-      const html = renderSharedSettings(
+      const markup = renderSharedSettings(
         SharedReact.createElement(SharedSettings.SelectInput, { label: "Choice", value, options, onChange }),
       );
       const expected = value === "a" ? "a" : "";
-      assert.ok(html.includes('<option value="' + expected + '" selected="">'), html);
+      const selected = markup.split("<option ").filter((option) => option.includes("selected"));
+      assert.equal(selected.length, 1);
+      assert.equal(selected[0].split('value="')[1].split('"')[0], expected);
     }
   });
 });
