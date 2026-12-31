@@ -486,6 +486,33 @@ public class CustomScriptServiceTest
     }
 
     [Test]
+    public void TokenizeArguments_HandlesEscapesAtEveryPosition()
+    {
+        var cases = new (string Name, string Input, string[] Expected)[]
+        {
+            ("escape at start", @"\""start", [@"""start"]),
+            ("single quote escaped at start", @"\'start", [@"'start"]),
+            ("escape in middle", @"before\""middle after", [@"before""middle", @"after"]),
+            ("escape at end", @"end\""", [@"end"""]),
+            ("single quote escaped at end", @"end\'", [@"end'"]),
+            ("trailing backslash", @"end\", [@"end\"]),
+            ("trailing backslash in quoted argument", @"""end\""", [@"end"""]),
+            ("consecutive escapes", @"\\\""\'", [@"\""'"]),
+            ("two escaped backslashes", @"\\\\", [@"\\"]),
+            ("consecutive escapes between arguments", @"a \\ \"" \' b", [@"a", @"\", @"""", @"'", @"b"]),
+            ("non escapable backslash", @"a\n", [@"a\n"]),
+            ("escaped quote preserves grouping", @"""a \"" b"" c", [@"a "" b", @"c"]),
+        };
+
+        foreach (var testCase in cases)
+        {
+            var tokens = CustomScriptService.TokenizeArguments(testCase.Input);
+
+            tokens.Should().Equal(testCase.Expected, testCase.Name);
+        }
+    }
+
+    [Test]
     public void ResolveInterpreter_WithStructuredArguments_PreservesArgumentList()
     {
         var args = new List<string> { "arg 1", "arg 2" };

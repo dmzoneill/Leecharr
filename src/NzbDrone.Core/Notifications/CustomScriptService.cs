@@ -65,14 +65,15 @@ public class CustomScriptService : ICustomScriptService
         var quoteChar = '\0';
         var current = new System.Text.StringBuilder();
 
-        for (var i = 0; i < arguments.Length; i++)
+        var i = 0;
+        while (i < arguments.Length)
         {
             var c = arguments[i];
 
             if (c == '\\' && i + 1 < arguments.Length && (arguments[i + 1] == '"' || arguments[i + 1] == '\'' || arguments[i + 1] == '\\'))
             {
                 current.Append(arguments[i + 1]);
-                i++;
+                i += 2;
                 continue;
             }
 
@@ -98,6 +99,8 @@ public class CustomScriptService : ICustomScriptService
             {
                 current.Append(c);
             }
+
+            i++;
         }
 
         if (current.Length > 0)
