@@ -6,6 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.169](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.169) - 2026-12-31
+
+### ✨ Features
+- feat(frontend): port Seedarr torrent activity UI
+
+### 🐛 Bug Fixes
+- Fix dynamic metadata provider stubs
+- Fix media metadata unit expectations
+- Fix media enrichment comment spacing
+- Fix metadata provider indentation
+- Fix bulk torrent deletion UI update
+- fix(frontend): show torrent activity behind names
+- fix(torrents): compact queue positions after deletion
+- fix(frontend): port Seedarr search and file focus fixes
+- fix(frontend): disable queue submenu in automatic mode
+- fix(frontend): report tracker announce outcomes
+- fix(frontend): clarify automatic queue tooltip
+- fix(frontend): show media titles above torrent names
+- fix(media): ignore legacy artwork cache for books
+- fix(frontend): restore stable webpack dependency set
+- fix(media): isolate book metadata matching
+
+### 🔧 Maintenance & Improvements
+- Return enriched metadata from delegation test
+- Use recording provider in metadata delegation test
+- Align metadata provider mock arity
+- Stabilize metadata delegation test setup
+- Bump ws in /src/Leecharr.Frontend (#2136)
+- Rewrite UTF-8 path truncation as a while loop (#2139)
+- Style torrent count navigation badge
+- Show torrent count in navigation
+- Guard quick settings during saves
+- Document second pass UI handler audit
+- Refine UI handler audit classifications
+- Audit UI handlers and improve immediate feedback
+- Make bulk torrent deletion optimistic
+- perf: enable server GC for downloader
+- test(frontend): cover multi-select menu state
+- Normalize AddTorrent page title layout
+
 ## [v3.0.168](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.168) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
