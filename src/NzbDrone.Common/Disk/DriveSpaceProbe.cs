@@ -9,7 +9,7 @@ using NLog;
 
 namespace NzbDrone.Common.Disk;
 
-public readonly struct DriveSpaceSnapshot
+public readonly record struct DriveSpaceSnapshot
 {
     public DriveSpaceSnapshot(string mountPath, long freeBytes, long totalBytes, string driveFormat, string volumeLabel)
     {
