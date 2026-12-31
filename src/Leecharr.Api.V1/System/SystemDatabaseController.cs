@@ -1164,7 +1164,8 @@ public class SystemDatabaseController : Controller
         var inLineComment = false;
         var inBlockComment = false;
 
-        for (var i = 0; i < query.Length; i++)
+        var i = 0;
+        while (i < query.Length)
         {
             var c = query[i];
             var next = i + 1 < query.Length ? query[i + 1] : '\0';
@@ -1176,6 +1177,7 @@ public class SystemDatabaseController : Controller
                     inLineComment = false;
                 }
 
+                i++;
                 continue;
             }
 
@@ -1187,6 +1189,7 @@ public class SystemDatabaseController : Controller
                     i++;
                 }
 
+                i++;
                 continue;
             }
 
@@ -1196,12 +1199,14 @@ public class SystemDatabaseController : Controller
                 {
                     inLineComment = true;
                     i++;
+                    i++;
                     continue;
                 }
 
                 if (c == '/' && next == '*')
                 {
                     inBlockComment = true;
+                    i++;
                     i++;
                     continue;
                 }
@@ -1212,10 +1217,12 @@ public class SystemDatabaseController : Controller
                 if (inSingleQuote && next == '\'')
                 {
                     i++;
+                    i++;
                     continue;
                 }
 
                 inSingleQuote = !inSingleQuote;
+                i++;
                 continue;
             }
 
@@ -1224,10 +1231,12 @@ public class SystemDatabaseController : Controller
                 if (inDoubleQuote && next == '"')
                 {
                     i++;
+                    i++;
                     continue;
                 }
 
                 inDoubleQuote = !inDoubleQuote;
+                i++;
                 continue;
             }
 
@@ -1238,6 +1247,8 @@ public class SystemDatabaseController : Controller
                     return true;
                 }
             }
+
+            i++;
         }
 
         return false;
