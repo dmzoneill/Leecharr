@@ -836,6 +836,15 @@ export function App() {
 
   const handlePause = async (id: number) => {
     trackTorrentAction("pause", id);
+    const previousTelemetry = useTorrentStore.getState().telemetry[id];
+    useTorrentStore.getState().updateTelemetry([
+      {
+        id,
+        status: "paused",
+        downloadSpeed: 0,
+        uploadSpeed: 0,
+      },
+    ]);
     try {
       const res = await api.pauseTorrent(id);
       useTorrentStore.getState().updateTelemetry([
@@ -849,6 +858,13 @@ export function App() {
       showToast(t("torrents.torrentPaused", "Torrent paused"), "info");
       refreshServerData();
     } catch (err: unknown) {
+      if (previousTelemetry) {
+        useTorrentStore.getState().updateTelemetry([
+          { id, ...previousTelemetry },
+        ]);
+      } else {
+        useTorrentStore.getState().clearTelemetryFor(id);
+      }
       showToast(
         getErrorMessage(
           err,
@@ -861,6 +877,13 @@ export function App() {
 
   const handleResume = async (id: number) => {
     trackTorrentAction("resume", id);
+    const previousTelemetry = useTorrentStore.getState().telemetry[id];
+    useTorrentStore.getState().updateTelemetry([
+      {
+        id,
+        status: "downloading",
+      },
+    ]);
     try {
       const res = await api.resumeTorrent(id);
       useTorrentStore.getState().updateTelemetry([
@@ -875,6 +898,13 @@ export function App() {
       showToast(t("torrents.torrentResumed", "Torrent resumed"), "success");
       refreshServerData();
     } catch (err: unknown) {
+      if (previousTelemetry) {
+        useTorrentStore.getState().updateTelemetry([
+          { id, ...previousTelemetry },
+        ]);
+      } else {
+        useTorrentStore.getState().clearTelemetryFor(id);
+      }
       showToast(
         getErrorMessage(
           err,
@@ -893,6 +923,13 @@ export function App() {
       typeof payload === "number" ? false : Boolean(payload.deleteFiles);
 
     trackTorrentAction("delete", id, deleteFiles);
+    const previousTorrents = queryClient.getQueryData<
+      import("./api/types").Torrent[]
+    >(["torrents"]);
+    queryClient.setQueryData<import("./api/types").Torrent[]>(
+      ["torrents"],
+      (current) => current?.filter((torrent) => torrent.id !== id) ?? [],
+    );
     try {
       await api.deleteTorrent(id, deleteFiles);
       useTorrentStore.getState().removeTorrent(id);
@@ -904,6 +941,9 @@ export function App() {
       );
       refreshServerData();
     } catch (err: unknown) {
+      if (previousTorrents) {
+        queryClient.setQueryData(["torrents"], previousTorrents);
+      }
       showToast(
         getErrorMessage(
           err,

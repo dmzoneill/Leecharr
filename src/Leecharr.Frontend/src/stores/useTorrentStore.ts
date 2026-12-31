@@ -49,6 +49,7 @@ export interface TorrentStoreState {
   telemetry: Record<number, TorrentTelemetry>;
   updateTelemetry: (updates: TelemetryUpdate[]) => void;
   clearTelemetry: () => void;
+  clearTelemetryFor: (id: number) => void;
   purgeStaleTelemetry: (maxAgeMs?: number) => void;
 
   // Real-time piece map updates per torrent ID (from pieceMapUpdated SignalR events)
@@ -189,6 +190,12 @@ export const useTorrentStore = create<TorrentStoreState>((set) => ({
       return changed ? { telemetry: nextTelemetry } : state;
     }); },
   clearTelemetry: () => { set({ telemetry: {} }); },
+  clearTelemetryFor: (id) => { set((state) => {
+      if (!(id in state.telemetry)) return state;
+      const nextTelemetry = { ...state.telemetry };
+      delete nextTelemetry[id];
+      return { telemetry: nextTelemetry };
+    }); },
   purgeStaleTelemetry: (maxAgeMs = 5000) => { set((state) => {
       const now = Date.now();
       const nextTelemetry: Record<number, TorrentTelemetry> = {};

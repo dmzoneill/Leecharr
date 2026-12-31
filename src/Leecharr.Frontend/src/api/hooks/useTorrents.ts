@@ -356,6 +356,15 @@ export function useRecheckTorrent() {
   return useMutation({
     mutationFn: (id: number) =>
       apiClient.post<Torrent>(`/torrent/${id}/recheck`),
+    onMutate: (id: number) => {
+      useTorrentStore.getState().updateTelemetry([
+        { id, status: "checking" },
+      ]);
+    },
+    onError: (_error, id) => {
+      void queryClient.invalidateQueries({ queryKey: ["torrents", id] });
+      void queryClient.invalidateQueries({ queryKey: ["torrents"] });
+    },
     onSuccess: (data, id) => {
       if (data && typeof data === "object" && data.id) {
         useTorrentStore.getState().updateTelemetry([
