@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [v3.0.173](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.173) - 2026-12-31
+
+### 🔧 Maintenance & Improvements
+- Rewrite SQL parenthesis scanning loop as a while loop (#2145)
+- Rewrite Telegram Markdown unescape loop as a while loop (#2144)
+
 ## [v3.0.172](https://github.com/dmzoneill/Leecharr/releases/tag/v3.0.172) - 2026-12-31
 
 ### 🔧 Maintenance & Improvements
