@@ -676,10 +676,22 @@ export function useBulkTorrentAction() {
     mutationFn: (data: BulkTorrentActionResource) =>
       apiClient.post<BulkActionResult>("/torrent/bulk", data),
     onMutate: async (newAction) => {
-      await queryClient.cancelQueries({ queryKey: ["torrents"] });
       const previousTorrents = queryClient.getQueryData<Torrent[]>([
         "torrents",
       ]);
+
+      if (
+        previousTorrents &&
+        newAction.action === "delete" &&
+        newAction.torrentIds
+      ) {
+        const idSet = new Set(newAction.torrentIds);
+        queryClient.setQueryData<Torrent[]>(["torrents"], (old) =>
+          old?.filter((torrent) => !idSet.has(torrent.id)) ?? [],
+        );
+      }
+
+      await queryClient.cancelQueries({ queryKey: ["torrents"] });
 
       if (
         previousTorrents &&
