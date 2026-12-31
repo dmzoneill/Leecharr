@@ -383,7 +383,7 @@ export function TextInput({
   rightElement,
 }: {
   label: string;
-  value: string;
+  value: string | undefined;
   onChange: (v: string) => void;
   onBlur?: () => void;
   placeholder?: string;
@@ -526,7 +526,7 @@ export function SelectInput({
   disabled,
 }: {
   label: string;
-  value: string;
+  value: string | null | undefined;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   hint?: string;
