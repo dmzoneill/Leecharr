@@ -4019,17 +4019,19 @@ public class TagLibInspectorProvider : IMediaInspectorProvider
 
         var unescaped = new List<byte>(length);
         var end = offset + length;
-        for (var i = offset; i < end; i++)
+        var i = offset;
+        while (i < end)
         {
             if (i + 2 < end && data[i] == 0x00 && data[i + 1] == 0x00 && data[i + 2] == 0x03)
             {
                 unescaped.Add(0x00);
                 unescaped.Add(0x00);
-                i += 2;
+                i += 3;
             }
             else
             {
                 unescaped.Add(data[i]);
+                i++;
             }
         }
 
@@ -4162,7 +4164,8 @@ public class TagLibInspectorProvider : IMediaInspectorProvider
 
         var end = offset + length;
 
-        for (var i = offset; i + 4 < end; i++)
+        var i = offset;
+        while (i + 4 < end)
         {
             var startCodeLen = 0;
             if (data[i] == 0x00 && data[i + 1] == 0x00 && data[i + 2] == 0x01)
@@ -4234,6 +4237,8 @@ public class TagLibInspectorProvider : IMediaInspectorProvider
                     }
                 }
             }
+
+            i++;
         }
 
         return false;
