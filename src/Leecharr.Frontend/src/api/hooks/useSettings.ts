@@ -481,9 +481,9 @@ export function useSyncProwlarr() {
   return useMutation<
     { success: boolean; syncedCount: number },
     Error,
-    { url?: string; apiKey?: string } | void
+    { url?: string; apiKey?: string } | undefined
   >({
-    mutationFn: (data?: { url?: string; apiKey?: string } | void) =>
+    mutationFn: (data?: { url?: string; apiKey?: string } | undefined) =>
       apiClient.post("/indexers/sync-prowlarr", data ?? {}),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["indexers"] }),
   });
